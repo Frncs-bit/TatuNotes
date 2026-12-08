@@ -12,6 +12,13 @@
 
 ## LOG
 
+### 2026-12-08 | Sprint 1 — Fix botões de adição por semestre e escopo do parser | `sprint/1-mvp-desktop`
+- commits: `21ee163` `Fix: exibir botoes de adicao em qualquer semestre e restringir parser/duplicatas ao semestre ativo em src/views/home.ts e storage.rs`
+- delta:
+  - `src/views/home.ts`: exibe `+ Adicionar documento` e `Nova nota` em qualquer semestre selecionado (mesmo sem matérias ainda — se vazio, orienta e abre o diálogo de nova matéria).
+  - `crates/webfacul-core/src/storage.rs`: adicionado `find_duplicate_by_sha256_in_semester` e usado em `analyze_file` para garantir que tanto a classificação quanto a detecção de duplicatas fiquem restritas apenas ao semestre selecionado; adicionado teste unitário validando isolamento entre semestres.
+- tests: `cargo test -p webfacul-core` (7/7 PASS), `npx.cmd tsc --noEmit; npm run build; npm run tauri build` -> PASS (`TatuNotes_0.1.0_x64-setup.exe`, 5.04 MiB)
+
 ### 2026-12-08 | Sprint 1 — Notas seamless (Live Preview) abaixo de PDF/código/vídeo | `sprint/1-mvp-desktop`
 - commits: `24bd0af` `Feature: notas seamless com Live Preview Markdown fora da caixa abaixo de PDF/codigo/video em src/views/item.ts`
 - delta:
