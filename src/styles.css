@@ -170,9 +170,9 @@ a {
 .brand-mark {
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
-  padding: 4px;
+  width: 34px;
+  height: 34px;
+  padding: 3px;
   border-radius: 9px;
   background: var(--c-moss);
   color: #f5f0e6;
@@ -183,6 +183,7 @@ a {
 .tatu-svg {
   width: 100%;
   height: 100%;
+  object-fit: contain;
 }
 
 /* ---------- Sidebar (Desktop) ---------- */

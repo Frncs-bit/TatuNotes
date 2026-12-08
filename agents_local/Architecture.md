@@ -20,7 +20,7 @@
 | `package.json` | Scripts `dev|build|preview`; deps `pdfjs-dist`, `fflate`, `@fontsource-variable/*`, `vite-plugin-pwa` |
 | `vite.config.ts` | `base: './'`, PWA manifest + Workbox (6 MB max precache) |
 | `tsconfig.json` | Strict TS (`ES2022`, `noUnusedLocals`, `noUnusedParameters`) |
-| `public/{favicon.svg,icon-192.png,icon-512.png}` | App & PWA icons |
+| `public/{tatu-mark.png,icon-192.png,icon-512.png}` | App & PWA icons (custom TatuNotes armadillo mark) |
 | `src/main.ts` | Entry, `ensureLibraryReady()`, fonts/CSS, web-only `registerSW`/`storage.persist()`, hash router + View Transitions |
 | `src/tauri.ts` | Tauri 2 bridge (`isTauri`, `invoke`, `convertFileSrc`, `pickFolder`, `pickDocumentFiles`, `LibraryStatus`, `ParseSuggestion`) |
 | `src/state.ts` | `state`, `loadState`, `setCurrentSemester`, `currentSemester`, `notifyChanged` (`wf:changed`) |

@@ -57,18 +57,8 @@ export const icon = {
   chevron: svg('<path d="m9 18 6-6-6-6"/>'),
   tag: svg('<path d="M12.6 2.6A2 2 0 0 0 11.2 2H4a2 2 0 0 0-2 2v7.2a2 2 0 0 0 .6 1.4l8.7 8.7a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4z"/><circle cx="7.5" cy="7.5" r="1"/>'),
   leaf: natureIcon('folha'),
-  /** Tatu-bola brasileiro enrolado (Tolypeutes tricinctus) — marca do TatuNotes */
-  tatu: `<svg class="tatu-svg" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <circle cx="32" cy="32" r="22"/>
-    <path d="M16 17.5C26.5 16 37.5 22 42.5 33"/>
-    <path d="M11.5 24C23 22.5 34 29 38 40"/>
-    <path d="M10.5 31.5C21.5 30 31.5 36 33.5 46"/>
-    <path d="M22.5 52C24.2 42.5 31 37.5 40 39.2C44 40 47.2 42.5 49 45.8"/>
-    <path d="M35.8 39C36.4 35 39.4 33.8 41.2 36.8"/>
-    <path d="M42.5 40.2L49 34.8"/>
-    <path d="M31.5 53.8C36.5 49 43 47.2 49 45.8"/>
-    <circle cx="34.8" cy="44.8" r="2.1" fill="currentColor" stroke="none"/>
-  </svg>`,
+  /** Marca TatuNotes (tatu-bola adaptado do ícone oficial) */
+  tatu: `<img class="tatu-svg" src="./tatu-mark.png" alt="" decoding="async">`,
 };
 
 export const kindIcon = (kind: string) =>

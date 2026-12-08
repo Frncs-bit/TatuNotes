@@ -8,7 +8,7 @@ export default defineConfig({
   plugins: [
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.svg'],
+      includeAssets: ['tatu-mark.png', 'icon-192.png', 'icon-512.png'],
       manifest: {
         name: 'TatuNotes — Meus materiais',
         short_name: 'TatuNotes',
