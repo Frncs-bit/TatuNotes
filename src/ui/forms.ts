@@ -1,8 +1,8 @@
 // Formulários de entidades: semestre, matéria, adicionar item, editar item.
 import { type Item, type Subject, countItemsInSemester, get, listItems, listSemesters, listSubjects, type Semester } from '../db';
 import {
-  ACCEPT, addFile, addFileFromPath, addYouTube, analyzeFile, createSemester, createSubject, deleteSemester, deleteSubject,
-  kindOf, normalizeTags, renameSemester, updateItem, updateSubject,
+  ACCEPT, addFile, addFileFromPath, addYouTube, analyzeFile, createMarkdownNote, createSemester, createSubject,
+  deleteSemester, deleteSubject, kindOf, normalizeTags, renameSemester, updateItem, updateSubject,
 } from '../repo';
 import type { ParseSuggestion } from '../tauri';
 import { parseYouTubeId, ytThumb } from '../youtube';
@@ -140,7 +140,7 @@ export function addItemDialog(subjectId: string, initialFiles?: File[]): Promise
           <input type="file" name="files" accept="${ACCEPT}" multiple class="visually-hidden">
           ${icon.upload}
           <span class="dropzone-title">Escolher arquivos</span>
-          <span class="dropzone-hint">PDF ou imagens — vários de uma vez. No PC, você também pode arrastar para cá.</span>
+          <span class="dropzone-hint">PDF, imagens, .md, .txt ou código (Python, C/C++, Java, JS, SQL). Arraste para cá ou clique.</span>
         </label>
         <ul class="picked-list" role="list"></ul>
       </div>
@@ -176,9 +176,10 @@ export function addItemDialog(subjectId: string, initialFiles?: File[]): Promise
       const zone = d.querySelector<HTMLElement>('.dropzone')!;
       const renderPicked = () => {
         list.innerHTML = picked.map((f) => {
-          const ok = !!kindOf(f);
-          return `<li class="${ok ? '' : 'is-invalid'}">${ok ? (kindOf(f) === 'pdf' ? icon.pdf : icon.image) : icon.close}
-            <span class="truncate">${esc(f.name)}</span>${ok ? '' : '<small>formato não suportado</small>'}</li>`;
+          const k = kindOf(f);
+          const ic = k === 'pdf' ? icon.pdf : k === 'image' ? icon.image : k === 'markdown' ? icon.markdown : k === 'code' ? icon.code : icon.close;
+          return `<li class="${k ? '' : 'is-invalid'}">${ic}
+            <span class="truncate">${esc(f.name)}</span>${k ? '' : '<small>formato não suportado</small>'}</li>`;
         }).join('');
       };
       input.addEventListener('change', () => { picked = [...(input.files ?? [])]; renderPicked(); });
@@ -210,7 +211,7 @@ export function addItemDialog(subjectId: string, initialFiles?: File[]): Promise
         return 1;
       }
       const valid = picked.filter((x) => kindOf(x));
-      if (!valid.length) return fail(f, 'Escolha ao menos um PDF ou imagem.');
+      if (!valid.length) return fail(f, 'Escolha ao menos um arquivo suportado (PDF, imagem, .md, .txt ou código).');
       const submit = f.querySelector<HTMLButtonElement>('[type=submit]')!;
       let n = 0;
       for (const file of valid) {
@@ -355,6 +356,41 @@ export async function suggestAddDialog(semesterId: string, filePaths: string[]):
         added++;
       }
       return added;
+    },
+  });
+}
+
+// ---------- Criar nova nota Markdown (.md) ----------
+export async function newMarkdownNoteDialog(opts: { subjectId?: string; semesterId?: string }): Promise<Item | null> {
+  const subjects = opts.subjectId
+    ? []
+    : opts.semesterId
+      ? await listSubjects(opts.semesterId)
+      : [];
+  if (!opts.subjectId && !subjects.length) return null;
+
+  return openDialog({
+    title: 'Nova nota (.md)',
+    submitLabel: 'Criar nota',
+    body: `
+      <label class="field-label">Título da nota
+        <input class="field" name="name" required autofocus autocomplete="off" maxlength="120" placeholder="Ex.: Resumo — Aula 04"></label>
+      ${opts.subjectId ? '' : `
+      <label class="field-label">Matéria
+        <select class="field select" name="subject">
+          ${subjects.map((sub) => `<option value="${sub.id}">${esc(sub.name)}</option>`).join('')}
+        </select>
+      </label>`}
+      <label class="field-label">Tags <small>opcional, separadas por vírgula</small>
+        <input class="field" name="tags" autocomplete="off" placeholder="Resumo, Prova 1"></label>`,
+    submit: async (f) => {
+      const fd = new FormData(f);
+      const name = String(fd.get('name') ?? '').trim();
+      if (!name) return fail(f, 'Informe o título da nota.', '[name=name]');
+      const subjectId = opts.subjectId ?? String(fd.get('subject') ?? '');
+      if (!subjectId) return fail(f, 'Escolha uma matéria.');
+      const tags = normalizeTags(String(fd.get('tags') ?? ''));
+      return createMarkdownNote(subjectId, name, `# ${name}\n\n`, tags);
     },
   });
 }

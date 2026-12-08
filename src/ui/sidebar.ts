@@ -101,11 +101,35 @@ function setupDrawer() {
 
 function setupControls() {
   document.querySelectorAll<HTMLElement>('[data-icon]').forEach((el) => {
-    el.outerHTML = icon[el.dataset.icon as keyof typeof icon] ?? '';
+    const key = el.dataset.icon as keyof typeof icon;
+    if (key === 'tatu') {
+      el.innerHTML = icon.tatu;
+      el.removeAttribute('data-icon');
+    } else {
+      el.outerHTML = icon[key] ?? '';
+    }
   });
   $('#semester-add').innerHTML = icon.plus;
   $('#semester-edit').innerHTML = icon.edit;
   $('#subject-add').innerHTML = icon.plus;
+
+  // Botão de recolher/expandir sidebar no desktop (rail compacto)
+  const appEl = $('.app');
+  const toggleBtn = $<HTMLButtonElement>('#sidebar-toggle');
+  const syncCollapse = (collapsed: boolean) => {
+    appEl.classList.toggle('is-collapsed', collapsed);
+    toggleBtn.innerHTML = collapsed ? icon.sidebarExpand : icon.sidebarCollapse;
+    toggleBtn.setAttribute('aria-expanded', String(!collapsed));
+    const label = collapsed ? 'Expandir barra lateral' : 'Recolher barra lateral';
+    toggleBtn.setAttribute('aria-label', label);
+    toggleBtn.title = label;
+  };
+  syncCollapse(localStorage.getItem('tatunotes-sidebar-collapsed') === '1');
+  toggleBtn.addEventListener('click', () => {
+    const next = !appEl.classList.contains('is-collapsed');
+    localStorage.setItem('tatunotes-sidebar-collapsed', next ? '1' : '0');
+    syncCollapse(next);
+  });
 
   $<HTMLSelectElement>('#semester-select').addEventListener('change', async (e) => {
     await setCurrentSemester((e.target as HTMLSelectElement).value);
@@ -170,9 +194,9 @@ export function renderSidebar(activeSubjectId: string | null, route: string) {
   } else {
     list.innerHTML = state.subjects.map((s) => `
       <li>
-        <a href="#/m/${s.id}" class="subject-link" style="--subject:${s.color}" ${s.id === activeSubjectId ? 'aria-current="page"' : ''}>
+        <a href="#/m/${s.id}" class="subject-link" title="${esc(s.name)}" style="--subject:${s.color}" ${s.id === activeSubjectId ? 'aria-current="page"' : ''}>
           <span class="subject-chip">${natureIcon(s.icon)}</span>
-          <span class="truncate">${esc(s.name)}</span>
+          <span class="truncate subject-name">${esc(s.name)}</span>
           <span class="count" aria-label="${state.counts.get(s.id) ?? 0} itens">${state.counts.get(s.id) ?? 0}</span>
         </a>
       </li>`).join('');

@@ -7,13 +7,14 @@
 - Ink: `--c-ink: #332820`, `--c-ink-soft: #6b5b4e`, `--c-ink-muted: #8c7b6b`.
 - Brand/Status: `--c-moss: #54693e` (`-hover: #445731`, `-soft: #e6edd9`), `--c-sage: #8fa382`, `--c-terracotta: #c2703d` (`-soft: #f5e2d5`), `--c-ochre: #c9a04a`, `--c-bark: #8e735b`, `--c-danger: #b54534` (`-soft: #f8e2de`).
 - Fonts (self-hosted): `--font-display: 'Fraunces Variable'` (`font-variation-settings: 'SOFT' 100`), `--font-body: 'Nunito Sans Variable'`.
-- Radii: `--r-sm: 10px`, `--r-md: 16px`, `--r-lg: 24px`, `--r-pill: 999px`. Shadows: `--shadow-{sm,md,lg}`.
+- Radii: `--r-sm: 6px`, `--r-md: 10px`, `--r-lg: 14px`, `--r-pill: 999px`. Shadows: `--shadow-{sm,md,lg}`.
 
 ## REUSE [NEED -> SYMBOL @ FILE]
 | Need | Symbol(s) | File |
 |---|---|---|
 | Modal / confirm / text prompt / inline error | `openDialog`, `confirmDialog`, `promptText`, `fail` | `src/ui/dialogs.ts` |
-| Entity forms | `newSemesterDialog`, `editSemesterDialog`, `newSubjectDialog`, `editSubjectDialog`, `addItemDialog`, `editItemDialog` | `src/ui/forms.ts` |
+| Entity forms | `newSemesterDialog`, `editSemesterDialog`, `newSubjectDialog`, `editSubjectDialog`, `addItemDialog`, `editItemDialog`, `suggestAddDialog`, `newMarkdownNoteDialog` | `src/ui/forms.ts` |
+| Markdown / Code highlight | `renderMarkdownInto`, `highlightCodeFile`, `setSanitizedHTML` | `src/ui/markdown.ts` |
 | Toast / escape / selectors / format / download | `toast`, `esc`, `$`, `$$`, `fmtDate`, `fmtBytes`, `greeting`, `downloadBlob`, `extFor` | `src/ui/dom.ts` |
 | SVG icons / subject colors / empty illustration | `icon.*`, `kindIcon`, `natureIcon`, `NATURE_ICONS`, `SUBJECT_COLORS`, `foliage` | `src/ui/icons.ts` |
 | Media thumb / viewer | `thumbHTML` (`<wf-thumb>`), `renderViewer`, `disposeViewer`, `nativePdf` | `src/ui/viewer.ts` |

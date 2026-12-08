@@ -3,7 +3,7 @@ import { kindOf } from '../repo';
 import { notifyChanged, setCurrentSemester } from '../state';
 import { breadcrumbHTML, trailFor, wireBreadcrumb } from '../ui/breadcrumb';
 import { $, esc, fmtDate, toast } from '../ui/dom';
-import { addItemDialog, editSubjectDialog } from '../ui/forms';
+import { addItemDialog, editSubjectDialog, newMarkdownNoteDialog } from '../ui/forms';
 import { foliage, icon, natureIcon } from '../ui/icons';
 import { thumbHTML } from '../ui/viewer';
 
@@ -24,12 +24,20 @@ export async function subjectView(root: HTMLElement, subjectId: string): Promise
   root.innerHTML = `
     <header class="page-head subject-head" style="--subject:${subject.color}">
       ${breadcrumbHTML(trail)}
-      <div class="title-row">
-        <span class="subject-chip lg">${natureIcon(subject.icon)}</span>
-        <h1 class="page-title" tabindex="-1">${esc(subject.name)}</h1>
-        <button type="button" class="icon-btn" id="edit-subject" aria-label="Editar matéria">${icon.edit}</button>
+      <div class="subject-head-row">
+        <div>
+          <div class="title-row">
+            <span class="subject-chip lg">${natureIcon(subject.icon)}</span>
+            <h1 class="page-title" tabindex="-1">${esc(subject.name)}</h1>
+            <button type="button" class="icon-btn" id="edit-subject" aria-label="Editar matéria" title="Editar matéria">${icon.edit}</button>
+          </div>
+          <p class="page-sub">${items.length} ${items.length === 1 ? 'item' : 'itens'}</p>
+        </div>
+        <div class="head-actions">
+          <button type="button" class="btn primary" id="add-item">${icon.plus} Adicionar arquivo / vídeo</button>
+          <button type="button" class="btn ghost" id="add-note">${icon.markdown} Nova nota .md</button>
+        </div>
       </div>
-      <p class="page-sub">${items.length} ${items.length === 1 ? 'item' : 'itens'}</p>
     </header>
 
     ${items.length ? `
@@ -47,11 +55,12 @@ export async function subjectView(root: HTMLElement, subjectId: string): Promise
     <section class="empty-card">
       ${foliage}
       <h2>Matéria vazia</h2>
-      <p>Adicione PDFs, imagens ou links do YouTube. No computador, você pode arrastar arquivos para qualquer lugar da página.</p>
-      <button type="button" class="btn primary" id="add-empty">${icon.plus} Adicionar</button>
-    </section>`}
-
-    <button type="button" class="fab" id="fab" aria-label="Adicionar item" style="--subject:${subject.color}">${icon.plus}</button>`;
+      <p>Adicione PDFs, imagens, notas .md, arquivos de código ou links do YouTube. Você também pode arrastar arquivos para esta janela.</p>
+      <div class="actions">
+        <button type="button" class="btn primary" id="add-empty">${icon.plus} Adicionar arquivo / vídeo</button>
+        <button type="button" class="btn ghost" id="add-note-empty">${icon.markdown} Nova nota .md</button>
+      </div>
+    </section>`}`;
 
   wireBreadcrumb(root);
 
@@ -62,8 +71,19 @@ export async function subjectView(root: HTMLElement, subjectId: string): Promise
       notifyChanged();
     }
   };
-  $('#fab', root).addEventListener('click', () => add());
+  const createNote = async () => {
+    const note = await newMarkdownNoteDialog({ subjectId: subject.id });
+    if (note) {
+      toast('Nota criada');
+      location.hash = `#/i/${note.id}`;
+      notifyChanged();
+    }
+  };
+
+  $('#add-item', root).addEventListener('click', () => add());
+  $('#add-note', root).addEventListener('click', createNote);
   root.querySelector('#add-empty')?.addEventListener('click', () => add());
+  root.querySelector('#add-note-empty')?.addEventListener('click', createNote);
   $('#edit-subject', root).addEventListener('click', async () => {
     const r = await editSubjectDialog(subject);
     if (r === 'deleted') {
@@ -131,7 +151,7 @@ export async function subjectView(root: HTMLElement, subjectId: string): Promise
     depth = 0;
     overlay.hidden = true;
     const files = [...(e.dataTransfer?.files ?? [])];
-    if (!files.some((f) => kindOf(f))) return toast('Apenas PDF e imagens são suportados.');
+    if (!files.some((f) => kindOf(f))) return toast('Formato não suportado.');
     await add(files);
   };
   document.addEventListener('dragenter', onEnter);

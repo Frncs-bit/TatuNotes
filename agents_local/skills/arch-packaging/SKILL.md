@@ -10,15 +10,14 @@ description: Build, validate, and maintain Arch-based Linux packaging (.pkg.tar.
 - Out-of-scope v1: `.deb`, `.rpm`, ARM.
 
 ## PACKAGE_SPEC (`packaging/arch/PKGBUILD`)
-- `pkgname=webfacul-bin`
+- `pkgname=tatunotes-bin`
 - `arch=('x86_64')`
 - `depends=('webkit2gtk-4.1' 'gtk3' 'libsoup3' 'librsvg' 'openssl')`
 - `optdepends=('libappindicator-gtk3: system tray support')`
 - Install paths:
-  - Binary: `/usr/bin/webfacul`
-  - Bundled `libpdfium.so`: `/usr/lib/webfacul/libpdfium.so` (rpath/loader configured)
-  - Desktop entry: `/usr/share/applications/webfacul.desktop` (optional `MimeType=application/pdf;`)
-  - Icons: `/usr/share/icons/hicolor/{128x128,256x256,512x512}/apps/webfacul.png`
+  - Binary: `/usr/bin/tatunotes`
+  - Desktop entry: `/usr/share/applications/tatunotes.desktop` (`MimeType=application/pdf;text/markdown;`)
+  - Icons: `/usr/share/icons/hicolor/{128x128,512x512}/apps/tatunotes.png`
 
 ## RUNTIME_INVARIANTS
 - **NVIDIA + Wayland blank window:** In `src-tauri/src/main.rs` BEFORE GTK/Tauri init, detect Wayland + NVIDIA (`/proc/driver/nvidia/version` or DRM driver) -> set `WEBKIT_DISABLE_DMABUF_RENDERER=1` unless user explicitly overrode env/setting.

@@ -30,9 +30,9 @@ export async function ensureLibraryReady(): Promise<void> {
       host.innerHTML = `
         <div class="empty-card wizard-card">
           ${foliage}
-          <p class="eyebrow">Webfacul Desktop</p>
+          <p class="eyebrow">TatuNotes Desktop</p>
           <h1 id="wiz-title" class="page-title">${status.missing ? 'Pasta da biblioteca ausente' : 'Onde guardar seus materiais?'}</h1>
-          <p>Escolha uma pasta no computador. O Webfacul organiza seus PDFs e imagens em subpastas legíveis por semestre e matéria — tudo 100% local.</p>
+          <p>Escolha uma pasta no computador. O TatuNotes organiza seus PDFs, notas e códigos em subpastas legíveis por semestre e matéria — tudo 100% local.</p>
           ${missingNote}
           ${errMsg ? `<p class="form-error" role="alert">${esc(errMsg)}</p>` : ''}
           <div class="actions">
@@ -57,7 +57,7 @@ export async function ensureLibraryReady(): Promise<void> {
       });
 
       host.querySelector('#wiz-pick')!.addEventListener('click', async () => {
-        const chosen = await pickFolder('Escolher pasta da biblioteca Webfacul');
+        const chosen = await pickFolder('Escolher pasta da biblioteca TatuNotes');
         if (!chosen) return;
         try {
           status = await invoke<LibraryStatus>('set_library_path', { path: chosen });

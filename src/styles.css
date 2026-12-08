@@ -28,9 +28,9 @@
   --font-display: 'Fraunces Variable', Georgia, 'Times New Roman', serif;
   --font-body: 'Nunito Sans Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
 
-  --r-sm: 10px;
-  --r-md: 16px;
-  --r-lg: 24px;
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 14px;
   --r-pill: 999px;
 
   --shadow-sm: 0 2px 8px rgb(51 40 32 / 0.05), 0 1px 2px rgb(51 40 32 / 0.04);
@@ -168,22 +168,21 @@ a {
 }
 
 .brand-mark {
-  width: 28px;
-  height: 28px;
-  border-radius: 10px 4px 10px 10px;
-  background: linear-gradient(135deg, var(--c-moss) 0%, var(--c-sage) 100%);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), 0 2px 6px rgb(84 105 62 / 0.25);
-  position: relative;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 4px;
+  border-radius: 9px;
+  background: var(--c-moss);
+  color: #f5f0e6;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.25), 0 2px 6px rgb(84 105 62 / 0.25);
+  flex-shrink: 0;
 }
 
-.brand-mark::after {
-  content: '';
-  position: absolute;
-  inset: 7px 9px 7px 7px;
-  border-right: 2px solid #fcf9f3;
-  border-bottom: 2px solid #fcf9f3;
-  border-radius: 0 0 8px 0;
-  transform: rotate(-12deg);
+.tatu-svg {
+  width: 100%;
+  height: 100%;
 }
 
 /* ---------- Sidebar (Desktop) ---------- */
@@ -220,6 +219,53 @@ a {
 
 .only-drawer {
   display: none;
+}
+
+/* ---------- Sidebar recolhida (rail compacto no desktop) ---------- */
+@media (min-width: 900px) {
+  .app {
+    transition: grid-template-columns 0.2s var(--ease);
+  }
+
+  .app.is-collapsed {
+    --sidebar-w: 70px;
+  }
+
+  .app.is-collapsed .sidebar-sheet {
+    padding: 1.1rem 0.55rem;
+    align-items: center;
+  }
+
+  .app.is-collapsed .sidebar-brand {
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 0;
+  }
+
+  .app.is-collapsed .brand-name,
+  .app.is-collapsed .nav-label,
+  .app.is-collapsed .semester-block,
+  .app.is-collapsed .subjects-block .eyebrow,
+  .app.is-collapsed .subject-name,
+  .app.is-collapsed .count,
+  .app.is-collapsed .subject-empty {
+    display: none;
+  }
+
+  .app.is-collapsed .subjects-block .section-head {
+    justify-content: center;
+    padding: 0;
+  }
+
+  .app.is-collapsed .nav-link,
+  .app.is-collapsed .subject-link {
+    display: grid;
+    place-items: center;
+    grid-template-columns: auto;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+  }
 }
 
 .eyebrow {
@@ -371,6 +417,10 @@ a {
 
   .only-drawer {
     display: inline-flex;
+  }
+
+  .only-desktop {
+    display: none;
   }
 
   .view {
@@ -946,12 +996,16 @@ button.crumb:hover {
   gap: 0.85rem;
 }
 
-.viewer-host {
+.viewer-card {
   background: var(--c-surface);
   border: 1px solid var(--c-border);
   border-radius: var(--r-lg);
-  padding: 0.9rem;
   box-shadow: var(--shadow-sm);
+  overflow: hidden;
+}
+
+.viewer-host {
+  padding: 0.9rem;
 }
 
 .pdf-frame {
@@ -1584,4 +1638,246 @@ dialog::backdrop {
 .dup-warn code {
   font-size: 0.78rem;
   word-break: break-all;
+}
+
+/* ---------- Home: seletor rápido de semestre & ações no topo ---------- */
+.head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.subject-head-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.85rem;
+}
+
+.semester-pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  margin-top: 0.95rem;
+}
+
+.chip-add {
+  border-style: dashed;
+  color: var(--c-moss);
+}
+
+.card-crumb {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--subject, var(--c-moss));
+}
+
+/* ---------- Notas abaixo do documento/vídeo (mesmo card) ---------- */
+.item-notes {
+  border-top: 1px solid var(--c-border);
+  background: color-mix(in srgb, var(--c-bg) 55%, var(--c-surface));
+  padding: 0.95rem 1.1rem 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.item-notes-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.item-notes-head .eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.item-notes-input {
+  resize: vertical;
+  min-height: 92px;
+  line-height: 1.55;
+}
+
+/* ---------- Leitor / Editor Markdown (padrão estilo Obsidian — Floresta) ---------- */
+.md-shell,
+.code-shell {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.md-bar,
+.code-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-bottom: 0.65rem;
+  border-bottom: 1px solid var(--c-border);
+}
+
+.md-modes {
+  display: inline-flex;
+  gap: 0.25rem;
+  padding: 0.22rem;
+  border-radius: var(--r-sm);
+  background: var(--c-surface-2);
+}
+
+.md-tab {
+  padding: 0.35rem 0.85rem;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--c-ink-soft);
+  cursor: pointer;
+}
+
+.md-tab[aria-selected='true'] {
+  background: var(--c-surface);
+  color: var(--c-ink);
+  box-shadow: var(--shadow-sm);
+}
+
+.md-status {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--c-ink-muted);
+}
+
+.md-editor {
+  width: 100%;
+  min-height: 55svh;
+  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  font-size: 0.92rem;
+  line-height: 1.65;
+  resize: vertical;
+}
+
+.md-prose {
+  padding: 0.5rem 0.4rem 1rem;
+  color: var(--c-ink);
+  line-height: 1.72;
+  max-width: 78ch;
+}
+
+.md-prose h1,
+.md-prose h2,
+.md-prose h3 {
+  font-family: var(--font-display);
+  font-variation-settings: 'SOFT' 100;
+  line-height: 1.25;
+  margin: 1.3em 0 0.5em;
+  color: var(--c-ink);
+}
+
+.md-prose h1:first-child,
+.md-prose h2:first-child {
+  margin-top: 0;
+}
+
+.md-prose p {
+  margin: 0.65em 0;
+}
+
+.md-prose ul,
+.md-prose ol {
+  padding-left: 1.4rem;
+  margin: 0.6em 0;
+}
+
+.md-prose blockquote {
+  margin: 0.9em 0;
+  padding: 0.5rem 1rem;
+  border-left: 3px solid var(--c-moss);
+  background: var(--c-bg);
+  border-radius: 0 var(--r-sm) var(--r-sm) 0;
+  color: var(--c-ink-soft);
+}
+
+.md-prose code:not(.hljs) {
+  padding: 0.12rem 0.38rem;
+  border-radius: 4px;
+  background: var(--c-surface-2);
+  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  font-size: 0.88em;
+}
+
+.md-prose table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1em 0;
+  font-size: 0.92rem;
+}
+
+.md-prose th,
+.md-prose td {
+  border: 1px solid var(--c-border);
+  padding: 0.45rem 0.65rem;
+  text-align: left;
+}
+
+.md-prose th {
+  background: var(--c-surface-2);
+}
+
+/* ---------- Blocos de código + Syntax Highlight (paleta terrosa clara) ---------- */
+.code-block {
+  margin: 0;
+  padding: 1rem 1.1rem;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--c-border);
+  background: #f8f3e9;
+  overflow-x: auto;
+  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  font-size: 0.88rem;
+  line-height: 1.6;
+  color: #332820;
+}
+
+.hljs-keyword,
+.hljs-selector-tag,
+.hljs-meta {
+  color: #9e4b2b;
+  font-weight: 700;
+}
+
+.hljs-string,
+.hljs-attr,
+.hljs-template-tag {
+  color: #466a35;
+}
+
+.hljs-number,
+.hljs-literal,
+.hljs-built_in,
+.hljs-type {
+  color: #8f631c;
+}
+
+.hljs-title,
+.hljs-title\.function_,
+.hljs-title\.class_ {
+  color: #2f5b6b;
+  font-weight: 700;
+}
+
+.hljs-comment,
+.hljs-quote {
+  color: #8c7b6b;
+  font-style: italic;
+}
+
+.hljs-variable,
+.hljs-params {
+  color: #5b4636;
 }

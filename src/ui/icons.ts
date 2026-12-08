@@ -48,13 +48,39 @@ export const icon = {
   pdf: svg('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 13h6M9 17h4"/>'),
   image: svg('<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/>'),
   play: svg('<rect x="2" y="5" width="20" height="14" rx="4"/><path d="m10 9 5 3-5 3z"/>'),
+  markdown: svg('<path d="M4 5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M7 15V9l2.5 3L12 9v6"/><path d="M16.5 9v6m0 0-2-2m2 2 2-2"/>'),
+  code: svg('<path d="m8 9-4 3 4 3"/><path d="m16 9 4 3-4 3"/><path d="m13.5 6-3 12"/>'),
+  note: svg('<path d="M15.5 3H6a2 2 0 0 0-2 2v14c0 1.1.9 2 2 2h12a2 2 0 0 0 2-2V7.5z"/><path d="M15 3v5h5"/><path d="M8 13h8M8 17h5"/>'),
+  sidebarCollapse: svg('<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/><path d="m15 9-3 3 3 3"/>'),
+  sidebarExpand: svg('<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/><path d="m13 9 3 3-3 3"/>'),
   external: svg('<path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>'),
   chevron: svg('<path d="m9 18 6-6-6-6"/>'),
   tag: svg('<path d="M12.6 2.6A2 2 0 0 0 11.2 2H4a2 2 0 0 0-2 2v7.2a2 2 0 0 0 .6 1.4l8.7 8.7a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4z"/><circle cx="7.5" cy="7.5" r="1"/>'),
   leaf: natureIcon('folha'),
+  /** Tatu-bola brasileiro enrolado (Tolypeutes tricinctus) — marca do TatuNotes */
+  tatu: `<svg class="tatu-svg" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <circle cx="32" cy="32" r="22"/>
+    <path d="M16 17.5C26.5 16 37.5 22 42.5 33"/>
+    <path d="M11.5 24C23 22.5 34 29 38 40"/>
+    <path d="M10.5 31.5C21.5 30 31.5 36 33.5 46"/>
+    <path d="M22.5 52C24.2 42.5 31 37.5 40 39.2C44 40 47.2 42.5 49 45.8"/>
+    <path d="M35.8 39C36.4 35 39.4 33.8 41.2 36.8"/>
+    <path d="M42.5 40.2L49 34.8"/>
+    <path d="M31.5 53.8C36.5 49 43 47.2 49 45.8"/>
+    <circle cx="34.8" cy="44.8" r="2.1" fill="currentColor" stroke="none"/>
+  </svg>`,
 };
 
-export const kindIcon = (kind: string) => (kind === 'pdf' ? icon.pdf : kind === 'image' ? icon.image : icon.play);
+export const kindIcon = (kind: string) =>
+  kind === 'pdf'
+    ? icon.pdf
+    : kind === 'image'
+      ? icon.image
+      : kind === 'markdown'
+        ? icon.markdown
+        : kind === 'code'
+          ? icon.code
+          : icon.play;
 
 /** Ilustração de folhagem para estados vazios. */
 export const foliage = `

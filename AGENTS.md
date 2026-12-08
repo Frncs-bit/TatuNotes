@@ -1,4 +1,4 @@
-# AGENTS.md [AGENT-PROTOCOL]
+# AGENTS.md [TATUNOTES — AGENT-PROTOCOL]
 
 ## HARD_CONSTRAINTS
 - TOKEN_BUDGET: NEVER scan/read whole repo. Open ONLY files pointed by `ROUTE` or `Architecture.md#MAP`.

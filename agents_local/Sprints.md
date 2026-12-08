@@ -7,12 +7,13 @@
 | # | Branch | Status | Scope / Exit Deliverable |
 |---|---|---|---|
 | 0 | `main` | DONE (`f00f834`, branch `web-prototype`) | Web PWA prototype — UI/UX reference only. Not shipped as product |
-| 1 | `sprint/1-mvp-desktop` | READY_FOR_REVIEW | **MVP Desktop** — see `#SPRINT_1_MVP` |
-| 2 | `sprint/2-sort-lote` | TODO | Batch folder sort: folder picker (e.g. Downloads), opt recursive, PDF+img scan reusing Sprint 1 parser, 3-group review UI (Confident/Manual/Skipped), safe move (rename or copy->SHA-256->unlink), `moves_log` undo |
+| 1 | `sprint/1-mvp-desktop` | READY_FOR_REVIEW | **MVP Desktop (TatuNotes)** — see `#SPRINT_1_MVP` |
+| 2 | `sprint/2-sort-lote` | TODO | Batch folder sort: folder picker (e.g. Downloads), opt recursive, PDF+img+text/code scan reusing Sprint 1 parser, 3-group review UI (Confident/Manual/Skipped), safe move (rename or copy->SHA-256->unlink), `moves_log` undo |
 | 3 | `sprint/3-watcher` | TODO | `notify` FS watcher + startup reconciliation + full `index.db` rebuild from disk (external edits in Explorer/Dolphin/Nautilus) |
 | 4 | `sprint/4-export-import` | TODO | Per-semester `.zip` (real folders + `manifest.json`), multi-select semesters on export/import, merge vs import-as-copy, SHA-256 dedup |
-| 5 | `sprint/5-distribuicao` | TODO | GH Actions CI: Windows NSIS + `archlinux:latest` (`.pkg.tar.zst`, AUR `webfacul-bin`, AppImage); `tauri-plugin-updater` (Windows/AppImage only); desktop entry/icons |
+| 5 | `sprint/5-distribuicao` | TODO | GH Actions CI: Windows NSIS + `archlinux:latest` (`.pkg.tar.zst`, AUR `tatunotes-bin`, AppImage); `tauri-plugin-updater` (Windows/AppImage only); desktop entry/icons |
 | 6 | `sprint/6-polimento` | TODO | Settings view (parser thresholds, change library path, storage info); ~50-PDF calibration (>=85% precision on Confident); parser learns from user corrections; a11y pass |
+| 7 | `sprint/7-notas-temas-langs` | TODO | **Notas adesivas (post-it) sobre o PDF** (canvas PDF.js + camada `(page, x, y)`); **Biblioteca de temas CSS para Markdown** (estilo Obsidian: Floresta, Acadêmico, Minimal, Caderno); **Download/ativação de syntax highlights** para linguagens extras além das 6 base |
 | F | — | FUTURE | Tauri 2 Mobile (Android -> iOS) reusing UI + `webfacul-core`, share sheet add, camera, `.zip` transfer. Optional OCR (Tesseract) |
 
 ## SPRINT_1_MVP [EXIT_CRITERIA = ALL CHECKED]
@@ -34,7 +35,15 @@ Feature order = commit order (1 feature >= 1 commit via `skills/sprint_commit`).
 7. **F7 Home "Adicionar documento" + suggestion dialog:** button on home (+ window drop on home) -> analyze -> dialog shows suggested subject (editable select), confidence, reasons, tags -> on confirm COPY into subject folder (opt "move instead"). Subject edit dialog gains `keywords` field.
 8. **F8 Local release build:** `npm run tauri build` produces Windows NSIS `.exe` + Linux binary/`.pkg.tar.zst` via local `makepkg` (no CI yet). Smoke test on Windows 11 + CachyOS/Manjaro.
 
-OUT_OF_SCOPE Sprint 1: batch folder sort, FS watcher, export/import, CI/AUR publish, auto-updater, settings view, OCR.
+- **F5b TatuNotes UX + Notas + Markdown + Código (Sprint 1):**
+   - Brand **TatuNotes** + SVG tatu-bola brasileiro enrolado (`icon.tatu`, `favicon.svg`, `src-tauri/icons/`).
+   - Reduced border radii (`--r-sm: 6px`, `--r-md: 10px`, `--r-lg: 14px`); collapsible desktop sidebar rail (`.app.is-collapsed`).
+   - Home: quick semester pills below greeting, minimized recent cards grid (same as subject view), "Adicionar documento" + "Nova nota .md" buttons.
+   - Subject view: "Adicionar arquivo / vídeo" + "Nova nota .md" buttons in header (no FAB).
+   - Item notes below viewer (PDF/video/image/code) inside `.viewer-card` (`save_item_notes`).
+   - `.md` note creation + preview/edit viewer (`marked` + `DOMPurify`, default Forest CSS); `.txt` & code files w/ `highlight.js` (Python, C, C++, Java, JavaScript, SQL).
+
+OUT_OF_SCOPE Sprint 1: batch folder sort, FS watcher, export/import, CI/AUR publish, auto-updater, settings view, OCR, PDF sticky-note post-its (Sprint 7), Markdown CSS theme library (Sprint 7), downloadable extra code highlights (Sprint 7).
 
 ## SPRINT_PROTOCOL
 1. Branch: `git checkout main; git checkout -b sprint/<n>-<slug>`.

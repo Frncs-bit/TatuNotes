@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=TatuNotes
+Comment=Repositório local e notas dos materiais da faculdade
+Exec=tatunotes %U
+Icon=tatunotes
+Type=Application
+Categories=Education;Office;Utility;
+MimeType=application/pdf;text/markdown;
+StartupWMClass=tatunotes
