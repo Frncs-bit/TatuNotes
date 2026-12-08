@@ -12,6 +12,13 @@
 
 ## LOG
 
+### 2026-12-08 | Sprint 1 — Fix wizard inicial | `sprint/1-mvp-desktop`
+- commits: `07c3e8a` `Fix: ocultar .app com [hidden] durante wizard inicial em src/styles.css e src/ui/wizard.ts`
+- delta:
+  - `src/styles.css`: added `[hidden] { display: none !important; }` so `.app[hidden]` (`display: grid`) does not push `.wizard` below the viewport on first run.
+  - `src/ui/wizard.ts`: caught `get_library_status` startup error so wizard renders cleanly even on error.
+- tests: `npm run tauri build` (`tsc --noEmit` + `vite build` + release NSIS) -> PASS
+
 ### 2026-12-08 | Sprint 1 (MVP Desktop — F1..F8) | `sprint/1-mvp-desktop`
 - commits:
   - `f00f834` `Feature: prototipo web PWA (Sprint 0) em src/ e agents_local/` (`main` + branch `web-prototype`)
