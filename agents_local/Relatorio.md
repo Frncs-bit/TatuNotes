@@ -12,6 +12,22 @@
 
 ## LOG
 
+### 2026-12-08 | Sprint 1 (MVP Desktop — F1..F8) | `sprint/1-mvp-desktop`
+- commits:
+  - `f00f834` `Feature: prototipo web PWA (Sprint 0) em src/ e agents_local/` (`main` + branch `web-prototype`)
+  - `89b3258` `Feature: shell Tauri 2 e crate webfacul-core (F1) em Cargo.toml, crates/ e src-tauri/`
+  - `3943b04` `Feature: biblioteca em disco, SQLite e parser TF-IDF (F3/F6) em crates/webfacul-core/`
+  - `60e5724` `Feature: adaptador Tauri, wizard inicial, sugestao na home e PKGBUILD (F2/F4/F5/F7) em src-tauri/, src/ e packaging/`
+- delta:
+  - `crates/webfacul-core/src/{lib,models,parser,storage}.rs`: SQLite WAL (`index.db`), real disk library (`<Lib>/<Sem>/<Subj>/<file>`), `safe_move` SHA-256, `pdf-extract` + PT stemmer + TF-IDF classifier, duplicate SHA-256 detection.
+  - `src-tauri/`: Tauri 2 shell, NVIDIA/Wayland `WEBKIT_DISABLE_DMABUF_RENDERER=1` guard, `config.json` library persistence, 29 `invoke` commands, icons, NSIS bundle config.
+  - `src/{tauri,db,files,repo,main,styles.css}`, `src/ui/{wizard,forms}.ts`, `src/views/home.ts`: first-run/missing-folder wizard, Tauri adapters w/ web fallback, subject `keywords`, home "Adicionar documento" + editable suggestion dialog.
+  - `packaging/arch/{PKGBUILD,webfacul.desktop}`: Arch/CachyOS/Manjaro packaging recipe.
+- tests:
+  - `cargo test -p webfacul-core` -> 5/5 PASS (`item_kind_roundtrip`, `parser_normalizes_portuguese_and_classifies_subject`, `parser_routes_textless_doc_to_manual`, `storage_creates_real_folders_handles_collisions_and_moves`, `storage_analyze_file_matches_subject_by_filename_and_keywords`)
+  - `npx.cmd tsc --noEmit; npm run build` -> PASS
+  - `npm run tauri build` -> PASS (`target/release/webfacul.exe` + `target/release/bundle/nsis/Webfacul_0.1.0_x64-setup.exe`, 3.90 MiB)
+
 ### 2026-12-08 | Sprints Map Update | `master` (pre-`main`)
 - commits: *(uncommitted)*
 - delta:

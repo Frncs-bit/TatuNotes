@@ -6,8 +6,8 @@
 ## BACKLOG
 | # | Branch | Status | Scope / Exit Deliverable |
 |---|---|---|---|
-| 0 | `main` | DONE (uncommitted) | Web PWA prototype — UI/UX reference only. Not shipped as product |
-| 1 | `sprint/1-mvp-desktop` | TODO | **MVP Desktop** — see `#SPRINT_1_MVP` |
+| 0 | `main` | DONE (`f00f834`, branch `web-prototype`) | Web PWA prototype — UI/UX reference only. Not shipped as product |
+| 1 | `sprint/1-mvp-desktop` | READY_FOR_REVIEW | **MVP Desktop** — see `#SPRINT_1_MVP` |
 | 2 | `sprint/2-sort-lote` | TODO | Batch folder sort: folder picker (e.g. Downloads), opt recursive, PDF+img scan reusing Sprint 1 parser, 3-group review UI (Confident/Manual/Skipped), safe move (rename or copy->SHA-256->unlink), `moves_log` undo |
 | 3 | `sprint/3-watcher` | TODO | `notify` FS watcher + startup reconciliation + full `index.db` rebuild from disk (external edits in Explorer/Dolphin/Nautilus) |
 | 4 | `sprint/4-export-import` | TODO | Per-semester `.zip` (real folders + `manifest.json`), multi-select semesters on export/import, merge vs import-as-copy, SHA-256 dedup |
