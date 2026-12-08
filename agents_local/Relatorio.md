@@ -12,6 +12,13 @@
 
 ## LOG
 
+### 2026-12-08 | Sprint 1 — Novo ícone oficial do TatuNotes | `sprint/1-mvp-desktop`
+- commits: `e232137` `Feature: substituir icone do app pelo novo logo tatu adaptado em public/, src-tauri/icons/ e src/ui/icons.ts`
+- delta:
+  - `public/{tatu-mark.png,icon-192.png,icon-512.png}`, `src-tauri/icons/*`: recortadas margens brancas do logo anexado, removido fundo branco preservando antialiasing, recolorido em creme `#F5F0E6` sobre squircle verde-musgo `#54693E`, e regenerados todos os ícones nativos Tauri (`.ico`, `.icns`, PNGs).
+  - `index.html`, `vite.config.ts`, `src/ui/icons.ts`, `src/styles.css`, `agents_local/Architecture.md`: substituído o SVG antigo pelo novo logo (`tatu-mark.png` / `icon-192.png`).
+- tests: `npx.cmd tsc --noEmit; npm run build; npm run tauri build` -> PASS (`TatuNotes_0.1.0_x64-setup.exe`, 5.10 MiB)
+
 ### 2026-12-08 | Sprint 1 — Cards de matérias na Home + limite de 4 recentes | `sprint/1-mvp-desktop`
 - commits: `7237c4a` `Feature: cards de materias do semestre na home e limite de 4 recentes em src/views/home.ts e src/styles.css`
 - delta:
