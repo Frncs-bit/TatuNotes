@@ -45,7 +45,10 @@ export async function pickDocumentFiles(title = 'Adicionar documentos'): Promise
   const res = await open({
     multiple: true,
     title,
-    filters: [{ name: 'Documentos (PDF e imagens)', extensions: ['pdf', 'png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp', 'svg', 'avif'] }],
+    filters: [{
+      name: 'Documentos, notas e código',
+      extensions: ['pdf', 'png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp', 'svg', 'avif', 'md', 'markdown', 'txt', 'py', 'c', 'h', 'cpp', 'cc', 'cxx', 'hpp', 'hh', 'java', 'js', 'mjs', 'cjs', 'ts', 'sql'],
+    }],
   });
   if (!res) return [];
   return Array.isArray(res) ? res : [res];

@@ -1,7 +1,7 @@
 // Camada de metadados: Tauri SQLite no desktop, IndexedDB como fallback web.
 import { invoke, isTauri } from './tauri';
 
-export type ItemKind = 'pdf' | 'image' | 'youtube';
+export type ItemKind = 'pdf' | 'image' | 'youtube' | 'markdown' | 'code';
 
 export interface Semester {
   id: string;
@@ -34,6 +34,7 @@ export interface Item {
   relPath?: string;
   youtubeId?: string;
   hasThumb: boolean;
+  notes?: string;
 }
 
 type StoreName = 'semesters' | 'subjects' | 'items' | 'meta' | 'blobs';

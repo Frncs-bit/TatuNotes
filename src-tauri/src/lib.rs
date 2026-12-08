@@ -284,6 +284,32 @@ fn delete_item(state: State<AppState>, id: String) -> Result<(), String> {
 }
 
 #[tauri::command]
+fn create_markdown_note(
+    state: State<AppState>,
+    subject_id: String,
+    name: String,
+    content: String,
+    tags: Vec<String>,
+) -> Result<Item, String> {
+    with_lib(&state, |lib| lib.create_markdown_note(&subject_id, &name, &content, tags))
+}
+
+#[tauri::command]
+fn read_item_text(state: State<AppState>, item_id: String) -> Result<String, String> {
+    with_lib(&state, |lib| lib.read_item_text(&item_id))
+}
+
+#[tauri::command]
+fn save_item_text(state: State<AppState>, item_id: String, content: String) -> Result<Item, String> {
+    with_lib(&state, |lib| lib.save_item_text(&item_id, &content))
+}
+
+#[tauri::command]
+fn save_item_notes(state: State<AppState>, item_id: String, notes: String) -> Result<(), String> {
+    with_lib(&state, |lib| lib.save_item_notes(&item_id, &notes))
+}
+
+#[tauri::command]
 fn save_thumb(state: State<AppState>, item_id: String, bytes: Vec<u8>) -> Result<(), String> {
     with_lib(&state, |lib| lib.save_thumb(&item_id, &bytes))
 }
@@ -365,6 +391,10 @@ pub fn run() {
             add_youtube,
             update_item,
             delete_item,
+            create_markdown_note,
+            read_item_text,
+            save_item_text,
+            save_item_notes,
             save_thumb,
             resolve_item_path,
             resolve_thumb_path,

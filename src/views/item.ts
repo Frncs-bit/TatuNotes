@@ -1,6 +1,6 @@
 import { type Item, get, pushRecent } from '../db';
 import { fileKey, loadBlob } from '../files';
-import { deleteItem } from '../repo';
+import { deleteItem, saveItemNotes } from '../repo';
 import { notifyChanged } from '../state';
 import { breadcrumbHTML, trailFor, wireBreadcrumb } from '../ui/breadcrumb';
 import { confirmDialog } from '../ui/dialogs';
@@ -18,6 +18,7 @@ export async function itemView(root: HTMLElement, itemId: string) {
   await pushRecent(item.id);
   const trail = await trailFor(item);
   const isFile = item.kind !== 'youtube';
+  const showAttachedNotes = item.kind !== 'markdown';
 
   root.innerHTML = `
     <header class="page-head item-head" style="--subject:${trail.subject?.color ?? 'var(--c-moss)'}">
@@ -36,7 +37,17 @@ export async function itemView(root: HTMLElement, itemId: string) {
         <button type="button" class="btn danger-ghost sm" id="act-delete">${icon.trash} Excluir</button>
       </div>
     </header>
-    <section class="viewer-host" aria-label="Visualização"></section>`;
+    <article class="viewer-card">
+      <section class="viewer-host" aria-label="Visualização"></section>
+      ${showAttachedNotes ? `
+      <section class="item-notes" aria-labelledby="notes-h">
+        <div class="item-notes-head">
+          <h2 id="notes-h" class="eyebrow">${icon.note} Notas</h2>
+          <span class="md-status" id="notes-status" aria-live="polite">Salvo</span>
+        </div>
+        <textarea class="field item-notes-input" id="notes-input" rows="4" placeholder="Anote resumos, dúvidas ou marcações de tempo sobre este material…">${esc(item.notes ?? '')}</textarea>
+      </section>` : ''}
+    </article>`;
 
   wireBreadcrumb(root);
 
@@ -49,7 +60,7 @@ export async function itemView(root: HTMLElement, itemId: string) {
   root.querySelector('#act-download')?.addEventListener('click', async () => {
     const blob = await loadBlob(fileKey(item.id));
     if (!blob) return toast('Arquivo não encontrado.');
-    const ext = extFor(item.mime);
+    const ext = item.relPath?.split('.').pop() || extFor(item.mime);
     const name = item.name.toLowerCase().endsWith(`.${ext}`) ? item.name : `${item.name}.${ext}`;
     downloadBlob(blob, name);
   });
@@ -61,6 +72,30 @@ export async function itemView(root: HTMLElement, itemId: string) {
     location.hash = trail.subject ? `#/m/${trail.subject.id}` : '#/';
     notifyChanged();
   });
+
+  if (showAttachedNotes) {
+    const notesInput = root.querySelector<HTMLTextAreaElement>('#notes-input')!;
+    const notesStatus = root.querySelector<HTMLElement>('#notes-status')!;
+    let timer = 0;
+    const persist = async () => {
+      clearTimeout(timer);
+      notesStatus.textContent = 'Salvando…';
+      try {
+        await saveItemNotes(item.id, notesInput.value);
+        notesStatus.textContent = 'Salvo';
+      } catch {
+        notesStatus.textContent = 'Erro ao salvar';
+      }
+    };
+    notesInput.addEventListener('input', () => {
+      notesStatus.textContent = 'Editando…';
+      clearTimeout(timer);
+      timer = window.setTimeout(() => { void persist(); }, 600);
+    });
+    notesInput.addEventListener('blur', () => {
+      if (notesStatus.textContent === 'Editando…') void persist();
+    });
+  }
 
   await renderViewer(root.querySelector<HTMLElement>('.viewer-host')!, item);
 }

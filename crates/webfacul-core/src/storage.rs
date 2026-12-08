@@ -144,13 +144,47 @@ pub fn infer_kind_and_mime(file_name: &str, provided_mime: Option<&str>) -> Opti
         };
         return Some((ItemKind::Image, m.to_string(), final_ext));
     }
+    if ext == "md" || ext == "markdown" || provided_mime == Some("text/markdown") {
+        return Some((ItemKind::Markdown, "text/markdown".to_string(), "md".to_string()));
+    }
+    let code_mime = match ext.as_str() {
+        "txt" => Some("text/plain"),
+        "py" => Some("text/x-python"),
+        "c" | "h" => Some("text/x-c"),
+        "cpp" | "cc" | "cxx" | "hpp" | "hh" => Some("text/x-c++"),
+        "java" => Some("text/x-java"),
+        "js" | "mjs" | "cjs" => Some("text/javascript"),
+        "ts" => Some("text/typescript"),
+        "sql" => Some("application/sql"),
+        _ => provided_mime.filter(|m| m.starts_with("text/")),
+    };
+    if let Some(m) = code_mime {
+        let final_ext = if ext.is_empty() { "txt".to_string() } else { ext };
+        return Some((ItemKind::Code, m.to_string(), final_ext));
+    }
     None
+}
+
+fn read_text_preview(path: &Path) -> String {
+    let Ok(bytes) = fs::read(path) else {
+        return String::new();
+    };
+    let slice = if bytes.len() > 256 * 1024 {
+        &bytes[..256 * 1024]
+    } else {
+        &bytes
+    };
+    String::from_utf8_lossy(slice).into_owned()
 }
 
 impl Library {
     pub fn open(root: PathBuf) -> CoreResult<Self> {
         fs::create_dir_all(&root)?;
-        let meta_dir = root.join(".webfacul");
+        let legacy_meta = root.join(".webfacul");
+        let meta_dir = root.join(".tatunotes");
+        if legacy_meta.exists() && !meta_dir.exists() {
+            let _ = fs::rename(&legacy_meta, &meta_dir);
+        }
         fs::create_dir_all(meta_dir.join("thumbs"))?;
         fs::create_dir_all(meta_dir.join("logs"))?;
 
@@ -191,6 +225,7 @@ impl Library {
                 size INTEGER,
                 youtube_id TEXT,
                 has_thumb INTEGER NOT NULL DEFAULT 0,
+                notes TEXT NOT NULL DEFAULT '',
                 created_at INTEGER NOT NULL
             );
             CREATE INDEX IF NOT EXISTS idx_items_subject ON items(subject_id);
@@ -220,6 +255,9 @@ impl Library {
             );
             ",
         )?;
+
+        // Migração segura para bancos criados antes da coluna `notes`.
+        let _ = conn.execute("ALTER TABLE items ADD COLUMN notes TEXT NOT NULL DEFAULT ''", []);
 
         Ok(Self { root, conn })
     }
@@ -604,12 +642,13 @@ impl Library {
             youtube_id: r.get(8)?,
             has_thumb: has_thumb_i != 0,
             created_at: r.get(10)?,
+            notes: r.get(11)?,
         })
     }
 
     pub fn list_items(&self, subject_id: &str) -> CoreResult<Vec<Item>> {
         let mut stmt = self.conn.prepare(
-            "SELECT id, subject_id, kind, name, rel_path, sha256, mime, size, youtube_id, has_thumb, created_at
+            "SELECT id, subject_id, kind, name, rel_path, sha256, mime, size, youtube_id, has_thumb, created_at, notes
              FROM items WHERE subject_id = ?1 ORDER BY created_at DESC",
         )?;
         let mut items = stmt
@@ -625,7 +664,7 @@ impl Library {
         let item = self
             .conn
             .query_row(
-                "SELECT id, subject_id, kind, name, rel_path, sha256, mime, size, youtube_id, has_thumb, created_at
+                "SELECT id, subject_id, kind, name, rel_path, sha256, mime, size, youtube_id, has_thumb, created_at, notes
                  FROM items WHERE id = ?1",
                 params![id],
                 |r| self.map_item_row(r),
@@ -663,10 +702,10 @@ impl Library {
     }
 
     fn index_item_text(&self, item_id: &str, kind: &ItemKind, abs_path: &Path, display_name: &str) -> CoreResult<()> {
-        let raw_text = if *kind == ItemKind::Pdf {
-            extract_pdf_text(abs_path)
-        } else {
-            String::new()
+        let raw_text = match kind {
+            ItemKind::Pdf => extract_pdf_text(abs_path),
+            ItemKind::Markdown | ItemKind::Code => read_text_preview(abs_path),
+            _ => String::new(),
         };
         let extracted_len = raw_text.trim().len() as i64;
         let has_text = extracted_len >= 20;
@@ -699,7 +738,7 @@ impl Library {
             .and_then(|n| n.to_str())
             .ok_or_else(|| CoreError::InvalidInput("Caminho de arquivo inválido".into()))?;
         let (kind, mime, ext) = infer_kind_and_mime(orig_name, None)
-            .ok_or_else(|| CoreError::InvalidInput("Apenas PDF e imagens são suportados".into()))?;
+            .ok_or_else(|| CoreError::InvalidInput("Formato não suportado (use PDF, imagem, .md, .txt ou código)".into()))?;
         let display_name = custom_name
             .map(str::trim)
             .filter(|s| !s.is_empty())
@@ -738,11 +777,12 @@ impl Library {
             rel_path: Some(rel_path),
             youtube_id: None,
             has_thumb: false,
+            notes: String::new(),
         };
 
         self.conn.execute(
-            "INSERT INTO items(id, subject_id, kind, name, rel_path, sha256, mime, size, youtube_id, has_thumb, created_at)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, NULL, 0, ?9)",
+            "INSERT INTO items(id, subject_id, kind, name, rel_path, sha256, mime, size, youtube_id, has_thumb, notes, created_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, NULL, 0, '', ?9)",
             params![
                 item.id,
                 item.subject_id,
@@ -769,7 +809,7 @@ impl Library {
         tags: Vec<String>,
     ) -> CoreResult<Item> {
         let (kind, mime, ext) = infer_kind_and_mime(file_name, mime_hint)
-            .ok_or_else(|| CoreError::InvalidInput("Apenas PDF e imagens são suportados".into()))?;
+            .ok_or_else(|| CoreError::InvalidInput("Formato não suportado (use PDF, imagem, .md, .txt ou código)".into()))?;
         let display_name = Path::new(file_name)
             .file_stem()
             .and_then(|s| s.to_str())
@@ -799,11 +839,12 @@ impl Library {
             rel_path: Some(rel_path),
             youtube_id: None,
             has_thumb: false,
+            notes: String::new(),
         };
 
         self.conn.execute(
-            "INSERT INTO items(id, subject_id, kind, name, rel_path, sha256, mime, size, youtube_id, has_thumb, created_at)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, NULL, 0, ?9)",
+            "INSERT INTO items(id, subject_id, kind, name, rel_path, sha256, mime, size, youtube_id, has_thumb, notes, created_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, NULL, 0, '', ?9)",
             params![
                 item.id,
                 item.subject_id,
@@ -840,13 +881,73 @@ impl Library {
             rel_path: None,
             youtube_id: Some(youtube_id.to_string()),
             has_thumb: false,
+            notes: String::new(),
         };
         self.conn.execute(
-            "INSERT INTO items(id, subject_id, kind, name, rel_path, sha256, mime, size, youtube_id, has_thumb, created_at)
-             VALUES (?1, ?2, 'youtube', ?3, NULL, NULL, NULL, NULL, ?4, 0, ?5)",
+            "INSERT INTO items(id, subject_id, kind, name, rel_path, sha256, mime, size, youtube_id, has_thumb, notes, created_at)
+             VALUES (?1, ?2, 'youtube', ?3, NULL, NULL, NULL, NULL, ?4, 0, '', ?5)",
             params![item.id, item.subject_id, item.name, item.youtube_id, item.created_at],
         )?;
         Ok(item)
+    }
+
+    pub fn create_markdown_note(
+        &self,
+        subject_id: &str,
+        name: &str,
+        content: &str,
+        tags: Vec<String>,
+    ) -> CoreResult<Item> {
+        let clean = name.trim();
+        if clean.is_empty() {
+            return Err(CoreError::InvalidInput("Nome da nota vazio".into()));
+        }
+        let file_name = if clean.to_lowercase().ends_with(".md") {
+            clean.to_string()
+        } else {
+            format!("{clean}.md")
+        };
+        self.add_file_from_bytes(subject_id, &file_name, Some("text/markdown"), content.as_bytes(), tags)
+    }
+
+    pub fn read_item_text(&self, item_id: &str) -> CoreResult<String> {
+        let path = self
+            .resolve_item_path(item_id)?
+            .ok_or_else(|| CoreError::NotFound(format!("Arquivo do item {item_id}")))?;
+        let bytes = fs::read(path)?;
+        Ok(String::from_utf8_lossy(&bytes).into_owned())
+    }
+
+    pub fn save_item_text(&self, item_id: &str, content: &str) -> CoreResult<Item> {
+        let mut item = self
+            .get_item(item_id)?
+            .ok_or_else(|| CoreError::NotFound(format!("Item {item_id}")))?;
+        let rel = item
+            .rel_path
+            .clone()
+            .ok_or_else(|| CoreError::InvalidInput("Este item não possui arquivo editável".into()))?;
+        let abs = self.root.join(&rel);
+        fs::write(&abs, content.as_bytes())?;
+        let sha = sha256_bytes(content.as_bytes());
+        let size = content.len() as i64;
+        self.conn.execute(
+            "UPDATE items SET sha256 = ?1, size = ?2 WHERE id = ?3",
+            params![sha, size, item.id],
+        )?;
+        item.sha256 = Some(sha);
+        item.size = Some(size);
+        let _ = self.index_item_text(&item.id, &item.kind, &abs, &item.name);
+        Ok(item)
+    }
+
+    pub fn save_item_notes(&self, item_id: &str, notes: &str) -> CoreResult<()> {
+        let updated = self
+            .conn
+            .execute("UPDATE items SET notes = ?1 WHERE id = ?2", params![notes, item_id])?;
+        if updated == 0 {
+            return Err(CoreError::NotFound(format!("Item {item_id}")));
+        }
+        Ok(())
     }
 
     pub fn update_item(
@@ -924,7 +1025,7 @@ impl Library {
 
     // ---------- Miniaturas e Caminhos ----------
     fn thumb_path_for_sha(&self, sha: &str) -> PathBuf {
-        self.root.join(".webfacul").join("thumbs").join(format!("{sha}.webp"))
+        self.root.join(".tatunotes").join("thumbs").join(format!("{sha}.webp"))
     }
 
     pub fn save_thumb(&self, item_id: &str, bytes: &[u8]) -> CoreResult<()> {
@@ -975,7 +1076,7 @@ impl Library {
 
     pub fn get_recent(&self) -> CoreResult<Vec<Item>> {
         let mut stmt = self.conn.prepare(
-            "SELECT i.id, i.subject_id, i.kind, i.name, i.rel_path, i.sha256, i.mime, i.size, i.youtube_id, i.has_thumb, i.created_at
+            "SELECT i.id, i.subject_id, i.kind, i.name, i.rel_path, i.sha256, i.mime, i.size, i.youtube_id, i.has_thumb, i.created_at, i.notes
              FROM recent r JOIN items i ON i.id = r.item_id
              ORDER BY r.opened_at DESC LIMIT ?1",
         )?;
@@ -1046,15 +1147,15 @@ impl Library {
             .ok_or_else(|| CoreError::InvalidInput("Arquivo inválido".into()))?
             .to_string();
         let (kind, _, _) = infer_kind_and_mime(&file_name, None)
-            .ok_or_else(|| CoreError::InvalidInput("Apenas PDF e imagens são suportados".into()))?;
+            .ok_or_else(|| CoreError::InvalidInput("Formato não suportado (use PDF, imagem, .md, .txt ou código)".into()))?;
         let sha = sha256_file(file_path)?;
         let size = fs::metadata(file_path)?.len() as i64;
         let duplicate = self.find_duplicate_by_sha256(&sha)?;
 
-        let raw_text = if kind == ItemKind::Pdf {
-            extract_pdf_text(file_path)
-        } else {
-            String::new()
+        let raw_text = match kind {
+            ItemKind::Pdf => extract_pdf_text(file_path),
+            ItemKind::Markdown | ItemKind::Code => read_text_preview(file_path),
+            _ => String::new(),
         };
         let has_text = raw_text.trim().len() >= 20;
 
@@ -1172,5 +1273,43 @@ mod tests {
         assert_eq!(sug.suggested_subject_id.as_deref(), Some(calc.id.as_str()));
         assert!(sug.confident);
         assert!(sug.duplicate.is_none());
+    }
+
+    #[test]
+    fn storage_markdown_code_and_item_notes_roundtrip() {
+        let tmp = tempdir().unwrap();
+        let lib = Library::open(tmp.path().to_path_buf()).unwrap();
+        let sem = lib.create_semester("2026.1").unwrap();
+        let alg = lib
+            .create_subject(&sem.id, "Algoritmos", "#6B7F4E", "folha", vec!["python".into(), "recursao".into()])
+            .unwrap();
+        let _fis = lib
+            .create_subject(&sem.id, "Física I", "#C2703D", "sol", vec!["newton".into()])
+            .unwrap();
+
+        // Nota markdown criada no disco + editada
+        let note = lib
+            .create_markdown_note(&alg.id, "Resumo Aula 1", "# Recursão\nExemplo em python.", vec!["Resumo".into()])
+            .unwrap();
+        assert_eq!(note.kind, ItemKind::Markdown);
+        assert!(tmp.path().join("2026.1/Algoritmos/Resumo Aula 1.md").is_file());
+        assert_eq!(lib.read_item_text(&note.id).unwrap(), "# Recursão\nExemplo em python.");
+
+        lib.save_item_text(&note.id, "# Recursão\nAtualizado com árvore binária.").unwrap();
+        assert_eq!(lib.read_item_text(&note.id).unwrap(), "# Recursão\nAtualizado com árvore binária.");
+
+        // Notas abaixo do item (ex.: em um PDF ou vídeo)
+        let yt = lib.add_youtube(&alg.id, "dQw4w9WgXcQ", "Aula de Grafos").unwrap();
+        lib.save_item_notes(&yt.id, "Revisar BFS no minuto 12:30").unwrap();
+        assert_eq!(lib.get_item(&yt.id).unwrap().unwrap().notes, "Revisar BFS no minuto 12:30");
+
+        // Arquivo .py classificado pelo parser via conteúdo UTF-8
+        let src_dir = tempdir().unwrap();
+        let py_file = src_dir.path().join("exercicio.py");
+        fs::write(&py_file, "def fatorial(n):\n    # exemplo de recursao em python\n    return 1 if n <= 1 else n * fatorial(n-1)\n").unwrap();
+        let sug = lib.analyze_file(&sem.id, &py_file).unwrap();
+        assert_eq!(sug.kind, ItemKind::Code);
+        assert!(sug.has_text);
+        assert_eq!(sug.suggested_subject_id.as_deref(), Some(alg.id.as_str()));
     }
 }

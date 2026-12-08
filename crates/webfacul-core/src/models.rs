@@ -23,6 +23,8 @@ pub enum ItemKind {
     Pdf,
     Image,
     Youtube,
+    Markdown,
+    Code,
 }
 
 impl ItemKind {
@@ -31,6 +33,8 @@ impl ItemKind {
             ItemKind::Pdf => "pdf",
             ItemKind::Image => "image",
             ItemKind::Youtube => "youtube",
+            ItemKind::Markdown => "markdown",
+            ItemKind::Code => "code",
         }
     }
 
@@ -39,6 +43,8 @@ impl ItemKind {
             "pdf" => Ok(ItemKind::Pdf),
             "image" => Ok(ItemKind::Image),
             "youtube" => Ok(ItemKind::Youtube),
+            "markdown" => Ok(ItemKind::Markdown),
+            "code" => Ok(ItemKind::Code),
             other => Err(CoreError::InvalidInput(format!("Tipo de item desconhecido: {other}"))),
         }
     }
@@ -81,6 +87,7 @@ pub struct Item {
     pub rel_path: Option<String>,
     pub youtube_id: Option<String>,
     pub has_thumb: bool,
+    pub notes: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -119,6 +126,8 @@ mod tests {
         assert_eq!(ItemKind::from_str("pdf").unwrap(), ItemKind::Pdf);
         assert_eq!(ItemKind::from_str("image").unwrap(), ItemKind::Image);
         assert_eq!(ItemKind::from_str("youtube").unwrap(), ItemKind::Youtube);
+        assert_eq!(ItemKind::from_str("markdown").unwrap(), ItemKind::Markdown);
+        assert_eq!(ItemKind::from_str("code").unwrap(), ItemKind::Code);
         assert!(ItemKind::from_str("docx").is_err());
     }
 }

@@ -8,11 +8,16 @@ import { imageThumbnail, pdfThumbnail } from './pdf';
 import { invoke, isTauri, type ParseSuggestion } from './tauri';
 import { ytTitle } from './youtube';
 
-export const ACCEPT = 'application/pdf,image/*';
+export const ACCEPT = 'application/pdf,image/*,.md,.markdown,.txt,.py,.c,.h,.cpp,.cc,.cxx,.hpp,.java,.js,.mjs,.cjs,.ts,.sql';
 
-export function kindOf(file: File): 'pdf' | 'image' | null {
-  if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name)) return 'pdf';
+const CODE_EXTS = new Set(['txt', 'py', 'c', 'h', 'cpp', 'cc', 'cxx', 'hpp', 'hh', 'java', 'js', 'mjs', 'cjs', 'ts', 'sql']);
+
+export function kindOf(file: File): 'pdf' | 'image' | 'markdown' | 'code' | null {
+  const ext = file.name.split('.').pop()?.toLowerCase() ?? '';
+  if (file.type === 'application/pdf' || ext === 'pdf') return 'pdf';
   if (file.type.startsWith('image/')) return 'image';
+  if (ext === 'md' || ext === 'markdown' || file.type === 'text/markdown') return 'markdown';
+  if (CODE_EXTS.has(ext) || file.type.startsWith('text/')) return 'code';
   return null;
 }
 
@@ -88,6 +93,7 @@ export async function deleteSubject(id: string) {
 
 // ---------- Itens ----------
 async function generateAndSaveThumb(item: Item, blob: Blob) {
+  if (item.kind !== 'pdf' && item.kind !== 'image') return;
   const thumb = item.kind === 'pdf' ? await pdfThumbnail(blob) : await imageThumbnail(blob);
   if (thumb) {
     await saveBlob(thumbKey(item.id), thumb);
@@ -158,6 +164,56 @@ export async function addYouTube(subjectId: string, youtubeId: string, name?: st
   };
   await put('items', item);
   return item;
+}
+
+export async function createMarkdownNote(
+  subjectId: string,
+  name: string,
+  content = '',
+  tags: string[] = [],
+): Promise<Item> {
+  if (isTauri()) {
+    return invoke<Item>('create_markdown_note', { subjectId, name: name.trim(), content, tags });
+  }
+  const clean = name.trim() || 'Nova nota';
+  const item: Item = {
+    id: uid(),
+    subjectId,
+    kind: 'markdown',
+    name: clean.replace(/\.md$/i, ''),
+    tags,
+    createdAt: Date.now(),
+    mime: 'text/markdown',
+    size: new Blob([content]).size,
+    hasThumb: false,
+    notes: '',
+  };
+  await saveBlob(fileKey(item.id), new Blob([content], { type: 'text/markdown' }));
+  await put('items', item);
+  return item;
+}
+
+export async function readItemText(itemId: string): Promise<string> {
+  if (isTauri()) return invoke<string>('read_item_text', { itemId });
+  const blob = await loadBlob(fileKey(itemId));
+  return blob ? blob.text() : '';
+}
+
+export async function saveItemText(itemId: string, content: string): Promise<void> {
+  if (isTauri()) {
+    await invoke('save_item_text', { itemId, content });
+    return;
+  }
+  await saveBlob(fileKey(itemId), new Blob([content], { type: 'text/markdown' }));
+}
+
+export async function saveItemNotes(itemId: string, notes: string): Promise<void> {
+  if (isTauri()) {
+    await invoke('save_item_notes', { itemId, notes });
+    return;
+  }
+  const it = await get<Item>('items', itemId);
+  if (it) await put('items', { ...it, notes });
 }
 
 export async function updateItem(item: Item) {

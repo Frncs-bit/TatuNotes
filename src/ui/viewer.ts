@@ -1,11 +1,13 @@
-// Visualização de itens (PDF / imagem / YouTube) + elemento <wf-thumb>.
+// Visualização de itens (PDF / imagem / YouTube / Markdown / Código) + <wf-thumb>.
 import type { PDFDocumentProxy } from 'pdfjs-dist';
 import type { Item } from '../db';
 import { blobURL, fileKey, loadBlob, thumbKey } from '../files';
 import { openPdf, renderPage } from '../pdf';
+import { readItemText, saveItemText } from '../repo';
 import { ytEmbed, ytThumb, ytWatch } from '../youtube';
-import { esc } from './dom';
+import { esc, toast } from './dom';
 import { icon, kindIcon } from './icons';
+import { highlightCodeFile, renderMarkdownInto } from './markdown';
 
 // ---------- <wf-thumb> ----------
 class WfThumb extends HTMLElement {
@@ -62,6 +64,16 @@ export async function renderViewer(host: HTMLElement, item: Item, opts: { compac
     return;
   }
 
+  if (item.kind === 'markdown') {
+    await renderMarkdownViewer(host, item);
+    return;
+  }
+
+  if (item.kind === 'code') {
+    await renderCodeViewer(host, item);
+    return;
+  }
+
   const url = await blobURL(fileKey(item.id));
   if (!url) {
     host.innerHTML = `<div class="offline-note">${icon.close}<p>Arquivo não encontrado no armazenamento.</p></div>`;
@@ -79,6 +91,104 @@ export async function renderViewer(host: HTMLElement, item: Item, opts: { compac
     return;
   }
   await renderPdfFallback(host, item);
+}
+
+async function renderMarkdownViewer(host: HTMLElement, item: Item) {
+  let content = '';
+  try {
+    content = await readItemText(item.id);
+  } catch {
+    host.innerHTML = `<div class="offline-note">${icon.close}<p>Não foi possível ler esta nota.</p></div>`;
+    return;
+  }
+
+  const startEditing = content.trim().length === 0;
+  host.innerHTML = `
+    <div class="md-shell">
+      <div class="md-bar">
+        <div class="md-modes" role="tablist" aria-label="Modo da nota">
+          <button type="button" role="tab" class="md-tab" data-mode="preview" aria-selected="${!startEditing}">Visualizar</button>
+          <button type="button" role="tab" class="md-tab" data-mode="edit" aria-selected="${startEditing}">Editar</button>
+        </div>
+        <span class="md-status" aria-live="polite">Salvo</span>
+      </div>
+      <article class="md-prose" ${startEditing ? 'hidden' : ''}></article>
+      <textarea class="md-editor field" aria-label="Conteúdo em Markdown" placeholder="Escreva em Markdown (# Título, **negrito**, listas, blocos \`\`\`python …)" ${startEditing ? '' : 'hidden'}>${esc(content)}</textarea>
+    </div>`;
+
+  const prose = host.querySelector<HTMLElement>('.md-prose')!;
+  const editor = host.querySelector<HTMLTextAreaElement>('.md-editor')!;
+  const statusEl = host.querySelector<HTMLElement>('.md-status')!;
+  const tabs = [...host.querySelectorAll<HTMLButtonElement>('.md-tab')];
+
+  renderMarkdownInto(prose, content);
+
+  let saveTimer = 0;
+  const persist = async () => {
+    clearTimeout(saveTimer);
+    statusEl.textContent = 'Salvando…';
+    try {
+      await saveItemText(item.id, editor.value);
+      content = editor.value;
+      statusEl.textContent = 'Salvo';
+    } catch {
+      statusEl.textContent = 'Erro ao salvar';
+    }
+  };
+
+  editor.addEventListener('input', () => {
+    statusEl.textContent = 'Editando…';
+    clearTimeout(saveTimer);
+    saveTimer = window.setTimeout(() => { void persist(); }, 650);
+  });
+
+  const setMode = (mode: 'preview' | 'edit') => {
+    const isEdit = mode === 'edit';
+    tabs.forEach((t) => t.setAttribute('aria-selected', String(t.dataset.mode === mode)));
+    prose.hidden = isEdit;
+    editor.hidden = !isEdit;
+    if (!isEdit) {
+      if (editor.value !== content) void persist();
+      renderMarkdownInto(prose, editor.value);
+    } else {
+      editor.focus();
+    }
+  };
+
+  tabs.forEach((t) => t.addEventListener('click', () => setMode(t.dataset.mode as 'preview' | 'edit')));
+  if (startEditing) editor.focus();
+
+  cleanup = () => {
+    clearTimeout(saveTimer);
+    if (editor.value !== content) void saveItemText(item.id, editor.value);
+  };
+}
+
+async function renderCodeViewer(host: HTMLElement, item: Item) {
+  let content = '';
+  try {
+    content = await readItemText(item.id);
+  } catch {
+    host.innerHTML = `<div class="offline-note">${icon.close}<p>Não foi possível ler este arquivo.</p></div>`;
+    return;
+  }
+  const { html, label } = highlightCodeFile(content, item.relPath ?? item.name);
+  host.innerHTML = `
+    <div class="code-shell">
+      <div class="code-bar">
+        <span class="kind-badge">${icon.code} ${esc(label)}</span>
+        <button type="button" class="btn ghost sm" id="copy-code">Copiar</button>
+      </div>
+      <pre class="code-block"><code class="hljs">${html}</code></pre>
+    </div>`;
+  host.querySelector('#copy-code')!.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(content);
+      toast('Código copiado');
+    } catch {
+      toast('Não foi possível copiar');
+    }
+  });
 }
 
 async function renderPdfFallback(host: HTMLElement, item: Item) {
@@ -117,7 +227,6 @@ async function renderPdfFallback(host: HTMLElement, item: Item) {
       if (!e.isIntersecting) continue;
       const el = e.target as HTMLElement;
       io.unobserve(el);
-      // Folga de 1.5x para o zoom continuar nítido (renderPage já considera o devicePixelRatio).
       const width = Math.min(el.clientWidth * 1.5, 1400);
       try {
         const canvas = await renderPage(doc, Number(el.dataset.page), width);
