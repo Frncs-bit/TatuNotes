@@ -1675,6 +1675,81 @@ dialog::backdrop {
   color: var(--subject, var(--c-moss));
 }
 
+/* ---------- Home: cards das matérias do semestre ---------- */
+.home-section {
+  margin-bottom: 2rem;
+}
+
+.home-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.85rem;
+}
+
+.home-section-head .section-title {
+  margin: 0;
+}
+
+.subject-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 0.85rem;
+}
+
+.subject-card {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  width: 100%;
+  padding: 0.9rem 1rem;
+  border-radius: var(--r-md);
+  border: 1px solid var(--c-border);
+  border-left: 3.5px solid var(--subject, var(--c-moss));
+  background: var(--c-surface);
+  box-shadow: var(--shadow-sm);
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.18s var(--ease), box-shadow 0.18s var(--ease), border-color 0.18s var(--ease);
+}
+
+.subject-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+  border-color: var(--c-border-strong);
+  border-left-color: var(--subject, var(--c-moss));
+}
+
+.subject-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.subject-card-name {
+  font-weight: 700;
+  font-size: 0.98rem;
+  color: var(--c-ink);
+}
+
+.subject-card-add {
+  max-width: 320px;
+  border-style: dashed;
+  border-left-style: dashed;
+  border-color: var(--c-border-strong);
+  background: transparent;
+  box-shadow: none;
+}
+
+.subject-card-add:hover {
+  background: var(--c-surface);
+}
+
 /* ---------- Notas abaixo do documento/vídeo (mesmo card) ---------- */
 /* ---------- Notas seamless abaixo de PDF / código / vídeo / imagem ---------- */
 .item-notes-seamless {

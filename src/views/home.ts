@@ -4,7 +4,7 @@ import { isTauri, pickDocumentFiles } from '../tauri';
 import { trailFor } from '../ui/breadcrumb';
 import { esc, fmtDate, greeting, toast } from '../ui/dom';
 import { newMarkdownNoteDialog, newSubjectDialog, suggestAddDialog } from '../ui/forms';
-import { foliage, icon } from '../ui/icons';
+import { foliage, icon, natureIcon } from '../ui/icons';
 import { codeLanguageLabel } from '../ui/markdown';
 import { thumbHTML } from '../ui/viewer';
 
@@ -62,6 +62,9 @@ export async function homeView(root: HTMLElement) {
     root.querySelector('#home-new-sem')?.addEventListener('click', () =>
       document.getElementById('semester-add')?.click(),
     );
+    root.querySelector('#home-new-subject')?.addEventListener('click', () =>
+      document.getElementById('subject-add')?.click(),
+    );
     root.querySelector('#home-add-doc')?.addEventListener('click', async () => {
       if (!(await ensureSubjectInCurrentSemester()) || !state.currentSemesterId) return;
       const paths = await pickDocumentFiles('Adicionar documentos ao semestre');
@@ -95,52 +98,77 @@ export async function homeView(root: HTMLElement) {
     return;
   }
 
-  const recent = await getRecent();
-  if (!recent.length) {
-    root.innerHTML = `${head}
-      <section class="empty-card">
-        ${foliage}
-        <h2>Nenhum documento aberto ainda</h2>
-        <p>Escolha uma matéria no menu ou adicione um documento/nota acima — os últimos acessados aparecerão aqui como cartões rápidos.</p>
-        ${state.subjects.length ? '' : `<button type="button" class="btn primary" id="start">${icon.plus} Nova matéria</button>`}
+  // 1. Cadeiras do semestre selecionado em cards
+  const subjectsSection = state.subjects.length
+    ? `<section class="home-section" aria-labelledby="home-subs-h">
+        <div class="home-section-head">
+          <h2 id="home-subs-h" class="section-title">Matérias</h2>
+          <button type="button" class="btn ghost sm" id="home-new-subject">${icon.plus} Nova matéria</button>
+        </div>
+        <ul class="subject-grid" role="list">
+          ${state.subjects
+            .map((s) => {
+              const count = state.counts.get(s.id) ?? 0;
+              return `<li>
+                <a class="subject-card" href="#/m/${s.id}" style="--subject:${s.color}">
+                  <span class="subject-chip lg">${natureIcon(s.icon)}</span>
+                  <span class="subject-card-body">
+                    <span class="subject-card-name truncate" title="${esc(s.name)}">${esc(s.name)}</span>
+                    <span class="card-meta">${count} ${count === 1 ? 'item' : 'itens'}</span>
+                  </span>
+                </a>
+              </li>`;
+            })
+            .join('')}
+        </ul>
+      </section>`
+    : `<section class="home-section" aria-labelledby="home-subs-h">
+        <h2 id="home-subs-h" class="section-title">Matérias</h2>
+        <button type="button" class="subject-card subject-card-add" id="home-new-subject">
+          <span class="subject-chip lg">${icon.plus}</span>
+          <span class="subject-card-body">
+            <span class="subject-card-name">Adicionar primeira matéria</span>
+            <span class="card-meta">Este semestre ainda não tem cadeiras</span>
+          </span>
+        </button>
       </section>`;
-    root.querySelector('#start')?.addEventListener('click', () => document.getElementById('subject-add')!.click());
-    wireHomeActions();
-    return;
-  }
 
-  const cards = (
-    await Promise.all(
-      recent.map(async (it) => {
-        const t = await trailFor(it);
-        const pathLabel = [t.semester?.name, t.subject?.name].filter(Boolean).join(' › ');
-        const lang = it.kind === 'code' ? codeLanguageLabel(it.relPath ?? it.name, it.mime) : '';
-        const pills = [
-          lang ? `<span class="tag tag-lang">${esc(lang)}</span>` : '',
-          ...it.tags.map((tag) => `<span class="tag">${esc(tag)}</span>`),
-        ]
-          .filter(Boolean)
-          .join('');
-        return `<li>
-          <a class="card" href="#/i/${it.id}" style="--subject:${t.subject?.color ?? 'var(--c-moss)'}">
-            ${thumbHTML(it)}
-            <span class="card-body">
-              ${pathLabel ? `<span class="card-crumb truncate">${esc(pathLabel)}</span>` : ''}
-              <span class="card-title" title="${esc(it.name)}">${esc(it.name)}</span>
-              ${pills ? `<span class="card-tags">${pills}</span>` : ''}
-              <span class="card-meta">${fmtDate(it.createdAt)}</span>
-            </span>
-          </a>
-        </li>`;
-      }),
-    )
-  ).join('');
+  // 2. Últimos 4 documentos acessados recentemente
+  const recent = (await getRecent()).slice(0, 4);
+  const recentSection = recent.length
+    ? `<section class="home-section" aria-labelledby="recent-h">
+        <h2 id="recent-h" class="section-title">Abertos recentemente</h2>
+        <ul class="grid" role="list">
+          ${(
+            await Promise.all(
+              recent.map(async (it) => {
+                const t = await trailFor(it);
+                const pathLabel = [t.semester?.name, t.subject?.name].filter(Boolean).join(' › ');
+                const lang = it.kind === 'code' ? codeLanguageLabel(it.relPath ?? it.name, it.mime) : '';
+                const pills = [
+                  lang ? `<span class="tag tag-lang">${esc(lang)}</span>` : '',
+                  ...it.tags.map((tag) => `<span class="tag">${esc(tag)}</span>`),
+                ]
+                  .filter(Boolean)
+                  .join('');
+                return `<li>
+                  <a class="card" href="#/i/${it.id}" style="--subject:${t.subject?.color ?? 'var(--c-moss)'}">
+                    ${thumbHTML(it)}
+                    <span class="card-body">
+                      ${pathLabel ? `<span class="card-crumb truncate">${esc(pathLabel)}</span>` : ''}
+                      <span class="card-title" title="${esc(it.name)}">${esc(it.name)}</span>
+                      ${pills ? `<span class="card-tags">${pills}</span>` : ''}
+                      <span class="card-meta">${fmtDate(it.createdAt)}</span>
+                    </span>
+                  </a>
+                </li>`;
+              }),
+            )
+          ).join('')}
+        </ul>
+      </section>`
+    : '';
 
-  root.innerHTML = `${head}
-    <section class="recent" aria-labelledby="recent-h">
-      <h2 id="recent-h" class="section-title">Últimos documentos acessados</h2>
-      <ul class="grid" role="list">${cards}</ul>
-    </section>`;
-
+  root.innerHTML = `${head}${subjectsSection}${recentSection}`;
   wireHomeActions();
 }
