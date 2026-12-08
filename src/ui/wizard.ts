@@ -5,7 +5,13 @@ import { foliage, icon } from './icons';
 
 export async function ensureLibraryReady(): Promise<void> {
   if (!isTauri()) return;
-  let status = await invoke<LibraryStatus>('get_library_status');
+  let status: LibraryStatus = { ready: false, path: null, missing: false };
+  let initialError = '';
+  try {
+    status = await invoke<LibraryStatus>('get_library_status');
+  } catch (e) {
+    initialError = e instanceof Error ? e.message : String(e);
+  }
   if (status.ready) return;
 
   const app = $('.app');
@@ -17,7 +23,7 @@ export async function ensureLibraryReady(): Promise<void> {
   document.body.append(host);
 
   await new Promise<void>((resolve) => {
-    const draw = (errMsg = '') => {
+    const draw = (errMsg = initialError) => {
       const missingNote = status.missing && status.path
         ? `<p class="dup-warn">A pasta anterior não foi encontrada:<br><code>${esc(status.path)}</code><br>Reconecte o disco ou escolha outra pasta.</p>`
         : '';
