@@ -1,0 +1,124 @@
+use serde::{Deserialize, Serialize};
+use thiserror::Error;
+
+#[derive(Debug, Error)]
+pub enum CoreError {
+    #[error("Erro de banco de dados: {0}")]
+    Db(#[from] rusqlite::Error),
+    #[error("Erro de arquivo/pasta: {0}")]
+    Io(#[from] std::io::Error),
+    #[error("Erro de serialização: {0}")]
+    Json(#[from] serde_json::Error),
+    #[error("Registro não encontrado: {0}")]
+    NotFound(String),
+    #[error("Entrada inválida: {0}")]
+    InvalidInput(String),
+}
+
+pub type CoreResult<T> = Result<T, CoreError>;
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum ItemKind {
+    Pdf,
+    Image,
+    Youtube,
+}
+
+impl ItemKind {
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            ItemKind::Pdf => "pdf",
+            ItemKind::Image => "image",
+            ItemKind::Youtube => "youtube",
+        }
+    }
+
+    pub fn from_str(s: &str) -> CoreResult<Self> {
+        match s {
+            "pdf" => Ok(ItemKind::Pdf),
+            "image" => Ok(ItemKind::Image),
+            "youtube" => Ok(ItemKind::Youtube),
+            other => Err(CoreError::InvalidInput(format!("Tipo de item desconhecido: {other}"))),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Semester {
+    pub id: String,
+    pub name: String,
+    pub folder_name: String,
+    pub created_at: i64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Subject {
+    pub id: String,
+    pub semester_id: String,
+    pub name: String,
+    pub folder_name: String,
+    pub color: String,
+    pub icon: String,
+    pub keywords: Vec<String>,
+    pub created_at: i64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Item {
+    pub id: String,
+    pub subject_id: String,
+    pub kind: ItemKind,
+    pub name: String,
+    pub tags: Vec<String>,
+    pub created_at: i64,
+    pub mime: Option<String>,
+    pub size: Option<i64>,
+    pub sha256: Option<String>,
+    pub rel_path: Option<String>,
+    pub youtube_id: Option<String>,
+    pub has_thumb: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DuplicateInfo {
+    pub item_id: String,
+    pub item_name: String,
+    pub subject_id: String,
+    pub subject_name: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ParseSuggestion {
+    pub file_path: String,
+    pub file_name: String,
+    pub kind: ItemKind,
+    pub sha256: String,
+    pub size: i64,
+    pub has_text: bool,
+    pub suggested_subject_id: Option<String>,
+    pub suggested_subject_name: Option<String>,
+    pub score: f64,
+    pub margin: f64,
+    pub confident: bool,
+    pub reasons: Vec<String>,
+    pub duplicate: Option<DuplicateInfo>,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn item_kind_roundtrip() {
+        assert_eq!(ItemKind::from_str("pdf").unwrap(), ItemKind::Pdf);
+        assert_eq!(ItemKind::from_str("image").unwrap(), ItemKind::Image);
+        assert_eq!(ItemKind::from_str("youtube").unwrap(), ItemKind::Youtube);
+        assert!(ItemKind::from_str("docx").is_err());
+    }
+}
