@@ -5,9 +5,11 @@ import './styles.css';
 import { registerSW } from 'virtual:pwa-register';
 import { get, type Item, type Subject } from './db';
 import { loadState, setCurrentSemester } from './state';
+import { isTauri } from './tauri';
 import { $ } from './ui/dom';
 import { initSidebar, renderSidebar } from './ui/sidebar';
 import { disposeViewer } from './ui/viewer';
+import { ensureLibraryReady } from './ui/wizard';
 import { homeView } from './views/home';
 import { itemView } from './views/item';
 import { subjectView } from './views/subject';
@@ -87,13 +89,14 @@ async function render(withTransition: boolean) {
 }
 
 async function boot() {
+  await ensureLibraryReady();
   initSidebar();
 
-  // Pede armazenamento persistente silenciosamente na inicialização.
-  navigator.storage?.persist?.().catch(() => {});
-
-  // Registra o service worker do PWA.
-  registerSW({ immediate: true });
+  if (!isTauri()) {
+    // No navegador, pede armazenamento persistente e registra o PWA.
+    navigator.storage?.persist?.().catch(() => {});
+    registerSW({ immediate: true });
+  }
 
   window.addEventListener('hashchange', () => { void render(true); });
   window.addEventListener('wf:changed', () => { void render(false); });

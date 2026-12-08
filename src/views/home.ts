@@ -1,7 +1,9 @@
 import { getRecent } from '../db';
-import { state } from '../state';
+import { notifyChanged, state } from '../state';
+import { isTauri, pickDocumentFiles } from '../tauri';
 import { breadcrumbHTML, trailFor, wireBreadcrumb } from '../ui/breadcrumb';
-import { esc, fmtDate, greeting } from '../ui/dom';
+import { esc, fmtDate, greeting, toast } from '../ui/dom';
+import { suggestAddDialog } from '../ui/forms';
 import { foliage, icon, kindIcon } from '../ui/icons';
 import { renderViewer, thumbHTML } from '../ui/viewer';
 
@@ -9,11 +11,28 @@ const KIND_LABEL = { pdf: 'PDF', image: 'Imagem', youtube: 'Vídeo' } as const;
 
 export async function homeView(root: HTMLElement) {
   const today = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date());
+  const canSuggestAdd = isTauri() && !!state.currentSemesterId && state.subjects.length > 0;
   const head = `
-    <header class="page-head">
-      <p class="eyebrow">${esc(today)}</p>
-      <h1 class="page-title" tabindex="-1">${greeting()}</h1>
+    <header class="page-head home-head">
+      <div>
+        <p class="eyebrow">${esc(today)}</p>
+        <h1 class="page-title" tabindex="-1">${greeting()}</h1>
+      </div>
+      ${canSuggestAdd ? `<button type="button" class="btn primary" id="home-add-doc">${icon.plus} Adicionar documento</button>` : ''}
     </header>`;
+
+  const wireHomeAdd = () => {
+    root.querySelector('#home-add-doc')?.addEventListener('click', async () => {
+      if (!state.currentSemesterId) return;
+      const paths = await pickDocumentFiles('Adicionar documentos ao semestre');
+      if (!paths.length) return;
+      const n = await suggestAddDialog(state.currentSemesterId, paths);
+      if (n) {
+        toast(n === 1 ? 'Documento adicionado' : `${n} documentos adicionados`);
+        notifyChanged();
+      }
+    });
+  };
 
   if (!state.semesters.length) {
     root.innerHTML = `${head}
@@ -33,10 +52,11 @@ export async function homeView(root: HTMLElement) {
       <section class="empty-card">
         ${foliage}
         <h2>Nada aberto ainda</h2>
-        <p>Escolha uma matéria no menu e adicione ou abra um documento — ele aparecerá aqui.</p>
+        <p>Escolha uma matéria no menu ou clique em “Adicionar documento” para guardar e classificar seus arquivos.</p>
         ${state.subjects.length ? '' : `<button type="button" class="btn primary" id="start">${icon.plus} Nova matéria</button>`}
       </section>`;
     root.querySelector('#start')?.addEventListener('click', () => document.getElementById('subject-add')!.click());
+    wireHomeAdd();
     return;
   }
 
@@ -74,5 +94,6 @@ export async function homeView(root: HTMLElement) {
     </section>` : ''}`;
 
   wireBreadcrumb(root);
+  wireHomeAdd();
   await renderViewer(root.querySelector<HTMLElement>('.preview-host')!, last, { compact: true });
 }

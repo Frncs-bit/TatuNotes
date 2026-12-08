@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=Webfacul
+Comment=Repositório local de materiais da faculdade
+Exec=webfacul %U
+Icon=webfacul
+Type=Application
+Categories=Education;Office;Utility;
+MimeType=application/pdf;
+StartupWMClass=webfacul

@@ -1,0 +1,21 @@
+# Maintainer: Webfacul
+pkgname=webfacul-bin
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Repositório local e organizador de documentos da faculdade"
+arch=('x86_64')
+url="https://github.com/OWNER/webfacul"
+license=('MIT')
+depends=('webkit2gtk-4.1' 'gtk3' 'libsoup3' 'librsvg' 'openssl')
+optdepends=('libappindicator-gtk3: suporte a ícone na bandeja')
+provides=('webfacul')
+conflicts=('webfacul')
+source=("webfacul" "webfacul.desktop" "webfacul-128.png" "webfacul-512.png")
+sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP')
+
+package() {
+  install -Dm755 "$srcdir/webfacul" "$pkgdir/usr/bin/webfacul"
+  install -Dm644 "$srcdir/webfacul.desktop" "$pkgdir/usr/share/applications/webfacul.desktop"
+  install -Dm644 "$srcdir/webfacul-128.png" "$pkgdir/usr/share/icons/hicolor/128x128/apps/webfacul.png"
+  install -Dm644 "$srcdir/webfacul-512.png" "$pkgdir/usr/share/icons/hicolor/512x512/apps/webfacul.png"
+}

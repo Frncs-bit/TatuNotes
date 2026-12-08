@@ -1,10 +1,11 @@
-// Operações de domínio que combinam metadados (IndexedDB) e binários (OPFS/IDB).
+// Operações de domínio: Tauri Rust (disco + SQLite) no desktop; IndexedDB/OPFS na web.
 import {
   type Item, type Semester, type Subject,
   del, get, listItems, listSubjects, put, removeRecent, uid, getMeta, setMeta,
 } from './db';
-import { deleteBlob, fileKey, revokeURL, saveBlob, thumbKey } from './files';
+import { deleteBlob, fileKey, loadBlob, revokeURL, saveBlob, thumbKey } from './files';
 import { imageThumbnail, pdfThumbnail } from './pdf';
+import { invoke, isTauri, type ParseSuggestion } from './tauri';
 import { ytTitle } from './youtube';
 
 export const ACCEPT = 'application/pdf,image/*';
@@ -19,34 +20,66 @@ const stripExt = (name: string) => name.replace(/\.[^.]+$/, '');
 
 // ---------- Semestres ----------
 export async function createSemester(name: string): Promise<Semester> {
+  if (isTauri()) return invoke<Semester>('create_semester', { name: name.trim() });
   const s: Semester = { id: uid(), name: name.trim(), createdAt: Date.now() };
   await put('semesters', s);
   return s;
 }
 
 export async function renameSemester(id: string, name: string) {
+  if (isTauri()) {
+    await invoke('rename_semester', { id, name: name.trim() });
+    return;
+  }
   const s = await get<Semester>('semesters', id);
   if (s) await put('semesters', { ...s, name: name.trim() });
 }
 
 export async function deleteSemester(id: string) {
+  if (isTauri()) {
+    await invoke('delete_semester', { id });
+    return;
+  }
   for (const sub of await listSubjects(id)) await deleteSubject(sub.id);
   await del('semesters', id);
   if ((await getMeta<string>('currentSemester')) === id) await setMeta('currentSemester', null);
 }
 
 // ---------- Matérias ----------
-export async function createSubject(semesterId: string, name: string, color: string, icon: string): Promise<Subject> {
-  const s: Subject = { id: uid(), semesterId, name: name.trim(), color, icon, createdAt: Date.now() };
+export async function createSubject(
+  semesterId: string,
+  name: string,
+  color: string,
+  icon: string,
+  keywords: string[] = [],
+): Promise<Subject> {
+  if (isTauri()) {
+    return invoke<Subject>('create_subject', { semesterId, name: name.trim(), color, icon, keywords });
+  }
+  const s: Subject = { id: uid(), semesterId, name: name.trim(), color, icon, keywords, createdAt: Date.now() };
   await put('subjects', s);
   return s;
 }
 
 export async function updateSubject(s: Subject) {
+  if (isTauri()) {
+    await invoke('update_subject', {
+      id: s.id,
+      name: s.name.trim(),
+      color: s.color,
+      icon: s.icon,
+      keywords: s.keywords ?? [],
+    });
+    return;
+  }
   await put('subjects', s);
 }
 
 export async function deleteSubject(id: string) {
+  if (isTauri()) {
+    await invoke('delete_subject', { id });
+    return;
+  }
   const items = await listItems(id);
   for (const it of items) await deleteItem(it.id, false);
   await removeRecent(items.map((i) => i.id));
@@ -54,30 +87,73 @@ export async function deleteSubject(id: string) {
 }
 
 // ---------- Itens ----------
-export async function addFile(subjectId: string, file: File): Promise<Item | null> {
-  const kind = kindOf(file);
-  if (!kind) return null;
-  const item: Item = {
-    id: uid(), subjectId, kind,
-    name: stripExt(file.name) || 'Sem nome',
-    tags: [], createdAt: Date.now(),
-    mime: file.type || (kind === 'pdf' ? 'application/pdf' : 'application/octet-stream'),
-    size: file.size, hasThumb: false,
-  };
-  await saveBlob(fileKey(item.id), file);
-  const thumb = kind === 'pdf' ? await pdfThumbnail(file) : await imageThumbnail(file);
+async function generateAndSaveThumb(item: Item, blob: Blob) {
+  const thumb = item.kind === 'pdf' ? await pdfThumbnail(blob) : await imageThumbnail(blob);
   if (thumb) {
     await saveBlob(thumbKey(item.id), thumb);
     item.hasThumb = true;
   }
+}
+
+export async function addFile(subjectId: string, file: File, tags: string[] = []): Promise<Item | null> {
+  const kind = kindOf(file);
+  if (!kind) return null;
+
+  if (isTauri()) {
+    const bytes = Array.from(new Uint8Array(await file.arrayBuffer()));
+    const item = await invoke<Item>('add_file_from_bytes', {
+      subjectId,
+      fileName: file.name,
+      mimeHint: file.type || null,
+      bytes,
+      tags,
+    });
+    await generateAndSaveThumb(item, file);
+    return item;
+  }
+
+  const item: Item = {
+    id: uid(), subjectId, kind,
+    name: stripExt(file.name) || 'Sem nome',
+    tags, createdAt: Date.now(),
+    mime: file.type || (kind === 'pdf' ? 'application/pdf' : 'application/octet-stream'),
+    size: file.size, hasThumb: false,
+  };
+  await saveBlob(fileKey(item.id), file);
+  await generateAndSaveThumb(item, file);
   await put('items', item);
   return item;
 }
 
+export async function addFileFromPath(
+  subjectId: string,
+  sourcePath: string,
+  opts: { moveFile?: boolean; customName?: string; tags?: string[] } = {},
+): Promise<Item> {
+  const item = await invoke<Item>('add_file_from_path', {
+    subjectId,
+    sourcePath,
+    moveFile: !!opts.moveFile,
+    customName: opts.customName?.trim() || null,
+    tags: opts.tags ?? [],
+  });
+  const blob = await loadBlob(fileKey(item.id));
+  if (blob) await generateAndSaveThumb(item, blob);
+  return item;
+}
+
+export async function analyzeFile(semesterId: string, filePath: string): Promise<ParseSuggestion> {
+  return invoke<ParseSuggestion>('analyze_file', { semesterId, filePath });
+}
+
 export async function addYouTube(subjectId: string, youtubeId: string, name?: string): Promise<Item> {
+  const title = name?.trim() || (await ytTitle(youtubeId)) || 'Vídeo do YouTube';
+  if (isTauri()) {
+    return invoke<Item>('add_youtube', { subjectId, youtubeId, name: title });
+  }
   const item: Item = {
     id: uid(), subjectId, kind: 'youtube',
-    name: name?.trim() || (await ytTitle(youtubeId)) || 'Vídeo do YouTube',
+    name: title,
     tags: [], createdAt: Date.now(), youtubeId, hasThumb: false,
   };
   await put('items', item);
@@ -85,10 +161,23 @@ export async function addYouTube(subjectId: string, youtubeId: string, name?: st
 }
 
 export async function updateItem(item: Item) {
+  if (isTauri()) {
+    await invoke('update_item', {
+      id: item.id,
+      name: item.name.trim(),
+      tags: item.tags,
+      subjectId: item.subjectId,
+    });
+    return;
+  }
   await put('items', item);
 }
 
 export async function deleteItem(id: string, cleanRecent = true) {
+  if (isTauri()) {
+    await invoke('delete_item', { id });
+    return;
+  }
   await deleteBlob(fileKey(id));
   await deleteBlob(thumbKey(id));
   revokeURL(fileKey(id));
