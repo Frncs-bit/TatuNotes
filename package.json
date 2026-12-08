@@ -12,6 +12,7 @@
   "devDependencies": {
     "@tauri-apps/cli": "^2.13.0",
     "@types/dompurify": "^3.0.5",
+    "@types/katex": "^0.16.8",
     "typescript": "^7.0.2",
     "vite": "^8.4.1",
     "vite-plugin-pwa": "^2.0.0"
@@ -21,10 +22,18 @@
     "@fontsource-variable/nunito-sans": "^5.3.1",
     "@tauri-apps/api": "^2.13.0",
     "@tauri-apps/plugin-dialog": "^2.9.0",
+    "@tiptap/core": "^3.35.2",
+    "@tiptap/extension-placeholder": "^3.35.2",
+    "@tiptap/extension-task-item": "^3.35.2",
+    "@tiptap/extension-task-list": "^3.35.2",
+    "@tiptap/pm": "^3.35.2",
+    "@tiptap/starter-kit": "^3.35.2",
     "dompurify": "^3.5.1",
     "fflate": "^0.8.4",
     "highlight.js": "^11.12.0",
+    "katex": "^0.19.1",
     "marked": "^18.4.1",
-    "pdfjs-dist": "^6.5.438"
+    "pdfjs-dist": "^6.5.438",
+    "tiptap-markdown": "^0.9.0"
   }
 }

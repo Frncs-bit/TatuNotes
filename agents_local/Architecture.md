@@ -5,7 +5,7 @@
 ## MODES
 - **CURRENT (Sprint 1 — TatuNotes Desktop MVP on `sprint/1-mvp-desktop`):** Tauri 2 (Windows x64 + Arch Linux x64) wrapping Vite + TS frontend. `src/db.ts`, `src/files.ts`, `src/repo.ts` adapt to Rust `invoke` over `src-tauri/` -> `crates/webfacul-core/` (with automatic IndexedDB/OPFS fallback if opened in browser).
   - Disk truth: `<Lib>/<Semester>/<Subject>/<file>` + `<Lib>/.tatunotes/{index.db, thumbs/<sha256>.webp, logs/}` (auto-migrates legacy `.webfacul/` if present).
-  - Supported `ItemKind`: `pdf | image | youtube | markdown | code` (`.txt`, `.py`, `.c`, `.h`, `.cpp`, `.java`, `.js`, `.ts`, `.sql`).
+  - Supported `ItemKind`: `pdf | image | youtube | markdown | code` (`.txt`, `.py`, `.c`, `.h`, `.cpp`, `.java`, `.js`, `.ts`, `.sql`, `.json`, `.tex`, `.latex`, `.bib`).
   - Item attached notes: `items.notes` column in SQLite, displayed below viewer inside `.viewer-card`.
   - Simple parser (manual upload): `pdf-extract` (PDF) + UTF-8 text (`.md`/`.txt`/code) + PT stemmer + TF-IDF in `crates/webfacul-core/src/parser.rs`.
 
@@ -33,7 +33,9 @@
 | `src/styles.css` | Forest light theme tokens, responsive sidebar/drawer, dialogs, viewer, View Transitions |
 | `src/ui/dom.ts` | `esc`, `$`, `$$`, `fmtDate`, `fmtBytes`, `greeting`, `toast`, `downloadBlob`, `extFor` |
 | `src/ui/icons.ts` | `NATURE_ICONS`, `natureIcon`, `SUBJECT_COLORS`, `icon.*` (incl. `tatu` Brazilian three-banded armadillo, `markdown`, `code`, `note`, `sidebarCollapse/Expand`), `kindIcon`, `foliage` |
-| `src/ui/markdown.ts` | `renderMarkdownInto` (`marked` + `DOMPurify`), `highlightCodeFile` (`highlight.js/lib/core`: Python, C, C++, Java, JS, SQL) |
+| `src/ui/markdown.ts` | `renderMarkdownInto` (`marked` + KaTeX + `DOMPurify`), `highlightCodeFile` (`highlight.js`: Python, C, C++, Java, JS, SQL, JSON, LaTeX), `codeLanguageLabel` |
+| `src/ui/editor.ts` | Live WYSIWYG Markdown editor (`@tiptap/core` + `tiptap-markdown` + `TaskList`/`TaskItem` + `MathInline` KaTeX) — zero raw-md mode |
+| `src/ui/fuzzy.ts` | `fuzzyMatch(query, target)` (Damerau-Levenshtein + subsequence + accent normalization) |
 | `src/ui/dialogs.ts` | Native `<dialog>` (`showModal`, `closedby="any"` + fallback): `openDialog`, `confirmDialog`, `promptText`, `fail` |
 | `src/ui/forms.ts` | `newSemesterDialog`, `editSemesterDialog`, `newSubjectDialog` (+`keywords`), `editSubjectDialog`, `addItemDialog`, `editItemDialog`, `suggestAddDialog`, `newMarkdownNoteDialog` |
 | `src/ui/wizard.ts` | First-run library folder picker + missing-folder recovery screen (`ensureLibraryReady`) |
@@ -41,12 +43,12 @@
 | `src/ui/breadcrumb.ts` | `trailFor`, `breadcrumbHTML`, `wireBreadcrumb` |
 | `src/ui/viewer.ts` | `<wf-thumb>`, `thumbHTML`, `nativePdf`, `renderViewer` (PDF/img/YT/Markdown preview+edit/Code w/ hljs), `disposeViewer` |
 | `src/views/home.ts` | `homeView`: greeting, quick semester pills, "Adicionar documento" + "Nova nota .md", minimized recent cards grid |
-| `src/views/subject.ts` | `subjectView`: header buttons ("Adicionar arquivo / vídeo", "Nova nota .md"), search, tag chips, card grid, global drag&drop |
-| `src/views/item.ts` | `itemView`: breadcrumb, meta, actions, `.viewer-card` (viewer + attached notes below for PDF/video/image/code) |
+| `src/views/subject.ts` | `subjectView`: 1x/session folder sync (`syncSubjectFolder`), buttons ("Adicionar arquivo / vídeo", "Nova nota") above search, flicker-free fuzzy search, lang badges, card grid w/ `.md`/code thumb previews |
+| `src/views/item.ts` | `itemView`: seamless borderless note page (`.note-page`) for `.md`; `.viewer-card` + minimal integrated notes below for PDF/video/image/code |
 | `src/views/settings.ts` | `settingsView`: storage meter, persist, backup, flush (**INACTIVE** in MVP — unrouted) |
 | `Cargo.toml` | Rust workspace (`crates/webfacul-core`, `src-tauri`) |
-| `crates/webfacul-core/src/{lib,models,parser,storage}.rs` | OS-agnostic Rust core: SQLite WAL (`.tatunotes/index.db`), real disk folders, `safe_move` SHA-256, `pdf-extract` + UTF-8 text + PT stemmer + TF-IDF, markdown/code/notes CRUD |
-| `src-tauri/src/{main,lib}.rs` | Tauri 2 shell, NVIDIA/Wayland `WEBKIT_DISABLE_DMABUF_RENDERER=1` guard, `AppState` + `config.json`, 33 `invoke` commands |
+| `crates/webfacul-core/src/{lib,models,parser,storage}.rs` | OS-agnostic Rust core: SQLite WAL (`.tatunotes/index.db`), real disk folders, `sync_subject_folder`, `read_item_snippet`, `safe_move` SHA-256, `pdf-extract` + UTF-8 text + PT stemmer + TF-IDF, markdown/code/json/latex/notes CRUD |
+| `src-tauri/src/{main,lib}.rs` | Tauri 2 shell, NVIDIA/Wayland `WEBKIT_DISABLE_DMABUF_RENDERER=1` guard, `AppState` + `config.json`, 35 `invoke` commands |
 | `src-tauri/{tauri.conf.json,capabilities/default.json}` | Window (`TatuNotes`), `assetProtocol`, NSIS bundle, dialog permissions |
 | `packaging/arch/{PKGBUILD,tatunotes.desktop}` | Arch/CachyOS/Manjaro pacman & AUR (`tatunotes-bin`) recipe + desktop entry |
 

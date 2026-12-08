@@ -1,21 +1,49 @@
-// Visualização de itens (PDF / imagem / YouTube / Markdown / Código) + <wf-thumb>.
+// Visualização de itens (PDF / imagem / YouTube / Markdown WYSIWYG / Código) + <wf-thumb>.
 import type { PDFDocumentProxy } from 'pdfjs-dist';
 import type { Item } from '../db';
 import { blobURL, fileKey, loadBlob, thumbKey } from '../files';
 import { openPdf, renderPage } from '../pdf';
-import { readItemText, saveItemText } from '../repo';
+import { readItemSnippet, readItemText, saveItemText } from '../repo';
 import { ytEmbed, ytThumb, ytWatch } from '../youtube';
 import { esc, toast } from './dom';
+import { mountMarkdownEditor } from './editor';
 import { icon, kindIcon } from './icons';
 import { highlightCodeFile, renderMarkdownInto } from './markdown';
 
-// ---------- <wf-thumb> ----------
+// ---------- <wf-thumb> (inclui pré-visualização de .md e código) ----------
 class WfThumb extends HTMLElement {
   async connectedCallback() {
     if (this.dataset.ready) return;
     this.dataset.ready = '1';
-    const { id, kind, yt, has } = this.dataset;
+    const { id, kind, yt, has, path } = this.dataset;
     const fallback = () => (this.innerHTML = `<span class="thumb-fallback">${kindIcon(kind ?? 'pdf')}</span>`);
+
+    if (kind === 'markdown' && id) {
+      try {
+        const snippet = (await readItemSnippet(id, 550)).trim();
+        if (!snippet) return fallback();
+        const box = document.createElement('div');
+        box.className = 'thumb-md';
+        renderMarkdownInto(box, snippet);
+        this.replaceChildren(box);
+        return;
+      } catch {
+        return fallback();
+      }
+    }
+
+    if (kind === 'code' && id) {
+      try {
+        const snippet = await readItemSnippet(id, 520);
+        if (!snippet.trim()) return fallback();
+        const { html } = highlightCodeFile(snippet, path ?? '', 8);
+        this.innerHTML = `<pre class="thumb-code"><code class="hljs">${html}</code></pre>`;
+        return;
+      } catch {
+        return fallback();
+      }
+    }
+
     let src: string | undefined;
     if (kind === 'youtube' && yt) src = ytThumb(yt);
     else if (has === '1' && id) src = await blobURL(thumbKey(id));
@@ -34,7 +62,7 @@ class WfThumb extends HTMLElement {
 customElements.define('wf-thumb', WfThumb);
 
 export const thumbHTML = (it: Item) =>
-  `<wf-thumb class="thumb" data-id="${it.id}" data-kind="${it.kind}" data-yt="${esc(it.youtubeId ?? '')}" data-has="${it.hasThumb ? 1 : 0}"></wf-thumb>`;
+  `<wf-thumb class="thumb" data-id="${it.id}" data-kind="${it.kind}" data-yt="${esc(it.youtubeId ?? '')}" data-has="${it.hasThumb ? 1 : 0}" data-path="${esc(it.relPath ?? it.name)}"></wf-thumb>`;
 
 // ---------- Visualizador ----------
 let cleanup: (() => void) | null = null;
@@ -46,7 +74,11 @@ export function disposeViewer() {
 const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 export const nativePdf = () => navigator.pdfViewerEnabled === true && !isIOS();
 
-export async function renderViewer(host: HTMLElement, item: Item, opts: { compact?: boolean } = {}) {
+export async function renderViewer(
+  host: HTMLElement,
+  item: Item,
+  opts: { compact?: boolean; statusEl?: HTMLElement | null } = {},
+) {
   disposeViewer();
   host.classList.add('viewer', `viewer-${item.kind}`);
   host.classList.toggle('viewer-compact', !!opts.compact);
@@ -65,7 +97,7 @@ export async function renderViewer(host: HTMLElement, item: Item, opts: { compac
   }
 
   if (item.kind === 'markdown') {
-    await renderMarkdownViewer(host, item);
+    await renderMarkdownViewer(host, item, opts.statusEl);
     return;
   }
 
@@ -93,7 +125,7 @@ export async function renderViewer(host: HTMLElement, item: Item, opts: { compac
   await renderPdfFallback(host, item);
 }
 
-async function renderMarkdownViewer(host: HTMLElement, item: Item) {
+async function renderMarkdownViewer(host: HTMLElement, item: Item, statusEl?: HTMLElement | null) {
   let content = '';
   try {
     content = await readItemText(item.id);
@@ -102,66 +134,18 @@ async function renderMarkdownViewer(host: HTMLElement, item: Item) {
     return;
   }
 
-  const startEditing = content.trim().length === 0;
-  host.innerHTML = `
-    <div class="md-shell">
-      <div class="md-bar">
-        <div class="md-modes" role="tablist" aria-label="Modo da nota">
-          <button type="button" role="tab" class="md-tab" data-mode="preview" aria-selected="${!startEditing}">Visualizar</button>
-          <button type="button" role="tab" class="md-tab" data-mode="edit" aria-selected="${startEditing}">Editar</button>
-        </div>
-        <span class="md-status" aria-live="polite">Salvo</span>
-      </div>
-      <article class="md-prose" ${startEditing ? 'hidden' : ''}></article>
-      <textarea class="md-editor field" aria-label="Conteúdo em Markdown" placeholder="Escreva em Markdown (# Título, **negrito**, listas, blocos \`\`\`python …)" ${startEditing ? '' : 'hidden'}>${esc(content)}</textarea>
-    </div>`;
+  host.innerHTML = '';
+  const editorWrap = document.createElement('div');
+  editorWrap.className = 'md-seamless';
+  host.append(editorWrap);
 
-  const prose = host.querySelector<HTMLElement>('.md-prose')!;
-  const editor = host.querySelector<HTMLTextAreaElement>('.md-editor')!;
-  const statusEl = host.querySelector<HTMLElement>('.md-status')!;
-  const tabs = [...host.querySelectorAll<HTMLButtonElement>('.md-tab')];
-
-  renderMarkdownInto(prose, content);
-
-  let saveTimer = 0;
-  const persist = async () => {
-    clearTimeout(saveTimer);
-    statusEl.textContent = 'Salvando…';
-    try {
-      await saveItemText(item.id, editor.value);
-      content = editor.value;
-      statusEl.textContent = 'Salvo';
-    } catch {
-      statusEl.textContent = 'Erro ao salvar';
-    }
-  };
-
-  editor.addEventListener('input', () => {
-    statusEl.textContent = 'Editando…';
-    clearTimeout(saveTimer);
-    saveTimer = window.setTimeout(() => { void persist(); }, 650);
-  });
-
-  const setMode = (mode: 'preview' | 'edit') => {
-    const isEdit = mode === 'edit';
-    tabs.forEach((t) => t.setAttribute('aria-selected', String(t.dataset.mode === mode)));
-    prose.hidden = isEdit;
-    editor.hidden = !isEdit;
-    if (!isEdit) {
-      if (editor.value !== content) void persist();
-      renderMarkdownInto(prose, editor.value);
-    } else {
-      editor.focus();
-    }
-  };
-
-  tabs.forEach((t) => t.addEventListener('click', () => setMode(t.dataset.mode as 'preview' | 'edit')));
-  if (startEditing) editor.focus();
-
-  cleanup = () => {
-    clearTimeout(saveTimer);
-    if (editor.value !== content) void saveItemText(item.id, editor.value);
-  };
+  const mounted = mountMarkdownEditor(
+    editorWrap,
+    content,
+    (nextMd) => saveItemText(item.id, nextMd),
+    statusEl,
+  );
+  cleanup = () => mounted.destroy();
 }
 
 async function renderCodeViewer(host: HTMLElement, item: Item) {

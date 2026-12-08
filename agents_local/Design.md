@@ -14,7 +14,9 @@
 |---|---|---|
 | Modal / confirm / text prompt / inline error | `openDialog`, `confirmDialog`, `promptText`, `fail` | `src/ui/dialogs.ts` |
 | Entity forms | `newSemesterDialog`, `editSemesterDialog`, `newSubjectDialog`, `editSubjectDialog`, `addItemDialog`, `editItemDialog`, `suggestAddDialog`, `newMarkdownNoteDialog` | `src/ui/forms.ts` |
-| Markdown / Code highlight | `renderMarkdownInto`, `highlightCodeFile`, `setSanitizedHTML` | `src/ui/markdown.ts` |
+| Markdown / Code highlight | `renderMarkdownInto`, `highlightCodeFile`, `codeLanguageLabel`, `setSanitizedHTML` | `src/ui/markdown.ts` |
+| Live WYSIWYG Markdown + KaTeX | `mountMarkdownEditor` (TipTap + `tiptap-markdown` + circular tasklists + `$...$` KaTeX) | `src/ui/editor.ts` |
+| Fuzzy search | `fuzzyMatch` (Damerau-Levenshtein + subsequence) | `src/ui/fuzzy.ts` |
 | Toast / escape / selectors / format / download | `toast`, `esc`, `$`, `$$`, `fmtDate`, `fmtBytes`, `greeting`, `downloadBlob`, `extFor` | `src/ui/dom.ts` |
 | SVG icons / subject colors / empty illustration | `icon.*`, `kindIcon`, `natureIcon`, `NATURE_ICONS`, `SUBJECT_COLORS`, `foliage` | `src/ui/icons.ts` |
 | Media thumb / viewer | `thumbHTML` (`<wf-thumb>`), `renderViewer`, `disposeViewer`, `nativePdf` | `src/ui/viewer.ts` |

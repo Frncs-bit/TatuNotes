@@ -1678,11 +1678,11 @@ dialog::backdrop {
 /* ---------- Notas abaixo do documento/vídeo (mesmo card) ---------- */
 .item-notes {
   border-top: 1px solid var(--c-border);
-  background: color-mix(in srgb, var(--c-bg) 55%, var(--c-surface));
-  padding: 0.95rem 1.1rem 1.1rem;
+  background: transparent;
+  padding: 1rem 1.2rem 1.15rem;
   display: flex;
   flex-direction: column;
-  gap: 0.55rem;
+  gap: 0.45rem;
 }
 
 .item-notes-head {
@@ -1699,13 +1699,289 @@ dialog::backdrop {
 }
 
 .item-notes-input {
-  resize: vertical;
-  min-height: 92px;
-  line-height: 1.55;
+  width: 100%;
+  border: 0;
+  padding: 0.15rem 0;
+  background: transparent;
+  color: var(--c-ink);
+  font: inherit;
+  font-size: 0.96rem;
+  line-height: 1.65;
+  resize: none;
+  min-height: 76px;
 }
 
-/* ---------- Leitor / Editor Markdown (padrão estilo Obsidian — Floresta) ---------- */
-.md-shell,
+.item-notes-input:focus {
+  outline: none;
+}
+
+.item-notes-input::placeholder {
+  color: var(--c-ink-muted);
+}
+
+/* ---------- Botões acima da busca + Badge de linguagem ---------- */
+.toolbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.tag-lang {
+  background: var(--c-terracotta-soft);
+  color: var(--c-terracotta);
+}
+
+/* ---------- Mini-prévia de .md e código nas thumbnails dos cards ---------- */
+.thumb-md,
+.thumb-code {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0.7rem 0.85rem;
+  text-align: left;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+  -webkit-mask-image: linear-gradient(to bottom, #000 66%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 66%, transparent 100%);
+}
+
+.thumb-md {
+  background: #fdfbf6;
+  color: var(--c-ink);
+  font-size: 0.68rem;
+  line-height: 1.42;
+}
+
+.thumb-md h1,
+.thumb-md h2,
+.thumb-md h3 {
+  font-family: var(--font-display);
+  font-size: 0.84rem;
+  margin: 0 0 0.25rem;
+  line-height: 1.2;
+}
+
+.thumb-md p,
+.thumb-md ul,
+.thumb-md ol {
+  margin: 0.2rem 0;
+}
+
+.thumb-md ul,
+.thumb-md ol {
+  padding-left: 0.9rem;
+}
+
+.thumb-code {
+  background: #f8f3e9;
+  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  font-size: 0.64rem;
+  line-height: 1.45;
+  white-space: pre;
+}
+
+/* ---------- Página de Nota Seamless (minimalista, sem caixas — Obsidian/Craft) ---------- */
+.note-page {
+  max-width: 780px;
+}
+
+.note-page-head {
+  margin-bottom: 1.5rem;
+}
+
+.note-page-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.note-page-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+}
+
+.danger-icon:hover:not(:disabled) {
+  background: var(--c-danger-soft);
+  color: var(--c-danger);
+}
+
+.note-title {
+  font-size: clamp(1.9rem, 3.6vw, 2.55rem);
+  margin: 0;
+}
+
+.viewer-seamless {
+  padding: 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  align-items: stretch;
+}
+
+.md-seamless {
+  width: 100%;
+}
+
+.md-live {
+  outline: none;
+  min-height: 58svh;
+  color: var(--c-ink);
+  font-size: 1.02rem;
+  line-height: 1.75;
+  padding-bottom: 4rem;
+}
+
+.md-live p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  color: var(--c-ink-muted);
+  pointer-events: none;
+}
+
+.md-live h1,
+.md-live h2,
+.md-live h3,
+.md-live h4 {
+  font-family: var(--font-display);
+  font-variation-settings: 'SOFT' 100;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  color: var(--c-ink);
+  margin: 1.35em 0 0.45em;
+}
+
+.md-live h1 { font-size: 1.75rem; }
+.md-live h2 { font-size: 1.38rem; }
+.md-live h3 { font-size: 1.15rem; }
+.md-live > :first-child { margin-top: 0; }
+
+.md-live p {
+  margin: 0.55em 0;
+}
+
+.md-live ul,
+.md-live ol {
+  padding-left: 1.35rem;
+  margin: 0.5em 0;
+}
+
+.md-live li {
+  margin: 0.25em 0;
+}
+
+.md-live li > p {
+  margin: 0;
+}
+
+/* Checklists circulares limpas (referência Obsidian / Apple Notes) */
+.md-live ul[data-type='taskList'] {
+  list-style: none;
+  padding-left: 0;
+}
+
+.md-live ul[data-type='taskList'] li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  margin: 0.35em 0;
+}
+
+.md-live ul[data-type='taskList'] li > label {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 0.32rem;
+  cursor: pointer;
+}
+
+.md-live ul[data-type='taskList'] li > label input[type='checkbox'] {
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1.8px solid var(--c-border-strong);
+  background: transparent;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: background 0.15s var(--ease), border-color 0.15s var(--ease);
+}
+
+.md-live ul[data-type='taskList'] li > label input[type='checkbox']:checked {
+  background: var(--c-moss);
+  border-color: var(--c-moss);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23fcf9f3' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 8.5 6.5 11.5 12.5 5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 12px;
+}
+
+.md-live ul[data-type='taskList'] li[data-checked='true'] > div {
+  color: var(--c-ink-muted);
+  text-decoration: line-through;
+}
+
+.md-live blockquote {
+  margin: 0.85em 0;
+  padding: 0.35rem 1rem;
+  border-left: 3px solid var(--c-moss);
+  color: var(--c-ink-soft);
+}
+
+.md-live hr {
+  border: 0;
+  border-top: 1px solid var(--c-border);
+  margin: 1.5rem 0;
+}
+
+.md-live code {
+  padding: 0.12rem 0.36rem;
+  border-radius: 4px;
+  background: var(--c-surface-2);
+  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  font-size: 0.88em;
+}
+
+.md-live pre {
+  margin: 0.9em 0;
+  padding: 0.9rem 1.05rem;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--c-border);
+  background: #f8f3e9;
+  overflow-x: auto;
+}
+
+.md-live pre code {
+  padding: 0;
+  background: transparent;
+}
+
+/* Fórmulas LaTeX (KaTeX) no editor ao vivo */
+.math-node {
+  display: inline-block;
+  padding: 0.06rem 0.28rem;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background 0.15s var(--ease);
+}
+
+.math-node:hover {
+  background: var(--c-moss-soft);
+}
+
+.math-node.is-display {
+  display: block;
+  text-align: center;
+  margin: 0.75em 0;
+  padding: 0.5rem;
+}
+
+/* ---------- Leitor de Código + Syntax Highlight (paleta terrosa clara) ---------- */
 .code-shell {
   width: 100%;
   display: flex;
@@ -1713,7 +1989,6 @@ dialog::backdrop {
   gap: 0.75rem;
 }
 
-.md-bar,
 .code-bar {
   display: flex;
   align-items: center;
@@ -1723,114 +1998,12 @@ dialog::backdrop {
   border-bottom: 1px solid var(--c-border);
 }
 
-.md-modes {
-  display: inline-flex;
-  gap: 0.25rem;
-  padding: 0.22rem;
-  border-radius: var(--r-sm);
-  background: var(--c-surface-2);
-}
-
-.md-tab {
-  padding: 0.35rem 0.85rem;
-  border: 0;
-  border-radius: 4px;
-  background: transparent;
-  font-size: 0.86rem;
-  font-weight: 700;
-  color: var(--c-ink-soft);
-  cursor: pointer;
-}
-
-.md-tab[aria-selected='true'] {
-  background: var(--c-surface);
-  color: var(--c-ink);
-  box-shadow: var(--shadow-sm);
-}
-
 .md-status {
   font-size: 0.8rem;
   font-weight: 600;
   color: var(--c-ink-muted);
 }
 
-.md-editor {
-  width: 100%;
-  min-height: 55svh;
-  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
-  font-size: 0.92rem;
-  line-height: 1.65;
-  resize: vertical;
-}
-
-.md-prose {
-  padding: 0.5rem 0.4rem 1rem;
-  color: var(--c-ink);
-  line-height: 1.72;
-  max-width: 78ch;
-}
-
-.md-prose h1,
-.md-prose h2,
-.md-prose h3 {
-  font-family: var(--font-display);
-  font-variation-settings: 'SOFT' 100;
-  line-height: 1.25;
-  margin: 1.3em 0 0.5em;
-  color: var(--c-ink);
-}
-
-.md-prose h1:first-child,
-.md-prose h2:first-child {
-  margin-top: 0;
-}
-
-.md-prose p {
-  margin: 0.65em 0;
-}
-
-.md-prose ul,
-.md-prose ol {
-  padding-left: 1.4rem;
-  margin: 0.6em 0;
-}
-
-.md-prose blockquote {
-  margin: 0.9em 0;
-  padding: 0.5rem 1rem;
-  border-left: 3px solid var(--c-moss);
-  background: var(--c-bg);
-  border-radius: 0 var(--r-sm) var(--r-sm) 0;
-  color: var(--c-ink-soft);
-}
-
-.md-prose code:not(.hljs) {
-  padding: 0.12rem 0.38rem;
-  border-radius: 4px;
-  background: var(--c-surface-2);
-  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
-  font-size: 0.88em;
-}
-
-.md-prose table {
-  width: 100%;
-  border-collapse: collapse;
-  margin: 1em 0;
-  font-size: 0.92rem;
-}
-
-.md-prose th,
-.md-prose td {
-  border: 1px solid var(--c-border);
-  padding: 0.45rem 0.65rem;
-  text-align: left;
-}
-
-.md-prose th {
-  background: var(--c-surface-2);
-}
-
-/* ---------- Blocos de código + Syntax Highlight (paleta terrosa clara) ---------- */
 .code-block {
   margin: 0;
   padding: 1rem 1.1rem;
@@ -1846,13 +2019,20 @@ dialog::backdrop {
 
 .hljs-keyword,
 .hljs-selector-tag,
-.hljs-meta {
+.hljs-meta,
+.hljs-tag,
+.hljs-name {
   color: #9e4b2b;
   font-weight: 700;
 }
 
+/* Chaves JSON e atributos destacados semanticamente */
+.hljs-attr {
+  color: #a64b2a;
+  font-weight: 700;
+}
+
 .hljs-string,
-.hljs-attr,
 .hljs-template-tag {
   color: #466a35;
 }
@@ -1878,6 +2058,7 @@ dialog::backdrop {
 }
 
 .hljs-variable,
-.hljs-params {
+.hljs-params,
+.hljs-punctuation {
   color: #5b4636;
 }

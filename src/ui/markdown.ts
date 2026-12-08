@@ -1,13 +1,16 @@
-// Renderização segura de Markdown (estilo Obsidian) e syntax highlight offline
-// para as 6 linguagens do MVP: Python, C, C++, Java, JavaScript e SQL.
+// Renderização segura de Markdown + KaTeX e syntax highlight offline:
+// Python, C, C++, Java, JavaScript, SQL, JSON e LaTeX.
 import DOMPurify from 'dompurify';
 import hljs from 'highlight.js/lib/core';
 import c from 'highlight.js/lib/languages/c';
 import cpp from 'highlight.js/lib/languages/cpp';
 import java from 'highlight.js/lib/languages/java';
 import javascript from 'highlight.js/lib/languages/javascript';
+import json from 'highlight.js/lib/languages/json';
+import latex from 'highlight.js/lib/languages/latex';
 import python from 'highlight.js/lib/languages/python';
 import sql from 'highlight.js/lib/languages/sql';
+import katex from 'katex';
 import { Marked } from 'marked';
 import { esc } from './dom';
 
@@ -26,24 +29,46 @@ hljs.registerLanguage('mjs', javascript);
 hljs.registerLanguage('cjs', javascript);
 hljs.registerLanguage('ts', javascript);
 hljs.registerLanguage('sql', sql);
+hljs.registerLanguage('json', json);
+hljs.registerLanguage('latex', latex);
+hljs.registerLanguage('tex', latex);
+hljs.registerLanguage('bib', latex);
 
 const EXT_TO_LANG: Record<string, { id: string; label: string }> = {
   py: { id: 'python', label: 'Python' },
   c: { id: 'c', label: 'C' },
-  h: { id: 'c', label: 'C Header' },
+  h: { id: 'c', label: 'C' },
   cpp: { id: 'cpp', label: 'C++' },
   cc: { id: 'cpp', label: 'C++' },
   cxx: { id: 'cpp', label: 'C++' },
-  hpp: { id: 'cpp', label: 'C++ Header' },
-  hh: { id: 'cpp', label: 'C++ Header' },
+  hpp: { id: 'cpp', label: 'C++' },
+  hh: { id: 'cpp', label: 'C++' },
   java: { id: 'java', label: 'Java' },
   js: { id: 'javascript', label: 'JavaScript' },
   mjs: { id: 'javascript', label: 'JavaScript' },
   cjs: { id: 'javascript', label: 'JavaScript' },
   ts: { id: 'javascript', label: 'TypeScript' },
   sql: { id: 'sql', label: 'SQL' },
+  json: { id: 'json', label: 'JSON' },
+  tex: { id: 'latex', label: 'LaTeX' },
+  latex: { id: 'latex', label: 'LaTeX' },
+  bib: { id: 'latex', label: 'LaTeX' },
   txt: { id: '', label: 'Texto' },
 };
+
+export function codeLanguageLabel(relPathOrName = '', mime = ''): string {
+  const ext = relPathOrName.split('.').pop()?.toLowerCase() ?? '';
+  if (EXT_TO_LANG[ext]) return EXT_TO_LANG[ext].label;
+  if (mime === 'application/json') return 'JSON';
+  if (mime === 'application/x-tex') return 'LaTeX';
+  if (mime === 'text/x-python') return 'Python';
+  if (mime === 'text/x-c') return 'C';
+  if (mime === 'text/x-c++') return 'C++';
+  if (mime === 'text/x-java') return 'Java';
+  if (mime === 'text/javascript') return 'JavaScript';
+  if (mime === 'application/sql') return 'SQL';
+  return 'Texto';
+}
 
 const marked = new Marked({
   gfm: true,
@@ -60,31 +85,54 @@ const marked = new Marked({
   },
 });
 
-/** Insere HTML sanitizado de forma segura (Sanitizer API com fallback DOMPurify). */
+function renderKatexInHtml(html: string): string {
+  // Substitui $$...$$ (bloco) e $...$ (inline) fora de tags HTML simples.
+  const withBlock = html.replace(/\$\$([\s\S]+?)\$\$/g, (_, expr: string) => {
+    try {
+      return katex.renderToString(expr.trim(), { displayMode: true, throwOnError: false });
+    } catch {
+      return `$$${expr}$$`;
+    }
+  });
+  return withBlock.replace(/(^|[^\\$])\$([^\n$]+?)\$/g, (m, pre: string, expr: string) => {
+    if (!expr.trim()) return m;
+    try {
+      return `${pre}${katex.renderToString(expr.trim(), { displayMode: false, throwOnError: false })}`;
+    } catch {
+      return m;
+    }
+  });
+}
+
 export function setSanitizedHTML(el: HTMLElement, rawHtml: string): void {
   const clean = DOMPurify.sanitize(rawHtml, {
-    USE_PROFILES: { html: true },
-    ADD_ATTR: ['class'],
+    USE_PROFILES: { html: true, mathMl: true, svg: true },
+    ADD_ATTR: ['class', 'style', 'aria-hidden'],
   });
   el.innerHTML = clean;
 }
 
 export function renderMarkdownInto(el: HTMLElement, md: string): void {
-  const html = marked.parse(md || '*Nota vazia — clique em Editar para escrever.*') as string;
+  const html = renderKatexInHtml(marked.parse(md || '') as string);
   setSanitizedHTML(el, html);
 }
 
-export function highlightCodeFile(code: string, relPathOrName = ''): { html: string; label: string } {
+export function highlightCodeFile(
+  code: string,
+  relPathOrName = '',
+  maxLines?: number,
+): { html: string; label: string } {
+  const sliced = maxLines ? code.split(/\r?\n/).slice(0, maxLines).join('\n') : code;
   const ext = relPathOrName.split('.').pop()?.toLowerCase() ?? '';
   const info = EXT_TO_LANG[ext];
   if (info?.id && hljs.getLanguage(info.id)) {
     return {
-      html: hljs.highlight(code, { language: info.id }).value,
+      html: hljs.highlight(sliced, { language: info.id }).value,
       label: info.label,
     };
   }
   return {
-    html: esc(code),
+    html: esc(sliced),
     label: info?.label ?? 'Texto',
   };
 }

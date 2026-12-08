@@ -5,19 +5,19 @@ import {
 } from './db';
 import { deleteBlob, fileKey, loadBlob, revokeURL, saveBlob, thumbKey } from './files';
 import { imageThumbnail, pdfThumbnail } from './pdf';
-import { invoke, isTauri, type ParseSuggestion } from './tauri';
+import { invoke, isTauri, type ParseSuggestion, type SyncReport } from './tauri';
 import { ytTitle } from './youtube';
 
-export const ACCEPT = 'application/pdf,image/*,.md,.markdown,.txt,.py,.c,.h,.cpp,.cc,.cxx,.hpp,.java,.js,.mjs,.cjs,.ts,.sql';
+export const ACCEPT = 'application/pdf,image/*,.md,.markdown,.txt,.py,.c,.h,.cpp,.cc,.cxx,.hpp,.java,.js,.mjs,.cjs,.ts,.sql,.json,.tex,.latex,.bib';
 
-const CODE_EXTS = new Set(['txt', 'py', 'c', 'h', 'cpp', 'cc', 'cxx', 'hpp', 'hh', 'java', 'js', 'mjs', 'cjs', 'ts', 'sql']);
+const CODE_EXTS = new Set(['txt', 'py', 'c', 'h', 'cpp', 'cc', 'cxx', 'hpp', 'hh', 'java', 'js', 'mjs', 'cjs', 'ts', 'sql', 'json', 'tex', 'latex', 'bib']);
 
 export function kindOf(file: File): 'pdf' | 'image' | 'markdown' | 'code' | null {
   const ext = file.name.split('.').pop()?.toLowerCase() ?? '';
   if (file.type === 'application/pdf' || ext === 'pdf') return 'pdf';
   if (file.type.startsWith('image/')) return 'image';
   if (ext === 'md' || ext === 'markdown' || file.type === 'text/markdown') return 'markdown';
-  if (CODE_EXTS.has(ext) || file.type.startsWith('text/')) return 'code';
+  if (CODE_EXTS.has(ext) || file.type.startsWith('text/') || file.type === 'application/json') return 'code';
   return null;
 }
 
@@ -197,6 +197,17 @@ export async function readItemText(itemId: string): Promise<string> {
   if (isTauri()) return invoke<string>('read_item_text', { itemId });
   const blob = await loadBlob(fileKey(itemId));
   return blob ? blob.text() : '';
+}
+
+export async function readItemSnippet(itemId: string, maxBytes = 650): Promise<string> {
+  if (isTauri()) return invoke<string>('read_item_snippet', { itemId, maxBytes });
+  const txt = await readItemText(itemId);
+  return txt.slice(0, maxBytes);
+}
+
+export async function syncSubjectFolder(subjectId: string): Promise<SyncReport> {
+  if (!isTauri()) return { added: 0, removed: 0 };
+  return invoke<SyncReport>('sync_subject_folder', { subjectId });
 }
 
 export async function saveItemText(itemId: string, content: string): Promise<void> {

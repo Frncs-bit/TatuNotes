@@ -5,6 +5,7 @@ import { trailFor } from '../ui/breadcrumb';
 import { esc, fmtDate, greeting, toast } from '../ui/dom';
 import { newMarkdownNoteDialog, suggestAddDialog } from '../ui/forms';
 import { foliage, icon } from '../ui/icons';
+import { codeLanguageLabel } from '../ui/markdown';
 import { thumbHTML } from '../ui/viewer';
 
 export async function homeView(root: HTMLElement) {
@@ -34,7 +35,7 @@ export async function homeView(root: HTMLElement) {
         ${hasSubjects ? `
         <div class="head-actions">
           ${canSuggestAdd ? `<button type="button" class="btn primary" id="home-add-doc">${icon.plus} Adicionar documento</button>` : ''}
-          <button type="button" class="btn ghost" id="home-new-note">${icon.markdown} Nova nota .md</button>
+          <button type="button" class="btn ghost" id="home-new-note">Nova nota</button>
         </div>` : ''}
       </div>
       ${semesterBar}
@@ -103,13 +104,20 @@ export async function homeView(root: HTMLElement) {
       recent.map(async (it) => {
         const t = await trailFor(it);
         const pathLabel = [t.semester?.name, t.subject?.name].filter(Boolean).join(' › ');
+        const lang = it.kind === 'code' ? codeLanguageLabel(it.relPath ?? it.name, it.mime) : '';
+        const pills = [
+          lang ? `<span class="tag tag-lang">${esc(lang)}</span>` : '',
+          ...it.tags.map((tag) => `<span class="tag">${esc(tag)}</span>`),
+        ]
+          .filter(Boolean)
+          .join('');
         return `<li>
           <a class="card" href="#/i/${it.id}" style="--subject:${t.subject?.color ?? 'var(--c-moss)'}">
             ${thumbHTML(it)}
             <span class="card-body">
               ${pathLabel ? `<span class="card-crumb truncate">${esc(pathLabel)}</span>` : ''}
               <span class="card-title" title="${esc(it.name)}">${esc(it.name)}</span>
-              ${it.tags.length ? `<span class="card-tags">${it.tags.map((tag) => `<span class="tag">${esc(tag)}</span>`).join('')}</span>` : ''}
+              ${pills ? `<span class="card-tags">${pills}</span>` : ''}
               <span class="card-meta">${fmtDate(it.createdAt)}</span>
             </span>
           </a>

@@ -11,6 +11,11 @@ export interface LibraryStatus {
   missing: boolean;
 }
 
+export interface SyncReport {
+  added: number;
+  removed: number;
+}
+
 export interface DuplicateInfo {
   itemId: string;
   itemName: string;
@@ -47,7 +52,7 @@ export async function pickDocumentFiles(title = 'Adicionar documentos'): Promise
     title,
     filters: [{
       name: 'Documentos, notas e código',
-      extensions: ['pdf', 'png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp', 'svg', 'avif', 'md', 'markdown', 'txt', 'py', 'c', 'h', 'cpp', 'cc', 'cxx', 'hpp', 'hh', 'java', 'js', 'mjs', 'cjs', 'ts', 'sql'],
+      extensions: ['pdf', 'png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp', 'svg', 'avif', 'md', 'markdown', 'txt', 'py', 'c', 'h', 'cpp', 'cc', 'cxx', 'hpp', 'hh', 'java', 'js', 'mjs', 'cjs', 'ts', 'sql', 'json', 'tex', 'latex', 'bib'],
     }],
   });
   if (!res) return [];

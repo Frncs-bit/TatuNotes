@@ -140,7 +140,7 @@ export function addItemDialog(subjectId: string, initialFiles?: File[]): Promise
           <input type="file" name="files" accept="${ACCEPT}" multiple class="visually-hidden">
           ${icon.upload}
           <span class="dropzone-title">Escolher arquivos</span>
-          <span class="dropzone-hint">PDF, imagens, .md, .txt ou código (Python, C/C++, Java, JS, SQL). Arraste para cá ou clique.</span>
+          <span class="dropzone-hint">PDF, imagens, notas (.md), texto, LaTeX (.tex), JSON ou código (Python, C/C++, Java, JS, SQL). Arraste para cá ou clique.</span>
         </label>
         <ul class="picked-list" role="list"></ul>
       </div>
@@ -370,7 +370,7 @@ export async function newMarkdownNoteDialog(opts: { subjectId?: string; semester
   if (!opts.subjectId && !subjects.length) return null;
 
   return openDialog({
-    title: 'Nova nota (.md)',
+    title: 'Nova nota',
     submitLabel: 'Criar nota',
     body: `
       <label class="field-label">Título da nota
