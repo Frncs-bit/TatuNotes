@@ -5,12 +5,13 @@ import { notifyChanged } from '../state';
 import { breadcrumbHTML, trailFor, wireBreadcrumb } from '../ui/breadcrumb';
 import { confirmDialog } from '../ui/dialogs';
 import { downloadBlob, esc, extFor, fmtBytes, fmtDate, toast } from '../ui/dom';
+import { mountMarkdownEditor } from '../ui/editor';
 import { editItemDialog } from '../ui/forms';
 import { foliage, icon } from '../ui/icons';
 import { codeLanguageLabel } from '../ui/markdown';
 import { renderViewer } from '../ui/viewer';
 
-export async function itemView(root: HTMLElement, itemId: string) {
+export async function itemView(root: HTMLElement, itemId: string): Promise<(() => void) | void> {
   const item = await get<Item>('items', itemId);
   if (!item) {
     root.innerHTML = `<div class="empty-card">${foliage}<h1 class="page-title" tabindex="-1">Item não encontrado</h1><a class="btn primary" href="#/">Voltar ao início</a></div>`;
@@ -65,14 +66,14 @@ export async function itemView(root: HTMLElement, itemId: string) {
       </header>
       <article class="viewer-card">
         <section class="viewer-host" aria-label="Visualização"></section>
-        <section class="item-notes" aria-labelledby="notes-h">
-          <div class="item-notes-head">
-            <h2 id="notes-h" class="eyebrow">${icon.note} Notas</h2>
-            <span class="md-status" id="notes-status" aria-live="polite">Salvo</span>
-          </div>
-          <textarea class="item-notes-input" id="notes-input" rows="3" placeholder="Escreva anotações, resumos ou marcações de tempo sobre este material…">${esc(item.notes ?? '')}</textarea>
-        </section>
-      </article>`;
+      </article>
+      <section class="item-notes-seamless" aria-labelledby="notes-h">
+        <div class="item-notes-head">
+          <h2 id="notes-h" class="eyebrow">${icon.note} Notas</h2>
+          <span class="md-status" id="notes-status" aria-live="polite">Salvo</span>
+        </div>
+        <div class="md-seamless" id="notes-editor"></div>
+      </section>`;
   }
 
   wireBreadcrumb(root);
@@ -99,38 +100,23 @@ export async function itemView(root: HTMLElement, itemId: string) {
     notifyChanged();
   });
 
+  let destroyNotes: (() => void) | undefined;
   if (!isMarkdown) {
-    const notesInput = root.querySelector<HTMLTextAreaElement>('#notes-input')!;
+    const notesHost = root.querySelector<HTMLElement>('#notes-editor')!;
     const notesStatus = root.querySelector<HTMLElement>('#notes-status')!;
-    const autoGrow = () => {
-      notesInput.style.height = 'auto';
-      notesInput.style.height = `${Math.max(76, notesInput.scrollHeight)}px`;
-    };
-    autoGrow();
-
-    let timer = 0;
-    const persist = async () => {
-      clearTimeout(timer);
-      notesStatus.textContent = 'Salvando…';
-      try {
-        await saveItemNotes(item.id, notesInput.value);
-        notesStatus.textContent = 'Salvo';
-      } catch {
-        notesStatus.textContent = 'Erro ao salvar';
-      }
-    };
-    notesInput.addEventListener('input', () => {
-      autoGrow();
-      notesStatus.textContent = 'Editando…';
-      clearTimeout(timer);
-      timer = window.setTimeout(() => { void persist(); }, 600);
-    });
-    notesInput.addEventListener('blur', () => {
-      if (notesStatus.textContent === 'Editando…') void persist();
-    });
+    const mounted = mountMarkdownEditor(
+      notesHost,
+      item.notes ?? '',
+      (nextMd) => saveItemNotes(item.id, nextMd),
+      notesStatus,
+      'Escreva anotações, resumos ou marcações de tempo… (# Título, - [ ] Tarefa, **negrito**, $E=mc^2$)',
+    );
+    destroyNotes = () => mounted.destroy();
   }
 
   await renderViewer(root.querySelector<HTMLElement>('.viewer-host')!, item, {
     statusEl: root.querySelector<HTMLElement>('#md-status'),
   });
+
+  return destroyNotes;
 }

@@ -64,7 +64,8 @@ async function render(withTransition: boolean) {
       const cleanup = await subjectView(view, route.id);
       if (cleanup) disposeView = cleanup;
     } else if (route.name === 'item') {
-      await itemView(view, route.id);
+      const cleanup = await itemView(view, route.id);
+      if (cleanup) disposeView = cleanup;
     } else {
       await homeView(view);
     }

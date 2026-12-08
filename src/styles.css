@@ -1676,13 +1676,17 @@ dialog::backdrop {
 }
 
 /* ---------- Notas abaixo do documento/vídeo (mesmo card) ---------- */
-.item-notes {
-  border-top: 1px solid var(--c-border);
-  background: transparent;
-  padding: 1rem 1.2rem 1.15rem;
+/* ---------- Notas seamless abaixo de PDF / código / vídeo / imagem ---------- */
+.item-notes-seamless {
+  margin-top: 2rem;
+  max-width: 780px;
   display: flex;
   flex-direction: column;
-  gap: 0.45rem;
+  gap: 0.65rem;
+}
+
+.item-notes-seamless .cm-content {
+  min-height: 220px;
 }
 
 .item-notes-head {
@@ -1696,27 +1700,6 @@ dialog::backdrop {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-}
-
-.item-notes-input {
-  width: 100%;
-  border: 0;
-  padding: 0.15rem 0;
-  background: transparent;
-  color: var(--c-ink);
-  font: inherit;
-  font-size: 0.96rem;
-  line-height: 1.65;
-  resize: none;
-  min-height: 76px;
-}
-
-.item-notes-input:focus {
-  outline: none;
-}
-
-.item-notes-input::placeholder {
-  color: var(--c-ink-muted);
 }
 
 /* ---------- Botões acima da busca + Badge de linguagem ---------- */

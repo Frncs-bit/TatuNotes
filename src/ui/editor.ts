@@ -329,6 +329,7 @@ export function mountMarkdownEditor(
   initialMarkdown: string,
   onSave: (markdown: string) => Promise<void>,
   statusEl?: HTMLElement | null,
+  placeholderText = 'Comece a escrever… (# Título, - [ ] Tarefa, **negrito**, $E=mc^2$)',
 ): MountedMarkdownEditor {
   let lastSaved = initialMarkdown;
   let timer = 0;
@@ -357,7 +358,7 @@ export function mountMarkdownEditor(
         history(),
         markdown({ base: markdownLanguage, extensions: [GFM] }),
         EditorView.lineWrapping,
-        placeholder('Comece a escrever… (# Título, - [ ] Tarefa, **negrito**, $E=mc^2$)'),
+        placeholder(placeholderText),
         livePreviewPlugin,
         keymap.of([
           { key: 'Mod-b', run: wrapSelection('**') },
