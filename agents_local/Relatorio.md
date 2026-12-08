@@ -12,6 +12,20 @@
 
 ## LOG
 
+### 2026-12-08 | Sprint 1 — TatuNotes rebrand, UX, Markdown, Code Highlight & Item Notes | `sprint/1-mvp-desktop`
+- commits:
+  - `f77ded7` `Feature: suporte a notas, markdown (.md) e arquivos de codigo com highlight em webfacul-core e src/`
+  - `e83562d` `Feature: rebranding TatuNotes, icone tatu-bola, sidebar rail e ajustes visuais em src/, public/, packaging/ e agents_local/`
+- delta:
+  - Rebranding para **TatuNotes** + ícone SVG minimalista de tatu-bola brasileiro enrolado (`public/favicon.svg`, `src/ui/icons.ts`, `src-tauri/icons/`, `packaging/arch/{PKGBUILD,tatunotes.desktop}`, `.tatunotes/` com migração automática de `.webfacul/`).
+  - Visual/UX: `--r-sm/md/lg` reduzidos (`6/10/14px`), sidebar recolhível em rail no desktop (`src/ui/sidebar.ts`), Home com seletor de semestre abaixo da saudação e cards minimizados dos últimos documentos acessados (`src/views/home.ts`), botões "Adicionar arquivo / vídeo" e "Nova nota .md" movidos para o topo da matéria (`src/views/subject.ts`).
+  - Features: notas escritas abaixo de PDF/vídeo/imagem/código no mesmo card (`items.notes`, `save_item_notes`), criação/edição/visualização de `.md` (`marked` + `DOMPurify`, tema padrão Floresta), suporte a `.txt` e código com syntax highlight (`highlight.js`: Python, C, C++, Java, JavaScript, SQL) em `src/ui/markdown.ts`, `src/ui/viewer.ts`, `crates/webfacul-core/src/storage.rs`.
+  - `agents_local/Sprints.md`: adicionada **Sprint 7** (notas adesivas/post-it sobre PDF, biblioteca de temas CSS para Markdown estilo Obsidian, download de highlights para linguagens extras).
+- tests:
+  - `cargo test -p webfacul-core` -> 6/6 PASS
+  - `npx.cmd tsc --noEmit; npm run build` -> PASS
+  - `npm run tauri build` -> PASS (`TatuNotes_0.1.0_x64-setup.exe`, 3.98 MiB)
+
 ### 2026-12-08 | Sprint 1 — Fix wizard inicial | `sprint/1-mvp-desktop`
 - commits: `07c3e8a` `Fix: ocultar .app com [hidden] durante wizard inicial em src/styles.css e src/ui/wizard.ts`
 - delta:
