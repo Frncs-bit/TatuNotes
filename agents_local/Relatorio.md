@@ -12,6 +12,13 @@
 
 ## LOG
 
+### 2026-12-08 | Sprint 1 — Encerramento & Merge na `main` | `main`
+- commits: `57b34fd` `Chore: merge sprint/1-mvp-desktop (MVP Desktop TatuNotes) na main`
+- delta:
+  - Merged `sprint/1-mvp-desktop` (99 files, MVP Desktop TatuNotes completo) into `main` após aprovação do usuário.
+  - `agents_local/Sprints.md`: status da Sprint 1 atualizado para `DONE`.
+- tests: Todos os testes da Sprint 1 aprovados (`cargo test -p webfacul-core` 7/7 PASS, `tsc --noEmit`, `npm run build`, `npm run tauri build` -> `TatuNotes_0.1.0_x64-setup.exe`).
+
 ### 2026-12-08 | Sprint 1 — Novo ícone oficial do TatuNotes | `sprint/1-mvp-desktop`
 - commits: `e232137` `Feature: substituir icone do app pelo novo logo tatu adaptado em public/, src-tauri/icons/ e src/ui/icons.ts`
 - delta:
