@@ -12,6 +12,14 @@
 
 ## LOG
 
+### 2026-12-08 | Sprint 1 — Editor Markdown Live Preview (Obsidian / CodeMirror 6) | `sprint/1-mvp-desktop`
+- commits: `e300de8` `Feature: editor Markdown Live Preview estilo Obsidian (CodeMirror 6) e alinhamento de checklists em src/ui/editor.ts e src/styles.css`
+- delta:
+  - `src/ui/editor.ts`: substituído TipTap por **CodeMirror 6 Live Preview** (`@codemirror/view`, `@codemirror/lang-markdown`, `@lezer/markdown` GFM + KaTeX). Linhas sem cursor ocultam marcadores (`#`, `**`, `*`, `~~`, `` ` ``, `>`, `-`, `[ ]`, `$...$`) e renderizam widgets inline (checkbox circular clicável, bullet, hr, KaTeX); linha ativa revela a sintaxe crua para edição direta (ex.: remover `#`), mantendo tipografia e classes `.cm-*` prontas para futuros temas CSS.
+  - `src/styles.css`: corrigido alinhamento inline dos checkboxes (`cm-task-box` + texto na mesma linha) e estilos semânticos `.cm-h1..4`, `.cm-md-*`, `.cm-math-widget`.
+  - `agents_local/{Architecture,Design}.md`: atualizados com CodeMirror 6.
+- tests: `npx.cmd tsc --noEmit; npm run build; npm run tauri build` -> PASS (`TatuNotes_0.1.0_x64-setup.exe`, 5.04 MiB)
+
 ### 2026-12-08 | Sprint 1 — Editor Markdown Live WYSIWYG + KaTeX, Fuzzy Search, Sync 1x, JSON/LaTeX | `sprint/1-mvp-desktop`
 - commits:
   - `21ef6d0` `Feature: sync unico da pasta da materia, snippet e suporte JSON/LaTeX em webfacul-core e src-tauri/`
