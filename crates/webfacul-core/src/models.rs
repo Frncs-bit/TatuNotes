@@ -117,6 +117,13 @@ pub struct ParseSuggestion {
     pub duplicate: Option<DuplicateInfo>,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SyncReport {
+    pub added: usize,
+    pub removed: usize,
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

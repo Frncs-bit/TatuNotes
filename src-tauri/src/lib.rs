@@ -4,7 +4,7 @@ use std::sync::Mutex;
 
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager, State};
-use webfacul_core::{Item, Library, ParseSuggestion, Semester, Subject};
+use webfacul_core::{Item, Library, ParseSuggestion, Semester, Subject, SyncReport};
 
 struct AppState {
     library: Mutex<Option<Library>>,
@@ -300,6 +300,16 @@ fn read_item_text(state: State<AppState>, item_id: String) -> Result<String, Str
 }
 
 #[tauri::command]
+fn read_item_snippet(state: State<AppState>, item_id: String, max_bytes: usize) -> Result<String, String> {
+    with_lib(&state, |lib| lib.read_item_snippet(&item_id, max_bytes))
+}
+
+#[tauri::command]
+fn sync_subject_folder(state: State<AppState>, subject_id: String) -> Result<SyncReport, String> {
+    with_lib(&state, |lib| lib.sync_subject_folder(&subject_id))
+}
+
+#[tauri::command]
 fn save_item_text(state: State<AppState>, item_id: String, content: String) -> Result<Item, String> {
     with_lib(&state, |lib| lib.save_item_text(&item_id, &content))
 }
@@ -393,6 +403,8 @@ pub fn run() {
             delete_item,
             create_markdown_note,
             read_item_text,
+            read_item_snippet,
+            sync_subject_folder,
             save_item_text,
             save_item_notes,
             save_thumb,

@@ -8,7 +8,7 @@ use rusqlite::{params, Connection, OptionalExtension};
 use sha2::{Digest, Sha256};
 use uuid::Uuid;
 
-use crate::models::{CoreError, CoreResult, DuplicateInfo, Item, ItemKind, ParseSuggestion, Semester, Subject};
+use crate::models::{CoreError, CoreResult, DuplicateInfo, Item, ItemKind, ParseSuggestion, Semester, Subject, SyncReport};
 use crate::parser::{classify, extract_pdf_text, merge_terms, tokenize, SubjectProfile};
 
 const RECENT_MAX: usize = 7;
@@ -156,7 +156,9 @@ pub fn infer_kind_and_mime(file_name: &str, provided_mime: Option<&str>) -> Opti
         "js" | "mjs" | "cjs" => Some("text/javascript"),
         "ts" => Some("text/typescript"),
         "sql" => Some("application/sql"),
-        _ => provided_mime.filter(|m| m.starts_with("text/")),
+        "json" => Some("application/json"),
+        "tex" | "latex" | "bib" => Some("application/x-tex"),
+        _ => provided_mime.filter(|m| m.starts_with("text/") || *m == "application/json"),
     };
     if let Some(m) = code_mime {
         let final_ext = if ext.is_empty() { "txt".to_string() } else { ext };
@@ -918,6 +920,91 @@ impl Library {
         Ok(String::from_utf8_lossy(&bytes).into_owned())
     }
 
+    pub fn read_item_snippet(&self, item_id: &str, max_bytes: usize) -> CoreResult<String> {
+        let path = self
+            .resolve_item_path(item_id)?
+            .ok_or_else(|| CoreError::NotFound(format!("Arquivo do item {item_id}")))?;
+        let mut f = fs::File::open(path)?;
+        let cap = max_bytes.min(4096);
+        let mut buf = vec![0u8; cap];
+        let n = f.read(&mut buf)?;
+        buf.truncate(n);
+        Ok(String::from_utf8_lossy(&buf).into_owned())
+    }
+
+    /// Sincroniza a pasta real de uma matéria com o SQLite (chamado 1x ao abrir a matéria na sessão).
+    /// - Adiciona arquivos suportados colocados diretamente na pasta sem passar pelo app.
+    /// - Remove do SQLite itens cujo arquivo foi apagado manualmente da pasta (preserva YouTube).
+    pub fn sync_subject_folder(&self, subject_id: &str) -> CoreResult<SyncReport> {
+        let (sem, sub, dir) = self.subject_dir(subject_id)?;
+        let existing = self.list_items(subject_id)?;
+
+        let mut known_rel = std::collections::HashSet::new();
+        let mut removed = 0usize;
+
+        for it in existing {
+            if let Some(rel) = &it.rel_path {
+                let abs = self.root.join(rel);
+                if !abs.exists() {
+                    self.delete_item(&it.id)?;
+                    removed += 1;
+                } else {
+                    known_rel.insert(rel.to_lowercase());
+                }
+            }
+        }
+
+        let mut added = 0usize;
+        for entry in fs::read_dir(&dir)? {
+            let entry = entry?;
+            let path = entry.path();
+            if !path.is_file() {
+                continue;
+            }
+            let Some(file_name) = path.file_name().and_then(|n| n.to_str()) else {
+                continue;
+            };
+            if file_name.starts_with('.') {
+                continue;
+            }
+            let Some((kind, mime, _ext)) = infer_kind_and_mime(file_name, None) else {
+                continue;
+            };
+
+            let rel_path = format!("{}/{}/{}", sem.folder_name, sub.folder_name, file_name);
+            if known_rel.contains(&rel_path.to_lowercase()) {
+                continue;
+            }
+
+            let display_name = Path::new(file_name)
+                .file_stem()
+                .and_then(|s| s.to_str())
+                .filter(|s| !s.trim().is_empty())
+                .unwrap_or("Sem nome")
+                .to_string();
+            let sha = sha256_file(&path)?;
+            let meta = fs::metadata(&path)?;
+            let size = meta.len() as i64;
+            let created_at = meta
+                .modified()
+                .ok()
+                .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
+                .map(|d| d.as_millis() as i64)
+                .unwrap_or_else(now_ms);
+            let id = Uuid::new_v4().to_string();
+
+            self.conn.execute(
+                "INSERT INTO items(id, subject_id, kind, name, rel_path, sha256, mime, size, youtube_id, has_thumb, notes, created_at)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, NULL, 0, '', ?9)",
+                params![id, subject_id, kind.as_str(), display_name, rel_path, sha, mime, size, created_at],
+            )?;
+            let _ = self.index_item_text(&id, &kind, &path, &display_name);
+            added += 1;
+        }
+
+        Ok(SyncReport { added, removed })
+    }
+
     pub fn save_item_text(&self, item_id: &str, content: &str) -> CoreResult<Item> {
         let mut item = self
             .get_item(item_id)?
@@ -1311,5 +1398,43 @@ mod tests {
         assert_eq!(sug.kind, ItemKind::Code);
         assert!(sug.has_text);
         assert_eq!(sug.suggested_subject_id.as_deref(), Some(alg.id.as_str()));
+    }
+
+    #[test]
+    fn storage_syncs_subject_folder_and_supports_json_and_latex() {
+        let tmp = tempdir().unwrap();
+        let lib = Library::open(tmp.path().to_path_buf()).unwrap();
+        let sem = lib.create_semester("2026.1").unwrap();
+        let sub = lib
+            .create_subject(&sem.id, "Compiladores", "#6B7F4E", "folha", vec![])
+            .unwrap();
+        let sub_dir = tmp.path().join("2026.1").join("Compiladores");
+
+        // Item criado pelo app + YouTube (sem arquivo)
+        let app_note = lib.create_markdown_note(&sub.id, "Apagavel", "oi", vec![]).unwrap();
+        let yt = lib.add_youtube(&sub.id, "dQw4w9WgXcQ", "Aula 1").unwrap();
+
+        // Usuário joga .json e .tex direto na pasta e apaga Apagavel.md no Explorer
+        fs::write(sub_dir.join("gramatica.json"), r#"{"tokens": ["ID", "NUM"]}"#).unwrap();
+        fs::write(sub_dir.join("artigo.tex"), r"\documentclass{article}\begin{document}$E=mc^2$\end{document}").unwrap();
+        fs::remove_file(sub_dir.join("Apagavel.md")).unwrap();
+
+        let report = lib.sync_subject_folder(&sub.id).unwrap();
+        assert_eq!(report.added, 2);
+        assert_eq!(report.removed, 1);
+
+        // Segunda chamada sem mudanças -> no-op
+        let report2 = lib.sync_subject_folder(&sub.id).unwrap();
+        assert_eq!(report2.added, 0);
+        assert_eq!(report2.removed, 0);
+
+        let items = lib.list_items(&sub.id).unwrap();
+        assert_eq!(items.len(), 3); // gramatica.json + artigo.tex + youtube
+        assert!(items.iter().any(|i| i.id == yt.id));
+        assert!(!items.iter().any(|i| i.id == app_note.id));
+
+        let json_item = items.iter().find(|i| i.name == "gramatica").unwrap();
+        assert_eq!(json_item.kind, ItemKind::Code);
+        assert!(lib.read_item_snippet(&json_item.id, 128).unwrap().contains("tokens"));
     }
 }
