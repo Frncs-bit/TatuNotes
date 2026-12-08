@@ -1,13 +1,13 @@
-# Architecture.md [SPEC]
+# Architecture.md [TATUNOTES — SPEC]
 
 > INVARIANT: On any file add/move/rename/delete -> update `#MAP` in SAME turn.
 
 ## MODES
-- **CURRENT (Sprint 0 — Web Prototype):** Vite + TS + Web Components PWA (UI/UX reference). Metadata: IndexedDB (`src/db.ts`). Blobs/thumbs: OPFS w/ IDB fallback (`src/files.ts`).
-- **TARGET (Sprints 1–6 — Desktop Tauri 2; Sprint 1 = MVP):** Same frontend; `src/db.ts` + `src/files.ts` become Tauri `invoke` adapters over `src-tauri/` -> `crates/webfacul-core/` (Rust, OS-agnostic for future Tauri 2 Mobile).
-  - Disk truth: `<Lib>/<Semester>/<Subject>/<file>` + `<Lib>/.webfacul/{index.db, thumbs/<sha256>.webp, logs/lote-*.json}`.
-  - YouTube items: SQLite-only + `manifest.json` on `.zip` export.
-  - Duplicate filename on disk: append ` (2)`, ` (3)`.
+- **CURRENT (Sprint 1 — TatuNotes Desktop MVP on `sprint/1-mvp-desktop`):** Tauri 2 (Windows x64 + Arch Linux x64) wrapping Vite + TS frontend. `src/db.ts`, `src/files.ts`, `src/repo.ts` adapt to Rust `invoke` over `src-tauri/` -> `crates/webfacul-core/` (with automatic IndexedDB/OPFS fallback if opened in browser).
+  - Disk truth: `<Lib>/<Semester>/<Subject>/<file>` + `<Lib>/.tatunotes/{index.db, thumbs/<sha256>.webp, logs/}` (auto-migrates legacy `.webfacul/` if present).
+  - Supported `ItemKind`: `pdf | image | youtube | markdown | code` (`.txt`, `.py`, `.c`, `.h`, `.cpp`, `.java`, `.js`, `.ts`, `.sql`, `.json`, `.tex`, `.latex`, `.bib`).
+  - Item attached notes: `items.notes` column in SQLite, displayed below viewer inside `.viewer-card`.
+  - Simple parser (manual upload): `pdf-extract` (PDF) + UTF-8 text (`.md`/`.txt`/code) + PT stemmer + TF-IDF in `crates/webfacul-core/src/parser.rs`.
 
 ## DATA_FLOW
 - Mutate: UI/dialog -> `src/repo.ts` -> `src/db.ts` + `src/files.ts` -> `notifyChanged()` (`src/state.ts`) -> `src/main.ts` reloads state + re-renders sidebar & active view.
@@ -20,33 +20,40 @@
 | `package.json` | Scripts `dev|build|preview`; deps `pdfjs-dist`, `fflate`, `@fontsource-variable/*`, `vite-plugin-pwa` |
 | `vite.config.ts` | `base: './'`, PWA manifest + Workbox (6 MB max precache) |
 | `tsconfig.json` | Strict TS (`ES2022`, `noUnusedLocals`, `noUnusedParameters`) |
-| `public/{favicon.svg,icon-192.png,icon-512.png}` | App & PWA icons |
-| `src/main.ts` | Entry, fonts/CSS, `registerSW`, `storage.persist()`, hash router + View Transitions |
+| `public/{tatu-mark.png,icon-192.png,icon-512.png}` | App & PWA icons (custom TatuNotes armadillo mark) |
+| `src/main.ts` | Entry, `ensureLibraryReady()`, fonts/CSS, web-only `registerSW`/`storage.persist()`, hash router + View Transitions |
+| `src/tauri.ts` | Tauri 2 bridge (`isTauri`, `invoke`, `convertFileSrc`, `pickFolder`, `pickDocumentFiles`, `LibraryStatus`, `ParseSuggestion`) |
 | `src/state.ts` | `state`, `loadState`, `setCurrentSemester`, `currentSemester`, `notifyChanged` (`wf:changed`) |
-| `src/db.ts` | IDB stores `semesters|subjects|items|meta|blobs`; types `Semester`, `Subject`, `Item`, `ItemKind`; `list*`, `getRecent`, `pushRecent`, `removeRecent`, `clearAll` *(Desktop: adapt to invoke/SQLite)* |
-| `src/files.ts` | OPFS w/ IDB fallback (`meta.blobBackend`); `saveBlob`, `loadBlob`, `deleteBlob`, `wipeOPFS`, `fileKey`, `thumbKey`, `blobURL`, `revokeURL`, `revokeAllURLs` *(Desktop: adapt to FS/asset)* |
-| `src/repo.ts` | `ACCEPT`, `kindOf`, CRUD (`create|rename|deleteSemester`, `create|update|deleteSubject`, `addFile`, `addYouTube`, `update|deleteItem`), `normalizeTags` |
+| `src/db.ts` | Metadata adapter: Tauri SQLite via `invoke` on desktop; IDB fallback on web. Types `Semester`, `Subject` (+`keywords`), `Item` (+`sha256`,`relPath`), `ItemKind` |
+| `src/files.ts` | Binary adapter: Tauri `convertFileSrc`/`read_item_bytes`/`save_thumb` on desktop; OPFS/IDB fallback on web |
+| `src/repo.ts` | Domain ops (`ACCEPT`, `kindOf`, CRUD semester/subject/item, `addFile`, `addFileFromPath`, `analyzeFile`, `addYouTube`, `normalizeTags`) |
 | `src/pdf.ts` | Lazy `pdfjs-dist` v6 (`loadPdfjs`, `openPdf` -> `{doc, destroy}`, `renderPage`, `pdfThumbnail`, `imageThumbnail`) |
 | `src/youtube.ts` | `parseYouTubeId`, `ytThumb`, `ytEmbed` (`youtube-nocookie`), `ytWatch`, `ytTitle` (oEmbed) |
 | `src/backup.ts` | `exportBackup`, `importBackup` via `fflate` (**INACTIVE** in MVP — unimported) |
 | `src/styles.css` | Forest light theme tokens, responsive sidebar/drawer, dialogs, viewer, View Transitions |
 | `src/ui/dom.ts` | `esc`, `$`, `$$`, `fmtDate`, `fmtBytes`, `greeting`, `toast`, `downloadBlob`, `extFor` |
-| `src/ui/icons.ts` | `NATURE_ICONS`, `natureIcon`, `SUBJECT_COLORS`, `icon.*`, `kindIcon`, `foliage` |
+| `src/ui/icons.ts` | `NATURE_ICONS`, `natureIcon`, `SUBJECT_COLORS`, `icon.*` (incl. `tatu` Brazilian three-banded armadillo, `markdown`, `code`, `note`, `sidebarCollapse/Expand`), `kindIcon`, `foliage` |
+| `src/ui/markdown.ts` | `renderMarkdownInto` (`marked` + KaTeX + `DOMPurify`), `highlightCodeFile` (`highlight.js`: Python, C, C++, Java, JS, SQL, JSON, LaTeX), `codeLanguageLabel` |
+| `src/ui/editor.ts` | Obsidian-style Live Preview Markdown editor (`@codemirror/view` + `@codemirror/lang-markdown` GFM + KaTeX widgets) — active line reveals raw syntax (`#`, `**`, `- [ ]`, `$...$`), inactive lines render cleanly |
+| `src/ui/fuzzy.ts` | `fuzzyMatch(query, target)` (Damerau-Levenshtein + subsequence + accent normalization) |
 | `src/ui/dialogs.ts` | Native `<dialog>` (`showModal`, `closedby="any"` + fallback): `openDialog`, `confirmDialog`, `promptText`, `fail` |
-| `src/ui/forms.ts` | `newSemesterDialog`, `editSemesterDialog`, `newSubjectDialog`, `editSubjectDialog`, `addItemDialog`, `editItemDialog` |
-| `src/ui/sidebar.ts` | Desktop sidebar / Mobile `popover="manual"` scroll-snap drawer; `initSidebar`, `renderSidebar`, `openDrawer`, `closeDrawer` |
+| `src/ui/forms.ts` | `newSemesterDialog`, `editSemesterDialog`, `newSubjectDialog` (+`keywords`), `editSubjectDialog`, `addItemDialog`, `editItemDialog`, `suggestAddDialog`, `newMarkdownNoteDialog` |
+| `src/ui/wizard.ts` | First-run library folder picker + missing-folder recovery screen (`ensureLibraryReady`) |
+| `src/ui/sidebar.ts` | Collapsible desktop sidebar rail (`.app.is-collapsed`) / Mobile `popover="manual"` scroll-snap drawer; `initSidebar`, `renderSidebar`, `openDrawer`, `closeDrawer` |
 | `src/ui/breadcrumb.ts` | `trailFor`, `breadcrumbHTML`, `wireBreadcrumb` |
-| `src/ui/viewer.ts` | `<wf-thumb>`, `thumbHTML`, `nativePdf`, `renderViewer`, `disposeViewer`, PDF.js fallback w/ zoom |
-| `src/views/home.ts` | `homeView`: greeting, empty state, last-opened breadcrumb + compact viewer, recent strip |
-| `src/views/subject.ts` | `subjectView`: search, tag chips, card grid, FAB `+`, global drag&drop (returns cleanup fn) |
-| `src/views/item.ts` | `itemView`: breadcrumb, meta, edit/move/download/delete, full viewer |
+| `src/ui/viewer.ts` | `<wf-thumb>`, `thumbHTML`, `nativePdf`, `renderViewer` (PDF/img/YT/Markdown preview+edit/Code w/ hljs), `disposeViewer` |
+| `src/views/home.ts` | `homeView`: greeting, quick semester pills, "Adicionar documento" + "Nova nota .md", minimized recent cards grid |
+| `src/views/subject.ts` | `subjectView`: 1x/session folder sync (`syncSubjectFolder`), buttons ("Adicionar arquivo / vídeo", "Nova nota") above search, flicker-free fuzzy search, lang badges, card grid w/ `.md`/code thumb previews |
+| `src/views/item.ts` | `itemView`: seamless borderless note page (`.note-page`) for `.md`; `.viewer-card` + minimal integrated notes below for PDF/video/image/code |
 | `src/views/settings.ts` | `settingsView`: storage meter, persist, backup, flush (**INACTIVE** in MVP — unrouted) |
+| `Cargo.toml` | Rust workspace (`crates/webfacul-core`, `src-tauri`) |
+| `crates/webfacul-core/src/{lib,models,parser,storage}.rs` | OS-agnostic Rust core: SQLite WAL (`.tatunotes/index.db`), real disk folders, `sync_subject_folder`, `read_item_snippet`, `safe_move` SHA-256, `pdf-extract` + UTF-8 text + PT stemmer + TF-IDF, markdown/code/json/latex/notes CRUD |
+| `src-tauri/src/{main,lib}.rs` | Tauri 2 shell, NVIDIA/Wayland `WEBKIT_DISABLE_DMABUF_RENDERER=1` guard, `AppState` + `config.json`, 35 `invoke` commands |
+| `src-tauri/{tauri.conf.json,capabilities/default.json}` | Window (`TatuNotes`), `assetProtocol`, NSIS bundle, dialog permissions |
+| `packaging/arch/{PKGBUILD,tatunotes.desktop}` | Arch/CachyOS/Manjaro pacman & AUR (`tatunotes-bin`) recipe + desktop entry |
 
-## MAP [PLANNED_DESKTOP]
+## MAP [PLANNED_NEXT_SPRINTS]
 | Path | Responsibility |
 |---|---|
-| `crates/webfacul-core/` | Pure Rust core (desktop + mobile): SQLite (`index.db`), disk library, pdfium extract + PT stemmer + TF-IDF classifier, SHA-256 safe move, per-semester `.zip` |
-| `src-tauri/src/{main.rs,lib.rs}` | Tauri 2 shell, `invoke` handlers, `wf:progress` events, NVIDIA/Wayland DMABUF guard |
-| `src-tauri/src/watcher.rs` | `notify` FS watcher + startup reconciliation |
-| `packaging/arch/PKGBUILD` | Arch/CachyOS/Manjaro pacman & AUR (`webfacul-bin`) |
-| `.github/workflows/release.yml` | Matrix `windows-latest` (NSIS) + `archlinux:latest` (`.pkg.tar.zst` + AppImage) |
+| `src-tauri/src/watcher.rs` | `notify` FS watcher + startup reconciliation (Sprint 3) |
+| `.github/workflows/release.yml` | Matrix `windows-latest` (NSIS) + `archlinux:latest` (`.pkg.tar.zst` + AppImage) (Sprint 5) |

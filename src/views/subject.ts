@@ -1,13 +1,17 @@
 import { type Item, type Subject, get, listItems } from '../db';
-import { kindOf } from '../repo';
-import { notifyChanged, setCurrentSemester } from '../state';
+import { kindOf, syncSubjectFolder } from '../repo';
+import { loadState, notifyChanged, setCurrentSemester } from '../state';
 import { breadcrumbHTML, trailFor, wireBreadcrumb } from '../ui/breadcrumb';
 import { $, esc, fmtDate, toast } from '../ui/dom';
-import { addItemDialog, editSubjectDialog } from '../ui/forms';
+import { addItemDialog, editSubjectDialog, newMarkdownNoteDialog } from '../ui/forms';
+import { fuzzyMatch } from '../ui/fuzzy';
 import { foliage, icon, natureIcon } from '../ui/icons';
+import { codeLanguageLabel } from '../ui/markdown';
+import { renderSidebar } from '../ui/sidebar';
 import { thumbHTML } from '../ui/viewer';
 
-const norm = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+// Sincroniza a pasta real de cada matéria apenas 1x na instância ativa do app.
+const syncedSubjects = new Set<string>();
 
 export async function subjectView(root: HTMLElement, subjectId: string): Promise<(() => void) | void> {
   const subject = await get<Subject>('subjects', subjectId);
@@ -17,9 +21,32 @@ export async function subjectView(root: HTMLElement, subjectId: string): Promise
   }
   await setCurrentSemester(subject.semesterId);
 
+  if (!syncedSubjects.has(subject.id)) {
+    syncedSubjects.add(subject.id);
+    try {
+      const report = await syncSubjectFolder(subject.id);
+      if (report.added > 0 || report.removed > 0) {
+        await loadState();
+        renderSidebar(subject.id, 'subject');
+        const parts: string[] = [];
+        if (report.added) parts.push(`+${report.added} ${report.added === 1 ? 'novo arquivo' : 'novos arquivos'}`);
+        if (report.removed) parts.push(`${report.removed} ${report.removed === 1 ? 'removido' : 'removidos'}`);
+        toast(`Pasta sincronizada: ${parts.join(', ')}`);
+      }
+    } catch {
+      /* ignora erro pontual de leitura */
+    }
+  }
+
   const items = await listItems(subject.id);
   const tags = [...new Set(items.flatMap((i) => i.tags))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
   const trail = await trailFor(undefined, subject);
+
+  const actionButtons = `
+    <div class="toolbar-actions">
+      <button type="button" class="btn primary" id="add-item">${icon.plus} Adicionar arquivo / vídeo</button>
+      <button type="button" class="btn ghost" id="add-note">Nova nota</button>
+    </div>`;
 
   root.innerHTML = `
     <header class="page-head subject-head" style="--subject:${subject.color}">
@@ -27,13 +54,14 @@ export async function subjectView(root: HTMLElement, subjectId: string): Promise
       <div class="title-row">
         <span class="subject-chip lg">${natureIcon(subject.icon)}</span>
         <h1 class="page-title" tabindex="-1">${esc(subject.name)}</h1>
-        <button type="button" class="icon-btn" id="edit-subject" aria-label="Editar matéria">${icon.edit}</button>
+        <button type="button" class="icon-btn" id="edit-subject" aria-label="Editar matéria" title="Editar matéria">${icon.edit}</button>
       </div>
       <p class="page-sub">${items.length} ${items.length === 1 ? 'item' : 'itens'}</p>
     </header>
 
     ${items.length ? `
     <div class="toolbar">
+      ${actionButtons}
       <label class="search">
         ${icon.search}
         <input type="search" class="field" id="q" placeholder="Buscar por nome…" aria-label="Buscar por nome" autocomplete="off">
@@ -44,14 +72,12 @@ export async function subjectView(root: HTMLElement, subjectId: string): Promise
     </div>
     <ul class="grid" id="grid" role="list"></ul>
     <p class="no-results" id="no-results" hidden>Nenhum item corresponde ao filtro.</p>` : `
+    <div class="toolbar">${actionButtons}</div>
     <section class="empty-card">
       ${foliage}
       <h2>Matéria vazia</h2>
-      <p>Adicione PDFs, imagens ou links do YouTube. No computador, você pode arrastar arquivos para qualquer lugar da página.</p>
-      <button type="button" class="btn primary" id="add-empty">${icon.plus} Adicionar</button>
-    </section>`}
-
-    <button type="button" class="fab" id="fab" aria-label="Adicionar item" style="--subject:${subject.color}">${icon.plus}</button>`;
+      <p>Adicione PDFs, imagens, notas, LaTeX, JSON, códigos ou links do YouTube. Você também pode arrastar arquivos para esta janela ou colocá-los direto na pasta.</p>
+    </section>`}`;
 
   wireBreadcrumb(root);
 
@@ -62,8 +88,17 @@ export async function subjectView(root: HTMLElement, subjectId: string): Promise
       notifyChanged();
     }
   };
-  $('#fab', root).addEventListener('click', () => add());
-  root.querySelector('#add-empty')?.addEventListener('click', () => add());
+  const createNote = async () => {
+    const note = await newMarkdownNoteDialog({ subjectId: subject.id });
+    if (note) {
+      toast('Nota criada');
+      location.hash = `#/i/${note.id}`;
+      notifyChanged();
+    }
+  };
+
+  $('#add-item', root).addEventListener('click', () => add());
+  $('#add-note', root).addEventListener('click', createNote);
   $('#edit-subject', root).addEventListener('click', async () => {
     const r = await editSubjectDialog(subject);
     if (r === 'deleted') {
@@ -73,30 +108,71 @@ export async function subjectView(root: HTMLElement, subjectId: string): Promise
     if (r) notifyChanged();
   });
 
-  // ----- grade + filtros -----
+  // ----- grade (renderizada 1x para evitar flicker) + filtro fuzzy -----
   if (items.length) {
     const grid = $('#grid', root);
     const q = $<HTMLInputElement>('#q', root);
+    const noResults = $('#no-results', root);
     const active = new Set<string>();
-    const card = (it: Item) => `
-      <li>
+
+    const card = (it: Item) => {
+      const lang = it.kind === 'code' ? codeLanguageLabel(it.relPath ?? it.name, it.mime) : '';
+      const pills = [
+        lang ? `<span class="tag tag-lang">${esc(lang)}</span>` : '',
+        ...it.tags.map((t) => `<span class="tag">${esc(t)}</span>`),
+      ]
+        .filter(Boolean)
+        .join('');
+      return `
+      <li data-item-id="${it.id}">
         <a class="card" href="#/i/${it.id}">
           ${thumbHTML(it)}
           <span class="card-body">
             <span class="card-title" title="${esc(it.name)}">${esc(it.name)}</span>
-            ${it.tags.length ? `<span class="card-tags">${it.tags.map((t) => `<span class="tag">${esc(t)}</span>`).join('')}</span>` : ''}
+            ${pills ? `<span class="card-tags">${pills}</span>` : ''}
             <span class="card-meta">${fmtDate(it.createdAt)}</span>
           </span>
         </a>
       </li>`;
-    const apply = () => {
-      const term = norm(q.value.trim());
-      const shown = items.filter((it) =>
-        (!term || norm(it.name).includes(term)) &&
-        (!active.size || it.tags.some((t) => active.has(t))));
-      grid.innerHTML = shown.map(card).join('');
-      $('#no-results', root).hidden = shown.length > 0;
     };
+
+    // Monta os cards uma única vez e guarda referência para alternar visibilidade sem recriar DOM.
+    grid.innerHTML = items.map(card).join('');
+    const cardEls = new Map<string, HTMLLIElement>();
+    grid.querySelectorAll<HTMLLIElement>('li[data-item-id]').forEach((li) => {
+      cardEls.set(li.dataset.itemId!, li);
+    });
+
+    const searchableText = new Map<string, string>();
+    for (const it of items) {
+      const lang = it.kind === 'code' ? codeLanguageLabel(it.relPath ?? it.name, it.mime) : '';
+      searchableText.set(it.id, [it.name, lang, ...it.tags].filter(Boolean).join(' '));
+    }
+
+    let lastVisibleKey = items.map((i) => i.id).join(',');
+
+    const apply = () => {
+      const term = q.value.trim();
+      const visibleIds = items
+        .filter((it) => {
+          const tagOk = !active.size || it.tags.some((t) => active.has(t));
+          if (!tagOk) return false;
+          if (!term) return true;
+          return fuzzyMatch(term, searchableText.get(it.id) ?? it.name);
+        })
+        .map((it) => it.id);
+
+      const nextKey = visibleIds.join(',');
+      if (nextKey === lastVisibleKey) return; // Nada mudou -> não toca no DOM (zero flicker!)
+      lastVisibleKey = nextKey;
+
+      const set = new Set(visibleIds);
+      cardEls.forEach((li, id) => {
+        li.hidden = !set.has(id);
+      });
+      noResults.hidden = visibleIds.length > 0;
+    };
+
     q.addEventListener('input', apply);
     root.querySelectorAll<HTMLButtonElement>('.chip').forEach((c) =>
       c.addEventListener('click', () => {
@@ -106,7 +182,6 @@ export async function subjectView(root: HTMLElement, subjectId: string): Promise
         c.setAttribute('aria-pressed', String(on));
         apply();
       }));
-    apply();
   }
 
   // ----- arrastar e soltar na página toda (PC) -----
@@ -131,7 +206,7 @@ export async function subjectView(root: HTMLElement, subjectId: string): Promise
     depth = 0;
     overlay.hidden = true;
     const files = [...(e.dataTransfer?.files ?? [])];
-    if (!files.some((f) => kindOf(f))) return toast('Apenas PDF e imagens são suportados.');
+    if (!files.some((f) => kindOf(f))) return toast('Formato não suportado.');
     await add(files);
   };
   document.addEventListener('dragenter', onEnter);

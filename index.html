@@ -5,26 +5,30 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#F5F0E6" />
     <meta name="color-scheme" content="light" />
-    <meta name="description" content="Repositório local dos seus materiais da faculdade." />
-    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <meta name="description" content="Repositório local e notas dos seus materiais da faculdade." />
+    <link rel="icon" href="./icon-192.png" type="image/png" />
     <link rel="apple-touch-icon" href="./icon-192.png" />
-    <title>Webfacul</title>
+    <title>TatuNotes</title>
   </head>
   <body>
     <div class="app">
-      <!-- Sidebar no PC; vira drawer (popover manual + role=dialog) no celular. -->
+      <!-- Sidebar no PC (recolhível para rail); vira drawer no celular. -->
       <aside id="sidebar" class="sidebar" aria-label="Navegação">
         <div class="Drawer-scroller">
           <nav class="Drawer-sheet sidebar-sheet" aria-label="Semestres e matérias">
             <div class="sidebar-brand">
-              <a href="#/" class="brand">
-                <span class="brand-mark" aria-hidden="true"></span>
-                <span class="brand-name">Webfacul</span>
+              <a href="#/" class="brand" title="TatuNotes — Início">
+                <span class="brand-mark" data-icon="tatu" aria-hidden="true"></span>
+                <span class="brand-name">TatuNotes</span>
               </a>
+              <button id="sidebar-toggle" class="icon-btn sm only-desktop" type="button" aria-label="Recolher barra lateral" aria-expanded="true"></button>
               <button id="drawer-close" class="icon-btn only-drawer" type="button" aria-label="Fechar menu"></button>
             </div>
 
-            <a href="#/" class="nav-link" data-route="home"><span data-icon="home"></span> Início</a>
+            <a href="#/" class="nav-link" data-route="home" title="Início">
+              <span data-icon="home"></span>
+              <span class="nav-label">Início</span>
+            </a>
 
             <section class="semester-block" aria-labelledby="sem-label">
               <div class="section-head">
@@ -40,7 +44,7 @@
             <section class="subjects-block" aria-labelledby="subj-label">
               <div class="section-head">
                 <h2 id="subj-label" class="eyebrow">Matérias</h2>
-                <button id="subject-add" class="icon-btn sm" type="button" aria-label="Nova matéria"></button>
+                <button id="subject-add" class="icon-btn sm" type="button" aria-label="Nova matéria" title="Nova matéria"></button>
               </div>
               <ul id="subject-list" class="subject-list" role="list"></ul>
             </section>
@@ -51,7 +55,10 @@
       <div class="main-col">
         <header class="topbar">
           <button id="drawer-open" class="icon-btn" type="button" aria-label="Abrir menu" aria-expanded="false" aria-controls="sidebar"></button>
-          <a href="#/" class="brand"><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">Webfacul</span></a>
+          <a href="#/" class="brand">
+            <span class="brand-mark" data-icon="tatu" aria-hidden="true"></span>
+            <span class="brand-name">TatuNotes</span>
+          </a>
         </header>
         <main id="view" class="view" tabindex="-1"></main>
       </div>

@@ -8,11 +8,11 @@ export default defineConfig({
   plugins: [
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.svg'],
+      includeAssets: ['tatu-mark.png', 'icon-192.png', 'icon-512.png'],
       manifest: {
-        name: 'Webfacul — Meus materiais',
-        short_name: 'Webfacul',
-        description: 'Repositório local dos materiais da faculdade.',
+        name: 'TatuNotes — Meus materiais',
+        short_name: 'TatuNotes',
+        description: 'Repositório local e notas dos materiais da faculdade.',
         lang: 'pt-BR',
         theme_color: '#F5F0E6',
         background_color: '#F5F0E6',

@@ -1,19 +1,49 @@
-// Visualização de itens (PDF / imagem / YouTube) + elemento <wf-thumb>.
+// Visualização de itens (PDF / imagem / YouTube / Markdown WYSIWYG / Código) + <wf-thumb>.
 import type { PDFDocumentProxy } from 'pdfjs-dist';
 import type { Item } from '../db';
 import { blobURL, fileKey, loadBlob, thumbKey } from '../files';
 import { openPdf, renderPage } from '../pdf';
+import { readItemSnippet, readItemText, saveItemText } from '../repo';
 import { ytEmbed, ytThumb, ytWatch } from '../youtube';
-import { esc } from './dom';
+import { esc, toast } from './dom';
+import { mountMarkdownEditor } from './editor';
 import { icon, kindIcon } from './icons';
+import { highlightCodeFile, renderMarkdownInto } from './markdown';
 
-// ---------- <wf-thumb> ----------
+// ---------- <wf-thumb> (inclui pré-visualização de .md e código) ----------
 class WfThumb extends HTMLElement {
   async connectedCallback() {
     if (this.dataset.ready) return;
     this.dataset.ready = '1';
-    const { id, kind, yt, has } = this.dataset;
+    const { id, kind, yt, has, path } = this.dataset;
     const fallback = () => (this.innerHTML = `<span class="thumb-fallback">${kindIcon(kind ?? 'pdf')}</span>`);
+
+    if (kind === 'markdown' && id) {
+      try {
+        const snippet = (await readItemSnippet(id, 550)).trim();
+        if (!snippet) return fallback();
+        const box = document.createElement('div');
+        box.className = 'thumb-md';
+        renderMarkdownInto(box, snippet);
+        this.replaceChildren(box);
+        return;
+      } catch {
+        return fallback();
+      }
+    }
+
+    if (kind === 'code' && id) {
+      try {
+        const snippet = await readItemSnippet(id, 520);
+        if (!snippet.trim()) return fallback();
+        const { html } = highlightCodeFile(snippet, path ?? '', 8);
+        this.innerHTML = `<pre class="thumb-code"><code class="hljs">${html}</code></pre>`;
+        return;
+      } catch {
+        return fallback();
+      }
+    }
+
     let src: string | undefined;
     if (kind === 'youtube' && yt) src = ytThumb(yt);
     else if (has === '1' && id) src = await blobURL(thumbKey(id));
@@ -32,7 +62,7 @@ class WfThumb extends HTMLElement {
 customElements.define('wf-thumb', WfThumb);
 
 export const thumbHTML = (it: Item) =>
-  `<wf-thumb class="thumb" data-id="${it.id}" data-kind="${it.kind}" data-yt="${esc(it.youtubeId ?? '')}" data-has="${it.hasThumb ? 1 : 0}"></wf-thumb>`;
+  `<wf-thumb class="thumb" data-id="${it.id}" data-kind="${it.kind}" data-yt="${esc(it.youtubeId ?? '')}" data-has="${it.hasThumb ? 1 : 0}" data-path="${esc(it.relPath ?? it.name)}"></wf-thumb>`;
 
 // ---------- Visualizador ----------
 let cleanup: (() => void) | null = null;
@@ -44,7 +74,11 @@ export function disposeViewer() {
 const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 export const nativePdf = () => navigator.pdfViewerEnabled === true && !isIOS();
 
-export async function renderViewer(host: HTMLElement, item: Item, opts: { compact?: boolean } = {}) {
+export async function renderViewer(
+  host: HTMLElement,
+  item: Item,
+  opts: { compact?: boolean; statusEl?: HTMLElement | null } = {},
+) {
   disposeViewer();
   host.classList.add('viewer', `viewer-${item.kind}`);
   host.classList.toggle('viewer-compact', !!opts.compact);
@@ -59,6 +93,16 @@ export async function renderViewer(host: HTMLElement, item: Item, opts: { compac
           : `<div class="offline-note">${icon.play}<p>Sem conexão — o vídeo precisa de internet.</p></div>`}
       </div>
       <a class="btn ghost sm" href="${ytWatch(item.youtubeId)}" target="_blank" rel="noopener">${icon.external} Abrir no YouTube</a>`;
+    return;
+  }
+
+  if (item.kind === 'markdown') {
+    await renderMarkdownViewer(host, item, opts.statusEl);
+    return;
+  }
+
+  if (item.kind === 'code') {
+    await renderCodeViewer(host, item);
     return;
   }
 
@@ -79,6 +123,56 @@ export async function renderViewer(host: HTMLElement, item: Item, opts: { compac
     return;
   }
   await renderPdfFallback(host, item);
+}
+
+async function renderMarkdownViewer(host: HTMLElement, item: Item, statusEl?: HTMLElement | null) {
+  let content = '';
+  try {
+    content = await readItemText(item.id);
+  } catch {
+    host.innerHTML = `<div class="offline-note">${icon.close}<p>Não foi possível ler esta nota.</p></div>`;
+    return;
+  }
+
+  host.innerHTML = '';
+  const editorWrap = document.createElement('div');
+  editorWrap.className = 'md-seamless';
+  host.append(editorWrap);
+
+  const mounted = mountMarkdownEditor(
+    editorWrap,
+    content,
+    (nextMd) => saveItemText(item.id, nextMd),
+    statusEl,
+  );
+  cleanup = () => mounted.destroy();
+}
+
+async function renderCodeViewer(host: HTMLElement, item: Item) {
+  let content = '';
+  try {
+    content = await readItemText(item.id);
+  } catch {
+    host.innerHTML = `<div class="offline-note">${icon.close}<p>Não foi possível ler este arquivo.</p></div>`;
+    return;
+  }
+  const { html, label } = highlightCodeFile(content, item.relPath ?? item.name);
+  host.innerHTML = `
+    <div class="code-shell">
+      <div class="code-bar">
+        <span class="kind-badge">${icon.code} ${esc(label)}</span>
+        <button type="button" class="btn ghost sm" id="copy-code">Copiar</button>
+      </div>
+      <pre class="code-block"><code class="hljs">${html}</code></pre>
+    </div>`;
+  host.querySelector('#copy-code')!.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(content);
+      toast('Código copiado');
+    } catch {
+      toast('Não foi possível copiar');
+    }
+  });
 }
 
 async function renderPdfFallback(host: HTMLElement, item: Item) {
@@ -117,7 +211,6 @@ async function renderPdfFallback(host: HTMLElement, item: Item) {
       if (!e.isIntersecting) continue;
       const el = e.target as HTMLElement;
       io.unobserve(el);
-      // Folga de 1.5x para o zoom continuar nítido (renderPage já considera o devicePixelRatio).
       const width = Math.min(el.clientWidth * 1.5, 1400);
       try {
         const canvas = await renderPage(doc, Number(el.dataset.page), width);

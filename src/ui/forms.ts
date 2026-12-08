@@ -1,9 +1,10 @@
 // Formulários de entidades: semestre, matéria, adicionar item, editar item.
 import { type Item, type Subject, countItemsInSemester, get, listItems, listSemesters, listSubjects, type Semester } from '../db';
 import {
-  ACCEPT, addFile, addYouTube, createSemester, createSubject, deleteSemester, deleteSubject,
-  kindOf, normalizeTags, renameSemester, updateItem, updateSubject,
+  ACCEPT, addFile, addFileFromPath, addYouTube, analyzeFile, createMarkdownNote, createSemester, createSubject,
+  deleteSemester, deleteSubject, kindOf, normalizeTags, renameSemester, updateItem, updateSubject,
 } from '../repo';
+import type { ParseSuggestion } from '../tauri';
 import { parseYouTubeId, ytThumb } from '../youtube';
 import { confirmDialog, fail, openDialog, promptText } from './dialogs';
 import { esc } from './dom';
@@ -48,9 +49,12 @@ export async function editSemesterDialog(sem: Semester): Promise<'deleted' | 'sa
 function subjectFields(s?: Subject) {
   const color = s?.color ?? SUBJECT_COLORS[0].value;
   const ic = s?.icon ?? 'folha';
+  const kw = (s?.keywords ?? []).join(', ');
   return `
     <label class="field-label">Nome da matéria
       <input class="field" name="name" value="${esc(s?.name ?? '')}" required autofocus autocomplete="off" maxlength="80" placeholder="Ex.: Cálculo I"></label>
+    <label class="field-label">Palavras-chave do parser <small>opcional, separadas por vírgula</small>
+      <input class="field" name="keywords" value="${esc(kw)}" autocomplete="off" placeholder="Ex.: integral, derivada, limite"></label>
     <fieldset class="picker">
       <legend class="field-label">Cor</legend>
       <div class="swatches">
@@ -78,6 +82,7 @@ const readSubject = (f: HTMLFormElement) => {
     name: String(fd.get('name') ?? '').trim(),
     color: String(fd.get('color') ?? SUBJECT_COLORS[0].value),
     icon: String(fd.get('icon') ?? 'folha'),
+    keywords: normalizeTags(String(fd.get('keywords') ?? '')),
   };
 };
 
@@ -89,7 +94,7 @@ export function newSubjectDialog(semesterId: string): Promise<Subject | null> {
     submit: async (f) => {
       const v = readSubject(f);
       if (!v.name) return fail(f, 'Informe o nome da matéria.', '[name=name]');
-      return createSubject(semesterId, v.name, v.color, v.icon);
+      return createSubject(semesterId, v.name, v.color, v.icon, v.keywords);
     },
   });
 }
@@ -135,7 +140,7 @@ export function addItemDialog(subjectId: string, initialFiles?: File[]): Promise
           <input type="file" name="files" accept="${ACCEPT}" multiple class="visually-hidden">
           ${icon.upload}
           <span class="dropzone-title">Escolher arquivos</span>
-          <span class="dropzone-hint">PDF ou imagens — vários de uma vez. No PC, você também pode arrastar para cá.</span>
+          <span class="dropzone-hint">PDF, imagens, notas (.md), texto, LaTeX (.tex), JSON ou código (Python, C/C++, Java, JS, SQL). Arraste para cá ou clique.</span>
         </label>
         <ul class="picked-list" role="list"></ul>
       </div>
@@ -171,9 +176,10 @@ export function addItemDialog(subjectId: string, initialFiles?: File[]): Promise
       const zone = d.querySelector<HTMLElement>('.dropzone')!;
       const renderPicked = () => {
         list.innerHTML = picked.map((f) => {
-          const ok = !!kindOf(f);
-          return `<li class="${ok ? '' : 'is-invalid'}">${ok ? (kindOf(f) === 'pdf' ? icon.pdf : icon.image) : icon.close}
-            <span class="truncate">${esc(f.name)}</span>${ok ? '' : '<small>formato não suportado</small>'}</li>`;
+          const k = kindOf(f);
+          const ic = k === 'pdf' ? icon.pdf : k === 'image' ? icon.image : k === 'markdown' ? icon.markdown : k === 'code' ? icon.code : icon.close;
+          return `<li class="${k ? '' : 'is-invalid'}">${ic}
+            <span class="truncate">${esc(f.name)}</span>${k ? '' : '<small>formato não suportado</small>'}</li>`;
         }).join('');
       };
       input.addEventListener('change', () => { picked = [...(input.files ?? [])]; renderPicked(); });
@@ -205,7 +211,7 @@ export function addItemDialog(subjectId: string, initialFiles?: File[]): Promise
         return 1;
       }
       const valid = picked.filter((x) => kindOf(x));
-      if (!valid.length) return fail(f, 'Escolha ao menos um PDF ou imagem.');
+      if (!valid.length) return fail(f, 'Escolha ao menos um arquivo suportado (PDF, imagem, .md, .txt ou código).');
       const submit = f.querySelector<HTMLButtonElement>('[type=submit]')!;
       let n = 0;
       for (const file of valid) {
@@ -248,4 +254,143 @@ export async function editItemDialog(item: Item): Promise<boolean> {
     },
   });
   return r === true;
+}
+
+// ---------- Adicionar pela Home com sugestão do parser (F7) ----------
+export async function suggestAddDialog(semesterId: string, filePaths: string[]): Promise<number | null> {
+  const subjects = await listSubjects(semesterId);
+  if (!subjects.length) return null;
+
+  const suggestions: ParseSuggestion[] = [];
+  for (const fp of filePaths) {
+    try {
+      suggestions.push(await analyzeFile(semesterId, fp));
+    } catch {
+      /* ignora formato não suportado */
+    }
+  }
+  if (!suggestions.length) return null;
+
+  const rowsHTML = suggestions
+    .map((s, idx) => {
+      const badge = s.confident
+        ? `<span class="suggest-badge is-ok">Sugestão confiável</span>`
+        : s.suggestedSubjectId
+          ? `<span class="suggest-badge is-maybe">Sugestão fraca</span>`
+          : `<span class="suggest-badge is-manual">${s.hasText ? 'Escolher destino' : 'Sem texto — manual'}</span>`;
+      const reasons = s.reasons.length
+        ? `<p class="suggest-reasons">Termos: ${s.reasons.map((r) => `<span>${esc(r)}</span>`).join(', ')}</p>`
+        : '';
+      const dup = s.duplicate
+        ? `<p class="dup-warn">Já existe em <strong>${esc(s.duplicate.subjectName)}</strong> (${esc(s.duplicate.itemName)})</p>`
+        : '';
+      return `
+        <li class="suggest-row">
+          <div class="suggest-head">
+            <label class="check-inline">
+              <input type="checkbox" name="inc_${idx}" ${s.duplicate ? '' : 'checked'}>
+              <span class="truncate"><strong>${esc(s.fileName)}</strong></span>
+            </label>
+            ${badge}
+          </div>
+          ${reasons}
+          ${dup}
+          <div class="suggest-fields">
+            <label class="field-label">Matéria de destino
+              <select class="field select" name="sub_${idx}">
+                <option value="">— Escolha uma matéria —</option>
+                ${subjects
+                  .map(
+                    (sub) =>
+                      `<option value="${sub.id}" ${sub.id === s.suggestedSubjectId ? 'selected' : ''}>${esc(sub.name)}</option>`,
+                  )
+                  .join('')}
+              </select>
+            </label>
+            <label class="field-label">Tags <small>opcional</small>
+              <input class="field" name="tags_${idx}" autocomplete="off" placeholder="Prova 1, Slides">
+            </label>
+          </div>
+        </li>`;
+    })
+    .join('');
+
+  return openDialog({
+    title: suggestions.length === 1 ? 'Adicionar documento' : `Adicionar ${suggestions.length} documentos`,
+    submitLabel: 'Confirmar',
+    wide: true,
+    body: `
+      <ul class="suggest-list" role="list">${rowsHTML}</ul>
+      <label class="check-row">
+        <input type="checkbox" name="move">
+        <span>Mover arquivo original em vez de copiar</span>
+      </label>`,
+    submit: async (f) => {
+      const fd = new FormData(f);
+      const moveFile = fd.get('move') === 'on';
+      const chosen: { s: ParseSuggestion; subjectId: string; tags: string[] }[] = [];
+
+      for (let i = 0; i < suggestions.length; i++) {
+        if (fd.get(`inc_${i}`) !== 'on') continue;
+        const subjectId = String(fd.get(`sub_${i}`) ?? '').trim();
+        if (!subjectId) {
+          return fail(f, `Escolha a matéria de destino para “${suggestions[i].fileName}”.`, `[name=sub_${i}]`);
+        }
+        chosen.push({
+          s: suggestions[i],
+          subjectId,
+          tags: normalizeTags(String(fd.get(`tags_${i}`) ?? '')),
+        });
+      }
+
+      if (!chosen.length) return fail(f, 'Selecione ao menos um arquivo para adicionar.');
+
+      const submitBtn = f.querySelector<HTMLButtonElement>('[type=submit]')!;
+      let added = 0;
+      for (const entry of chosen) {
+        submitBtn.textContent = `Adicionando ${added + 1}/${chosen.length}…`;
+        await addFileFromPath(entry.subjectId, entry.s.filePath, {
+          moveFile,
+          tags: entry.tags,
+        });
+        added++;
+      }
+      return added;
+    },
+  });
+}
+
+// ---------- Criar nova nota Markdown (.md) ----------
+export async function newMarkdownNoteDialog(opts: { subjectId?: string; semesterId?: string }): Promise<Item | null> {
+  const subjects = opts.subjectId
+    ? []
+    : opts.semesterId
+      ? await listSubjects(opts.semesterId)
+      : [];
+  if (!opts.subjectId && !subjects.length) return null;
+
+  return openDialog({
+    title: 'Nova nota',
+    submitLabel: 'Criar nota',
+    body: `
+      <label class="field-label">Título da nota
+        <input class="field" name="name" required autofocus autocomplete="off" maxlength="120" placeholder="Ex.: Resumo — Aula 04"></label>
+      ${opts.subjectId ? '' : `
+      <label class="field-label">Matéria
+        <select class="field select" name="subject">
+          ${subjects.map((sub) => `<option value="${sub.id}">${esc(sub.name)}</option>`).join('')}
+        </select>
+      </label>`}
+      <label class="field-label">Tags <small>opcional, separadas por vírgula</small>
+        <input class="field" name="tags" autocomplete="off" placeholder="Resumo, Prova 1"></label>`,
+    submit: async (f) => {
+      const fd = new FormData(f);
+      const name = String(fd.get('name') ?? '').trim();
+      if (!name) return fail(f, 'Informe o título da nota.', '[name=name]');
+      const subjectId = opts.subjectId ?? String(fd.get('subject') ?? '');
+      if (!subjectId) return fail(f, 'Escolha uma matéria.');
+      const tags = normalizeTags(String(fd.get('tags') ?? ''));
+      return createMarkdownNote(subjectId, name, `# ${name}\n\n`, tags);
+    },
+  });
 }

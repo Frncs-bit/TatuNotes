@@ -1,0 +1,60 @@
+// Ponte fina com o backend Tauri 2. Mantém fallback seguro quando aberto no navegador.
+import { convertFileSrc, invoke } from '@tauri-apps/api/core';
+import { open } from '@tauri-apps/plugin-dialog';
+import type { ItemKind } from './db';
+
+export const isTauri = () => typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
+
+export interface LibraryStatus {
+  ready: boolean;
+  path: string | null;
+  missing: boolean;
+}
+
+export interface SyncReport {
+  added: number;
+  removed: number;
+}
+
+export interface DuplicateInfo {
+  itemId: string;
+  itemName: string;
+  subjectId: string;
+  subjectName: string;
+}
+
+export interface ParseSuggestion {
+  filePath: string;
+  fileName: string;
+  kind: ItemKind;
+  sha256: string;
+  size: number;
+  hasText: boolean;
+  suggestedSubjectId: string | null;
+  suggestedSubjectName: string | null;
+  score: number;
+  margin: number;
+  confident: boolean;
+  reasons: string[];
+  duplicate: DuplicateInfo | null;
+}
+
+export { invoke, convertFileSrc };
+
+export async function pickFolder(title = 'Escolher pasta da biblioteca'): Promise<string | null> {
+  const res = await open({ directory: true, multiple: false, title });
+  return typeof res === 'string' ? res : null;
+}
+
+export async function pickDocumentFiles(title = 'Adicionar documentos'): Promise<string[]> {
+  const res = await open({
+    multiple: true,
+    title,
+    filters: [{
+      name: 'Documentos, notas e código',
+      extensions: ['pdf', 'png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp', 'svg', 'avif', 'md', 'markdown', 'txt', 'py', 'c', 'h', 'cpp', 'cc', 'cxx', 'hpp', 'hh', 'java', 'js', 'mjs', 'cjs', 'ts', 'sql', 'json', 'tex', 'latex', 'bib'],
+    }],
+  });
+  if (!res) return [];
+  return Array.isArray(res) ? res : [res];
+}

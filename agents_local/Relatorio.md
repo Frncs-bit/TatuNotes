@@ -12,6 +12,92 @@
 
 ## LOG
 
+### 2026-12-08 | Sprint 1 — Novo ícone oficial do TatuNotes | `sprint/1-mvp-desktop`
+- commits: `e232137` `Feature: substituir icone do app pelo novo logo tatu adaptado em public/, src-tauri/icons/ e src/ui/icons.ts`
+- delta:
+  - `public/{tatu-mark.png,icon-192.png,icon-512.png}`, `src-tauri/icons/*`: recortadas margens brancas do logo anexado, removido fundo branco preservando antialiasing, recolorido em creme `#F5F0E6` sobre squircle verde-musgo `#54693E`, e regenerados todos os ícones nativos Tauri (`.ico`, `.icns`, PNGs).
+  - `index.html`, `vite.config.ts`, `src/ui/icons.ts`, `src/styles.css`, `agents_local/Architecture.md`: substituído o SVG antigo pelo novo logo (`tatu-mark.png` / `icon-192.png`).
+- tests: `npx.cmd tsc --noEmit; npm run build; npm run tauri build` -> PASS (`TatuNotes_0.1.0_x64-setup.exe`, 5.10 MiB)
+
+### 2026-12-08 | Sprint 1 — Cards de matérias na Home + limite de 4 recentes | `sprint/1-mvp-desktop`
+- commits: `7237c4a` `Feature: cards de materias do semestre na home e limite de 4 recentes em src/views/home.ts e src/styles.css`
+- delta:
+  - `src/views/home.ts`, `src/styles.css`: adicionada seção **Matérias** em cards (`.subject-grid` / `.subject-card`) logo abaixo do seletor de semestre na Home; seção **Abertos recentemente** posicionada abaixo e limitada aos últimos 4 arquivos (`recent.slice(0, 4)`).
+- tests: `npx.cmd tsc --noEmit; npm run build; npm run tauri build` -> PASS (`TatuNotes_0.1.0_x64-setup.exe`, 5.04 MiB)
+
+### 2026-12-08 | Sprint 1 — Fix botões de adição por semestre e escopo do parser | `sprint/1-mvp-desktop`
+- commits: `21ee163` `Fix: exibir botoes de adicao em qualquer semestre e restringir parser/duplicatas ao semestre ativo em src/views/home.ts e storage.rs`
+- delta:
+  - `src/views/home.ts`: exibe `+ Adicionar documento` e `Nova nota` em qualquer semestre selecionado (mesmo sem matérias ainda — se vazio, orienta e abre o diálogo de nova matéria).
+  - `crates/webfacul-core/src/storage.rs`: adicionado `find_duplicate_by_sha256_in_semester` e usado em `analyze_file` para garantir que tanto a classificação quanto a detecção de duplicatas fiquem restritas apenas ao semestre selecionado; adicionado teste unitário validando isolamento entre semestres.
+- tests: `cargo test -p webfacul-core` (7/7 PASS), `npx.cmd tsc --noEmit; npm run build; npm run tauri build` -> PASS (`TatuNotes_0.1.0_x64-setup.exe`, 5.04 MiB)
+
+### 2026-12-08 | Sprint 1 — Notas seamless (Live Preview) abaixo de PDF/código/vídeo | `sprint/1-mvp-desktop`
+- commits: `24bd0af` `Feature: notas seamless com Live Preview Markdown fora da caixa abaixo de PDF/codigo/video em src/views/item.ts`
+- delta:
+  - `src/views/item.ts`, `src/ui/editor.ts`, `src/main.ts`, `src/styles.css`: separou o `.viewer-card` (caixa exclusiva para PDF, código, vídeo e imagem) e moveu as notas para fora em `.item-notes-seamless` diretamente sobre o fundo, reutilizando `mountMarkdownEditor` (CodeMirror 6 Live Preview estilo Obsidian + KaTeX + checklists + auto-save via `saveItemNotes` e cleanup no `disposeView`).
+- tests: `npx.cmd tsc --noEmit; npm run build; npm run tauri build` -> PASS (`TatuNotes_0.1.0_x64-setup.exe`, 5.04 MiB)
+
+### 2026-12-08 | Sprint 1 — Editor Markdown Live Preview (Obsidian / CodeMirror 6) | `sprint/1-mvp-desktop`
+- commits: `e300de8` `Feature: editor Markdown Live Preview estilo Obsidian (CodeMirror 6) e alinhamento de checklists em src/ui/editor.ts e src/styles.css`
+- delta:
+  - `src/ui/editor.ts`: substituído TipTap por **CodeMirror 6 Live Preview** (`@codemirror/view`, `@codemirror/lang-markdown`, `@lezer/markdown` GFM + KaTeX). Linhas sem cursor ocultam marcadores (`#`, `**`, `*`, `~~`, `` ` ``, `>`, `-`, `[ ]`, `$...$`) e renderizam widgets inline (checkbox circular clicável, bullet, hr, KaTeX); linha ativa revela a sintaxe crua para edição direta (ex.: remover `#`), mantendo tipografia e classes `.cm-*` prontas para futuros temas CSS.
+  - `src/styles.css`: corrigido alinhamento inline dos checkboxes (`cm-task-box` + texto na mesma linha) e estilos semânticos `.cm-h1..4`, `.cm-md-*`, `.cm-math-widget`.
+  - `agents_local/{Architecture,Design}.md`: atualizados com CodeMirror 6.
+- tests: `npx.cmd tsc --noEmit; npm run build; npm run tauri build` -> PASS (`TatuNotes_0.1.0_x64-setup.exe`, 5.04 MiB)
+
+### 2026-12-08 | Sprint 1 — Editor Markdown Live WYSIWYG + KaTeX, Fuzzy Search, Sync 1x, JSON/LaTeX | `sprint/1-mvp-desktop`
+- commits:
+  - `21ef6d0` `Feature: sync unico da pasta da materia, snippet e suporte JSON/LaTeX em webfacul-core e src-tauri/`
+  - `8273253` `Feature: editor Markdown WYSIWYG com KaTeX, busca fuzzy sem flicker, previews e UX minimalista em src/`
+- delta:
+  - `crates/webfacul-core/src/{models,storage}.rs`, `src-tauri/src/lib.rs`: suporte `.json` e `.tex`/`.latex`/`.bib`, `sync_subject_folder` (adiciona novos arquivos da pasta + remove apagados, preservando YouTube) e `read_item_snippet`.
+  - `src/ui/editor.ts`, `src/views/item.ts`, `src/styles.css`: editor Live WYSIWYG Markdown (TipTap + `tiptap-markdown` + checklists circulares + fórmulas LaTeX via KaTeX `$...$` / `$$...$$`) sem caixas/bordas nem modo "md seco"; notas integradas e minimalistas abaixo de PDFs/vídeos/imagens/códigos.
+  - `src/ui/viewer.ts`, `src/ui/markdown.ts`: pré-visualização de `.md` e código nas thumbnails dos cards; syntax highlight semântico para JSON e LaTeX (além de Python, C, C++, Java, JS, SQL); badge da linguagem abaixo do nome (`.tag-lang`).
+  - `src/ui/fuzzy.ts`, `src/views/subject.ts`, `src/views/home.ts`: busca fuzzy (Damerau-Levenshtein + subsequência) sem flicker no DOM (alterna `li.hidden` somente quando o conjunto muda); sync da pasta 1× por matéria na sessão; botões "Adicionar arquivo / vídeo" e "Nova nota" (sem ícone e sem `.md`) exatamente acima da barra de pesquisa.
+- tests:
+  - `cargo test -p webfacul-core` -> 7/7 PASS
+  - `fuzzyMatch` check (`Sdlide`/`Slcde`/`Sliide` -> `Slide`) -> 5/5 PASS
+  - `npx.cmd tsc --noEmit; npm run build` -> PASS
+  - `npm run tauri build` -> PASS (`TatuNotes_0.1.0_x64-setup.exe`, 5.04 MiB)
+
+### 2026-12-08 | Sprint 1 — TatuNotes rebrand, UX, Markdown, Code Highlight & Item Notes | `sprint/1-mvp-desktop`
+- commits:
+  - `f77ded7` `Feature: suporte a notas, markdown (.md) e arquivos de codigo com highlight em webfacul-core e src/`
+  - `e83562d` `Feature: rebranding TatuNotes, icone tatu-bola, sidebar rail e ajustes visuais em src/, public/, packaging/ e agents_local/`
+- delta:
+  - Rebranding para **TatuNotes** + ícone SVG minimalista de tatu-bola brasileiro enrolado (`public/favicon.svg`, `src/ui/icons.ts`, `src-tauri/icons/`, `packaging/arch/{PKGBUILD,tatunotes.desktop}`, `.tatunotes/` com migração automática de `.webfacul/`).
+  - Visual/UX: `--r-sm/md/lg` reduzidos (`6/10/14px`), sidebar recolhível em rail no desktop (`src/ui/sidebar.ts`), Home com seletor de semestre abaixo da saudação e cards minimizados dos últimos documentos acessados (`src/views/home.ts`), botões "Adicionar arquivo / vídeo" e "Nova nota .md" movidos para o topo da matéria (`src/views/subject.ts`).
+  - Features: notas escritas abaixo de PDF/vídeo/imagem/código no mesmo card (`items.notes`, `save_item_notes`), criação/edição/visualização de `.md` (`marked` + `DOMPurify`, tema padrão Floresta), suporte a `.txt` e código com syntax highlight (`highlight.js`: Python, C, C++, Java, JavaScript, SQL) em `src/ui/markdown.ts`, `src/ui/viewer.ts`, `crates/webfacul-core/src/storage.rs`.
+  - `agents_local/Sprints.md`: adicionada **Sprint 7** (notas adesivas/post-it sobre PDF, biblioteca de temas CSS para Markdown estilo Obsidian, download de highlights para linguagens extras).
+- tests:
+  - `cargo test -p webfacul-core` -> 6/6 PASS
+  - `npx.cmd tsc --noEmit; npm run build` -> PASS
+  - `npm run tauri build` -> PASS (`TatuNotes_0.1.0_x64-setup.exe`, 3.98 MiB)
+
+### 2026-12-08 | Sprint 1 — Fix wizard inicial | `sprint/1-mvp-desktop`
+- commits: `07c3e8a` `Fix: ocultar .app com [hidden] durante wizard inicial em src/styles.css e src/ui/wizard.ts`
+- delta:
+  - `src/styles.css`: added `[hidden] { display: none !important; }` so `.app[hidden]` (`display: grid`) does not push `.wizard` below the viewport on first run.
+  - `src/ui/wizard.ts`: caught `get_library_status` startup error so wizard renders cleanly even on error.
+- tests: `npm run tauri build` (`tsc --noEmit` + `vite build` + release NSIS) -> PASS
+
+### 2026-12-08 | Sprint 1 (MVP Desktop — F1..F8) | `sprint/1-mvp-desktop`
+- commits:
+  - `f00f834` `Feature: prototipo web PWA (Sprint 0) em src/ e agents_local/` (`main` + branch `web-prototype`)
+  - `89b3258` `Feature: shell Tauri 2 e crate webfacul-core (F1) em Cargo.toml, crates/ e src-tauri/`
+  - `3943b04` `Feature: biblioteca em disco, SQLite e parser TF-IDF (F3/F6) em crates/webfacul-core/`
+  - `60e5724` `Feature: adaptador Tauri, wizard inicial, sugestao na home e PKGBUILD (F2/F4/F5/F7) em src-tauri/, src/ e packaging/`
+- delta:
+  - `crates/webfacul-core/src/{lib,models,parser,storage}.rs`: SQLite WAL (`index.db`), real disk library (`<Lib>/<Sem>/<Subj>/<file>`), `safe_move` SHA-256, `pdf-extract` + PT stemmer + TF-IDF classifier, duplicate SHA-256 detection.
+  - `src-tauri/`: Tauri 2 shell, NVIDIA/Wayland `WEBKIT_DISABLE_DMABUF_RENDERER=1` guard, `config.json` library persistence, 29 `invoke` commands, icons, NSIS bundle config.
+  - `src/{tauri,db,files,repo,main,styles.css}`, `src/ui/{wizard,forms}.ts`, `src/views/home.ts`: first-run/missing-folder wizard, Tauri adapters w/ web fallback, subject `keywords`, home "Adicionar documento" + editable suggestion dialog.
+  - `packaging/arch/{PKGBUILD,webfacul.desktop}`: Arch/CachyOS/Manjaro packaging recipe.
+- tests:
+  - `cargo test -p webfacul-core` -> 5/5 PASS (`item_kind_roundtrip`, `parser_normalizes_portuguese_and_classifies_subject`, `parser_routes_textless_doc_to_manual`, `storage_creates_real_folders_handles_collisions_and_moves`, `storage_analyze_file_matches_subject_by_filename_and_keywords`)
+  - `npx.cmd tsc --noEmit; npm run build` -> PASS
+  - `npm run tauri build` -> PASS (`target/release/webfacul.exe` + `target/release/bundle/nsis/Webfacul_0.1.0_x64-setup.exe`, 3.90 MiB)
+
 ### 2026-12-08 | Sprints Map Update | `master` (pre-`main`)
 - commits: *(uncommitted)*
 - delta:
