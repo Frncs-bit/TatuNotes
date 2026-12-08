@@ -12,6 +12,21 @@
 
 ## LOG
 
+### 2026-12-08 | Sprint 1 — Editor Markdown Live WYSIWYG + KaTeX, Fuzzy Search, Sync 1x, JSON/LaTeX | `sprint/1-mvp-desktop`
+- commits:
+  - `21ef6d0` `Feature: sync unico da pasta da materia, snippet e suporte JSON/LaTeX em webfacul-core e src-tauri/`
+  - `8273253` `Feature: editor Markdown WYSIWYG com KaTeX, busca fuzzy sem flicker, previews e UX minimalista em src/`
+- delta:
+  - `crates/webfacul-core/src/{models,storage}.rs`, `src-tauri/src/lib.rs`: suporte `.json` e `.tex`/`.latex`/`.bib`, `sync_subject_folder` (adiciona novos arquivos da pasta + remove apagados, preservando YouTube) e `read_item_snippet`.
+  - `src/ui/editor.ts`, `src/views/item.ts`, `src/styles.css`: editor Live WYSIWYG Markdown (TipTap + `tiptap-markdown` + checklists circulares + fórmulas LaTeX via KaTeX `$...$` / `$$...$$`) sem caixas/bordas nem modo "md seco"; notas integradas e minimalistas abaixo de PDFs/vídeos/imagens/códigos.
+  - `src/ui/viewer.ts`, `src/ui/markdown.ts`: pré-visualização de `.md` e código nas thumbnails dos cards; syntax highlight semântico para JSON e LaTeX (além de Python, C, C++, Java, JS, SQL); badge da linguagem abaixo do nome (`.tag-lang`).
+  - `src/ui/fuzzy.ts`, `src/views/subject.ts`, `src/views/home.ts`: busca fuzzy (Damerau-Levenshtein + subsequência) sem flicker no DOM (alterna `li.hidden` somente quando o conjunto muda); sync da pasta 1× por matéria na sessão; botões "Adicionar arquivo / vídeo" e "Nova nota" (sem ícone e sem `.md`) exatamente acima da barra de pesquisa.
+- tests:
+  - `cargo test -p webfacul-core` -> 7/7 PASS
+  - `fuzzyMatch` check (`Sdlide`/`Slcde`/`Sliide` -> `Slide`) -> 5/5 PASS
+  - `npx.cmd tsc --noEmit; npm run build` -> PASS
+  - `npm run tauri build` -> PASS (`TatuNotes_0.1.0_x64-setup.exe`, 5.04 MiB)
+
 ### 2026-12-08 | Sprint 1 — TatuNotes rebrand, UX, Markdown, Code Highlight & Item Notes | `sprint/1-mvp-desktop`
 - commits:
   - `f77ded7` `Feature: suporte a notas, markdown (.md) e arquivos de codigo com highlight em webfacul-core e src/`
