@@ -34,7 +34,7 @@
 | `src/ui/dom.ts` | `esc`, `$`, `$$`, `fmtDate`, `fmtBytes`, `greeting`, `toast`, `downloadBlob`, `extFor` |
 | `src/ui/icons.ts` | `NATURE_ICONS`, `natureIcon`, `SUBJECT_COLORS`, `icon.*` (incl. `tatu` Brazilian three-banded armadillo, `markdown`, `code`, `note`, `sidebarCollapse/Expand`), `kindIcon`, `foliage` |
 | `src/ui/markdown.ts` | `renderMarkdownInto` (`marked` + KaTeX + `DOMPurify`), `highlightCodeFile` (`highlight.js`: Python, C, C++, Java, JS, SQL, JSON, LaTeX), `codeLanguageLabel` |
-| `src/ui/editor.ts` | Live WYSIWYG Markdown editor (`@tiptap/core` + `tiptap-markdown` + `TaskList`/`TaskItem` + `MathInline` KaTeX) — zero raw-md mode |
+| `src/ui/editor.ts` | Obsidian-style Live Preview Markdown editor (`@codemirror/view` + `@codemirror/lang-markdown` GFM + KaTeX widgets) — active line reveals raw syntax (`#`, `**`, `- [ ]`, `$...$`), inactive lines render cleanly |
 | `src/ui/fuzzy.ts` | `fuzzyMatch(query, target)` (Damerau-Levenshtein + subsequence + accent normalization) |
 | `src/ui/dialogs.ts` | Native `<dialog>` (`showModal`, `closedby="any"` + fallback): `openDialog`, `confirmDialog`, `promptText`, `fail` |
 | `src/ui/forms.ts` | `newSemesterDialog`, `editSemesterDialog`, `newSubjectDialog` (+`keywords`), `editSubjectDialog`, `addItemDialog`, `editItemDialog`, `suggestAddDialog`, `newMarkdownNoteDialog` |

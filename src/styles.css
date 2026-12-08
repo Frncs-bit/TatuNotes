@@ -1827,158 +1827,169 @@ dialog::backdrop {
   width: 100%;
 }
 
-.md-live {
-  outline: none;
-  min-height: 58svh;
+/* ---------- CodeMirror 6 Live Preview (Obsidian-style, pronto para temas CSS) ---------- */
+.md-seamless .cm-editor {
+  background: transparent;
   color: var(--c-ink);
+  font-family: var(--font-body);
   font-size: 1.02rem;
   line-height: 1.75;
-  padding-bottom: 4rem;
 }
 
-.md-live p.is-editor-empty:first-child::before {
-  content: attr(data-placeholder);
-  float: left;
-  height: 0;
+.md-seamless .cm-editor.cm-focused {
+  outline: none;
+}
+
+.md-seamless .cm-scroller {
+  font-family: inherit;
+  overflow: visible;
+}
+
+.md-seamless .cm-content {
+  min-height: 58svh;
+  padding: 0 0 4rem;
+  caret-color: var(--c-moss);
+}
+
+.md-seamless .cm-line {
+  padding: 0.1rem 0;
+}
+
+.md-seamless .cm-cursor {
+  border-left: 2px solid var(--c-moss);
+}
+
+.md-seamless .cm-selectionBackground,
+.md-seamless .cm-content ::selection {
+  background: color-mix(in srgb, var(--c-moss) 22%, transparent) !important;
+}
+
+.md-seamless .cm-placeholder {
   color: var(--c-ink-muted);
-  pointer-events: none;
 }
 
-.md-live h1,
-.md-live h2,
-.md-live h3,
-.md-live h4 {
+/* Sintaxe revelada na linha ativa */
+.md-seamless .cm-md-mark {
+  color: var(--c-ink-muted);
+  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  font-weight: 400;
+  font-size: 0.85em;
+}
+
+/* Títulos */
+.md-seamless .cm-h1,
+.md-seamless .cm-h2,
+.md-seamless .cm-h3,
+.md-seamless .cm-h4 {
   font-family: var(--font-display);
   font-variation-settings: 'SOFT' 100;
-  line-height: 1.25;
+  line-height: 1.3;
   letter-spacing: -0.02em;
   color: var(--c-ink);
-  margin: 1.35em 0 0.45em;
+  padding-top: 0.55em;
+  padding-bottom: 0.15em;
 }
 
-.md-live h1 { font-size: 1.75rem; }
-.md-live h2 { font-size: 1.38rem; }
-.md-live h3 { font-size: 1.15rem; }
-.md-live > :first-child { margin-top: 0; }
+.md-seamless .cm-h1 { font-size: 1.75rem; font-weight: 600; }
+.md-seamless .cm-h2 { font-size: 1.38rem; font-weight: 600; }
+.md-seamless .cm-h3 { font-size: 1.15rem; font-weight: 600; }
+.md-seamless .cm-h4 { font-size: 1.04rem; font-weight: 600; }
 
-.md-live p {
-  margin: 0.55em 0;
-}
+/* Ênfase e código inline */
+.md-seamless .cm-md-bold { font-weight: 700; }
+.md-seamless .cm-md-italic { font-style: italic; }
+.md-seamless .cm-md-strike { text-decoration: line-through; color: var(--c-ink-muted); }
 
-.md-live ul,
-.md-live ol {
-  padding-left: 1.35rem;
-  margin: 0.5em 0;
-}
-
-.md-live li {
-  margin: 0.25em 0;
-}
-
-.md-live li > p {
-  margin: 0;
-}
-
-/* Checklists circulares limpas (referência Obsidian / Apple Notes) */
-.md-live ul[data-type='taskList'] {
-  list-style: none;
-  padding-left: 0;
-}
-
-.md-live ul[data-type='taskList'] li {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.6rem;
-  margin: 0.35em 0;
-}
-
-.md-live ul[data-type='taskList'] li > label {
-  display: inline-flex;
-  align-items: center;
-  margin-top: 0.32rem;
-  cursor: pointer;
-}
-
-.md-live ul[data-type='taskList'] li > label input[type='checkbox'] {
-  appearance: none;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  border: 1.8px solid var(--c-border-strong);
-  background: transparent;
-  cursor: pointer;
-  display: grid;
-  place-items: center;
-  transition: background 0.15s var(--ease), border-color 0.15s var(--ease);
-}
-
-.md-live ul[data-type='taskList'] li > label input[type='checkbox']:checked {
-  background: var(--c-moss);
-  border-color: var(--c-moss);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23fcf9f3' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 8.5 6.5 11.5 12.5 5'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: center;
-  background-size: 12px;
-}
-
-.md-live ul[data-type='taskList'] li[data-checked='true'] > div {
-  color: var(--c-ink-muted);
-  text-decoration: line-through;
-}
-
-.md-live blockquote {
-  margin: 0.85em 0;
-  padding: 0.35rem 1rem;
-  border-left: 3px solid var(--c-moss);
-  color: var(--c-ink-soft);
-}
-
-.md-live hr {
-  border: 0;
-  border-top: 1px solid var(--c-border);
-  margin: 1.5rem 0;
-}
-
-.md-live code {
-  padding: 0.12rem 0.36rem;
+.md-seamless .cm-md-code {
+  padding: 0.08rem 0.32rem;
   border-radius: 4px;
   background: var(--c-surface-2);
   font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
   font-size: 0.88em;
 }
 
-.md-live pre {
-  margin: 0.9em 0;
-  padding: 0.9rem 1.05rem;
-  border-radius: var(--r-sm);
-  border: 1px solid var(--c-border);
-  background: #f8f3e9;
-  overflow-x: auto;
-}
-
-.md-live pre code {
-  padding: 0;
-  background: transparent;
-}
-
-/* Fórmulas LaTeX (KaTeX) no editor ao vivo */
-.math-node {
+/* Listas e Checklists circulares perfeitamente alinhadas na mesma linha */
+.md-seamless .cm-bullet {
   display: inline-block;
-  padding: 0.06rem 0.28rem;
+  width: 1.1em;
+  text-align: center;
+  color: var(--c-moss);
+  font-weight: 700;
+  user-select: none;
+}
+
+.md-seamless .cm-task-box {
+  appearance: none;
+  display: inline-block;
+  vertical-align: -0.2em;
+  width: 1.05em;
+  height: 1.05em;
+  margin: 0 0.5em 0 0;
+  border-radius: 50%;
+  border: 1.8px solid var(--c-border-strong);
+  background: transparent;
+  cursor: pointer;
+  transition: background 0.15s var(--ease), border-color 0.15s var(--ease);
+}
+
+.md-seamless .cm-task-box:hover {
+  border-color: var(--c-moss);
+}
+
+.md-seamless .cm-task-box:checked {
+  background: var(--c-moss);
+  border-color: var(--c-moss);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23fcf9f3' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 8.5 6.5 11.5 12.5 5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 11px;
+}
+
+.md-seamless .cm-task-done {
+  color: var(--c-ink-muted);
+  text-decoration: line-through;
+}
+
+/* Citações, blocos de código e divisórias */
+.md-seamless .cm-md-quote {
+  border-left: 3px solid var(--c-moss);
+  padding-left: 0.9rem;
+  color: var(--c-ink-soft);
+}
+
+.md-seamless .cm-md-codeblock {
+  background: #f8f3e9;
+  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  font-size: 0.88rem;
+  padding-inline: 0.85rem;
+}
+
+.md-seamless .cm-hr-line {
+  display: inline-block;
+  width: 100%;
+  height: 1px;
+  vertical-align: middle;
+  background: var(--c-border-strong);
+}
+
+/* Fórmulas LaTeX (KaTeX) nas linhas inativas */
+.md-seamless .cm-math-widget {
+  display: inline-block;
+  padding: 0.04rem 0.25rem;
   border-radius: 4px;
   cursor: pointer;
   transition: background 0.15s var(--ease);
 }
 
-.math-node:hover {
+.md-seamless .cm-math-widget:hover {
   background: var(--c-moss-soft);
 }
 
-.math-node.is-display {
+.md-seamless .cm-math-widget.is-display {
   display: block;
   text-align: center;
-  margin: 0.75em 0;
-  padding: 0.5rem;
+  margin: 0.5rem 0;
+  padding: 0.35rem;
 }
 
 /* ---------- Leitor de Código + Syntax Highlight (paleta terrosa clara) ---------- */
