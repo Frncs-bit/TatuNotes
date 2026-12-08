@@ -12,6 +12,12 @@
 
 ## LOG
 
+### 2026-12-08 | Sprint 1 — Notas seamless (Live Preview) abaixo de PDF/código/vídeo | `sprint/1-mvp-desktop`
+- commits: `24bd0af` `Feature: notas seamless com Live Preview Markdown fora da caixa abaixo de PDF/codigo/video em src/views/item.ts`
+- delta:
+  - `src/views/item.ts`, `src/ui/editor.ts`, `src/main.ts`, `src/styles.css`: separou o `.viewer-card` (caixa exclusiva para PDF, código, vídeo e imagem) e moveu as notas para fora em `.item-notes-seamless` diretamente sobre o fundo, reutilizando `mountMarkdownEditor` (CodeMirror 6 Live Preview estilo Obsidian + KaTeX + checklists + auto-save via `saveItemNotes` e cleanup no `disposeView`).
+- tests: `npx.cmd tsc --noEmit; npm run build; npm run tauri build` -> PASS (`TatuNotes_0.1.0_x64-setup.exe`, 5.04 MiB)
+
 ### 2026-12-08 | Sprint 1 — Editor Markdown Live Preview (Obsidian / CodeMirror 6) | `sprint/1-mvp-desktop`
 - commits: `e300de8` `Feature: editor Markdown Live Preview estilo Obsidian (CodeMirror 6) e alinhamento de checklists em src/ui/editor.ts e src/styles.css`
 - delta:
