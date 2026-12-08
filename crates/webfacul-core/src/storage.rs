@@ -1177,6 +1177,27 @@ impl Library {
     }
 
     // ---------- Parser & Duplicatas ----------
+    pub fn find_duplicate_by_sha256_in_semester(&self, sha: &str, semester_id: &str) -> CoreResult<Option<DuplicateInfo>> {
+        let row = self
+            .conn
+            .query_row(
+                "SELECT i.id, i.name, s.id, s.name
+                 FROM items i JOIN subjects s ON s.id = i.subject_id
+                 WHERE i.sha256 = ?1 AND s.semester_id = ?2 LIMIT 1",
+                params![sha, semester_id],
+                |r| {
+                    Ok(DuplicateInfo {
+                        item_id: r.get(0)?,
+                        item_name: r.get(1)?,
+                        subject_id: r.get(2)?,
+                        subject_name: r.get(3)?,
+                    })
+                },
+            )
+            .optional()?;
+        Ok(row)
+    }
+
     pub fn find_duplicate_by_sha256(&self, sha: &str) -> CoreResult<Option<DuplicateInfo>> {
         let row = self
             .conn
@@ -1237,7 +1258,7 @@ impl Library {
             .ok_or_else(|| CoreError::InvalidInput("Formato não suportado (use PDF, imagem, .md, .txt ou código)".into()))?;
         let sha = sha256_file(file_path)?;
         let size = fs::metadata(file_path)?.len() as i64;
-        let duplicate = self.find_duplicate_by_sha256(&sha)?;
+        let duplicate = self.find_duplicate_by_sha256_in_semester(&sha, semester_id)?;
 
         let raw_text = match kind {
             ItemKind::Pdf => extract_pdf_text(file_path),
@@ -1360,6 +1381,15 @@ mod tests {
         assert_eq!(sug.suggested_subject_id.as_deref(), Some(calc.id.as_str()));
         assert!(sug.confident);
         assert!(sug.duplicate.is_none());
+
+        // Outro semestre NÃO pode interferir na sugestão nem na duplicata do parser
+        let sem2 = lib.create_semester("2027.1").unwrap();
+        let _bio = lib
+            .create_subject(&sem2.id, "Biologia", "#54693E", "folha", vec!["celula".into()])
+            .unwrap();
+        let sug_other_sem = lib.analyze_file(&sem2.id, &sample).unwrap();
+        assert!(sug_other_sem.suggested_subject_id.is_none());
+        assert!(sug_other_sem.duplicate.is_none());
     }
 
     #[test]

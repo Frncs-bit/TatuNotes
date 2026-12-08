@@ -3,15 +3,15 @@ import { notifyChanged, setCurrentSemester, state } from '../state';
 import { isTauri, pickDocumentFiles } from '../tauri';
 import { trailFor } from '../ui/breadcrumb';
 import { esc, fmtDate, greeting, toast } from '../ui/dom';
-import { newMarkdownNoteDialog, suggestAddDialog } from '../ui/forms';
+import { newMarkdownNoteDialog, newSubjectDialog, suggestAddDialog } from '../ui/forms';
 import { foliage, icon } from '../ui/icons';
 import { codeLanguageLabel } from '../ui/markdown';
 import { thumbHTML } from '../ui/viewer';
 
 export async function homeView(root: HTMLElement) {
   const today = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date());
-  const hasSubjects = !!state.currentSemesterId && state.subjects.length > 0;
-  const canSuggestAdd = isTauri() && hasSubjects;
+  const hasSemester = !!state.currentSemesterId;
+  const canSuggestAdd = isTauri() && hasSemester;
 
   const semesterBar = state.semesters.length
     ? `<div class="semester-pills" role="group" aria-label="Escolher semestre">
@@ -32,7 +32,7 @@ export async function homeView(root: HTMLElement) {
           <p class="eyebrow">${esc(today)}</p>
           <h1 class="page-title" tabindex="-1">${greeting()}</h1>
         </div>
-        ${hasSubjects ? `
+        ${hasSemester ? `
         <div class="head-actions">
           ${canSuggestAdd ? `<button type="button" class="btn primary" id="home-add-doc">${icon.plus} Adicionar documento</button>` : ''}
           <button type="button" class="btn ghost" id="home-new-note">Nova nota</button>
@@ -40,6 +40,16 @@ export async function homeView(root: HTMLElement) {
       </div>
       ${semesterBar}
     </header>`;
+
+  const ensureSubjectInCurrentSemester = async (): Promise<boolean> => {
+    if (!state.currentSemesterId) return false;
+    if (state.subjects.length > 0) return true;
+    toast('Crie uma matéria neste semestre primeiro.');
+    const created = await newSubjectDialog(state.currentSemesterId);
+    if (!created) return false;
+    notifyChanged();
+    return true;
+  };
 
   const wireHomeActions = () => {
     root.querySelectorAll<HTMLButtonElement>('[data-sem]').forEach((b) =>
@@ -53,7 +63,7 @@ export async function homeView(root: HTMLElement) {
       document.getElementById('semester-add')?.click(),
     );
     root.querySelector('#home-add-doc')?.addEventListener('click', async () => {
-      if (!state.currentSemesterId) return;
+      if (!(await ensureSubjectInCurrentSemester()) || !state.currentSemesterId) return;
       const paths = await pickDocumentFiles('Adicionar documentos ao semestre');
       if (!paths.length) return;
       const n = await suggestAddDialog(state.currentSemesterId, paths);
@@ -63,7 +73,7 @@ export async function homeView(root: HTMLElement) {
       }
     });
     root.querySelector('#home-new-note')?.addEventListener('click', async () => {
-      if (!state.currentSemesterId) return;
+      if (!(await ensureSubjectInCurrentSemester()) || !state.currentSemesterId) return;
       const note = await newMarkdownNoteDialog({ semesterId: state.currentSemesterId });
       if (note) {
         toast('Nota criada');
