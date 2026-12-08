@@ -12,6 +12,12 @@
 
 ## LOG
 
+### 2026-12-08 | Sprint 1 — Cards de matérias na Home + limite de 4 recentes | `sprint/1-mvp-desktop`
+- commits: `7237c4a` `Feature: cards de materias do semestre na home e limite de 4 recentes em src/views/home.ts e src/styles.css`
+- delta:
+  - `src/views/home.ts`, `src/styles.css`: adicionada seção **Matérias** em cards (`.subject-grid` / `.subject-card`) logo abaixo do seletor de semestre na Home; seção **Abertos recentemente** posicionada abaixo e limitada aos últimos 4 arquivos (`recent.slice(0, 4)`).
+- tests: `npx.cmd tsc --noEmit; npm run build; npm run tauri build` -> PASS (`TatuNotes_0.1.0_x64-setup.exe`, 5.04 MiB)
+
 ### 2026-12-08 | Sprint 1 — Fix botões de adição por semestre e escopo do parser | `sprint/1-mvp-desktop`
 - commits: `21ee163` `Fix: exibir botoes de adicao em qualquer semestre e restringir parser/duplicatas ao semestre ativo em src/views/home.ts e storage.rs`
 - delta:
