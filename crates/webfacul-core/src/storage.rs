@@ -1,0 +1,1176 @@
+use std::collections::HashMap;
+use std::fs;
+use std::io::Read;
+use std::path::{Path, PathBuf};
+use std::time::{SystemTime, UNIX_EPOCH};
+
+use rusqlite::{params, Connection, OptionalExtension};
+use sha2::{Digest, Sha256};
+use uuid::Uuid;
+
+use crate::models::{CoreError, CoreResult, DuplicateInfo, Item, ItemKind, ParseSuggestion, Semester, Subject};
+use crate::parser::{classify, extract_pdf_text, merge_terms, tokenize, SubjectProfile};
+
+const RECENT_MAX: usize = 7;
+
+pub struct Library {
+    root: PathBuf,
+    conn: Connection,
+}
+
+fn now_ms() -> i64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_millis() as i64)
+        .unwrap_or(0)
+}
+
+pub fn sanitize_name(raw: &str) -> String {
+    let cleaned: String = raw
+        .trim()
+        .chars()
+        .map(|c| match c {
+            '/' | '\\' | ':' | '*' | '?' | '"' | '<' | '>' | '|' => '-',
+            c if c.is_control() => ' ',
+            c => c,
+        })
+        .collect();
+    let trimmed = cleaned.trim().trim_end_matches('.');
+    if trimmed.is_empty() {
+        "sem-nome".to_string()
+    } else {
+        trimmed.to_string()
+    }
+}
+
+pub fn unique_folder_name(parent: &Path, desired: &str, ignore_current: Option<&str>) -> String {
+    let base = sanitize_name(desired);
+    if ignore_current == Some(base.as_str()) || !parent.join(&base).exists() {
+        return base;
+    }
+    for i in 2..10_000 {
+        let candidate = format!("{base} ({i})");
+        if ignore_current == Some(candidate.as_str()) || !parent.join(&candidate).exists() {
+            return candidate;
+        }
+    }
+    format!("{base}-{}", &Uuid::new_v4().to_string()[..8])
+}
+
+pub fn unique_file_name(dir: &Path, stem: &str, ext: &str) -> String {
+    let base = sanitize_name(stem);
+    let make = |s: &str| {
+        if ext.is_empty() {
+            s.to_string()
+        } else {
+            format!("{s}.{ext}")
+        }
+    };
+    let first = make(&base);
+    if !dir.join(&first).exists() {
+        return first;
+    }
+    for i in 2..10_000 {
+        let candidate = make(&format!("{base} ({i})"));
+        if !dir.join(&candidate).exists() {
+            return candidate;
+        }
+    }
+    make(&format!("{base}-{}", &Uuid::new_v4().to_string()[..8]))
+}
+
+pub fn sha256_file(path: &Path) -> CoreResult<String> {
+    let mut f = fs::File::open(path)?;
+    let mut hasher = Sha256::new();
+    let mut buf = [0u8; 64 * 1024];
+    loop {
+        let n = f.read(&mut buf)?;
+        if n == 0 {
+            break;
+        }
+        hasher.update(&buf[..n]);
+    }
+    Ok(format!("{:x}", hasher.finalize()))
+}
+
+pub fn sha256_bytes(bytes: &[u8]) -> String {
+    let mut hasher = Sha256::new();
+    hasher.update(bytes);
+    format!("{:x}", hasher.finalize())
+}
+
+/// Move arquivo com segurança mesmo entre discos/partições diferentes (copy -> SHA-256 -> remove).
+pub fn safe_move(from: &Path, to: &Path) -> CoreResult<String> {
+    let expected_hash = sha256_file(from)?;
+    if fs::rename(from, to).is_ok() {
+        return Ok(expected_hash);
+    }
+    fs::copy(from, to)?;
+    let copied_hash = sha256_file(to)?;
+    if copied_hash != expected_hash {
+        let _ = fs::remove_file(to);
+        return Err(CoreError::Io(std::io::Error::other(
+            "Falha na verificação SHA-256 ao mover arquivo",
+        )));
+    }
+    fs::remove_file(from)?;
+    Ok(expected_hash)
+}
+
+pub fn infer_kind_and_mime(file_name: &str, provided_mime: Option<&str>) -> Option<(ItemKind, String, String)> {
+    let ext = Path::new(file_name)
+        .extension()
+        .and_then(|e| e.to_str())
+        .unwrap_or("")
+        .to_lowercase();
+    if ext == "pdf" || provided_mime == Some("application/pdf") {
+        return Some((ItemKind::Pdf, "application/pdf".to_string(), "pdf".to_string()));
+    }
+    let img_mime = match ext.as_str() {
+        "png" => Some("image/png"),
+        "jpg" | "jpeg" => Some("image/jpeg"),
+        "webp" => Some("image/webp"),
+        "gif" => Some("image/gif"),
+        "bmp" => Some("image/bmp"),
+        "svg" => Some("image/svg+xml"),
+        "avif" => Some("image/avif"),
+        _ => provided_mime.filter(|m| m.starts_with("image/")),
+    };
+    if let Some(m) = img_mime {
+        let final_ext = if ext.is_empty() {
+            m.split('/').nth(1).unwrap_or("png").replace("jpeg", "jpg")
+        } else {
+            ext
+        };
+        return Some((ItemKind::Image, m.to_string(), final_ext));
+    }
+    None
+}
+
+impl Library {
+    pub fn open(root: PathBuf) -> CoreResult<Self> {
+        fs::create_dir_all(&root)?;
+        let meta_dir = root.join(".webfacul");
+        fs::create_dir_all(meta_dir.join("thumbs"))?;
+        fs::create_dir_all(meta_dir.join("logs"))?;
+
+        let db_path = meta_dir.join("index.db");
+        let conn = Connection::open(db_path)?;
+        conn.execute_batch(
+            "
+            PRAGMA journal_mode = WAL;
+            PRAGMA foreign_keys = ON;
+
+            CREATE TABLE IF NOT EXISTS semesters (
+                id TEXT PRIMARY KEY,
+                name TEXT NOT NULL,
+                folder_name TEXT NOT NULL,
+                created_at INTEGER NOT NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS subjects (
+                id TEXT PRIMARY KEY,
+                semester_id TEXT NOT NULL REFERENCES semesters(id) ON DELETE CASCADE,
+                name TEXT NOT NULL,
+                folder_name TEXT NOT NULL,
+                color TEXT NOT NULL,
+                icon TEXT NOT NULL,
+                keywords TEXT NOT NULL DEFAULT '[]',
+                created_at INTEGER NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS idx_subjects_semester ON subjects(semester_id);
+
+            CREATE TABLE IF NOT EXISTS items (
+                id TEXT PRIMARY KEY,
+                subject_id TEXT NOT NULL REFERENCES subjects(id) ON DELETE CASCADE,
+                kind TEXT NOT NULL,
+                name TEXT NOT NULL,
+                rel_path TEXT,
+                sha256 TEXT,
+                mime TEXT,
+                size INTEGER,
+                youtube_id TEXT,
+                has_thumb INTEGER NOT NULL DEFAULT 0,
+                created_at INTEGER NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS idx_items_subject ON items(subject_id);
+            CREATE INDEX IF NOT EXISTS idx_items_sha256 ON items(sha256);
+
+            CREATE TABLE IF NOT EXISTS item_tags (
+                item_id TEXT NOT NULL REFERENCES items(id) ON DELETE CASCADE,
+                tag TEXT NOT NULL,
+                PRIMARY KEY (item_id, tag)
+            );
+
+            CREATE TABLE IF NOT EXISTS item_text (
+                item_id TEXT PRIMARY KEY REFERENCES items(id) ON DELETE CASCADE,
+                extracted_len INTEGER NOT NULL DEFAULT 0,
+                has_text INTEGER NOT NULL DEFAULT 0,
+                terms TEXT NOT NULL DEFAULT '{}'
+            );
+
+            CREATE TABLE IF NOT EXISTS recent (
+                item_id TEXT PRIMARY KEY REFERENCES items(id) ON DELETE CASCADE,
+                opened_at INTEGER NOT NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS meta (
+                key TEXT PRIMARY KEY,
+                value TEXT NOT NULL
+            );
+            ",
+        )?;
+
+        Ok(Self { root, conn })
+    }
+
+    pub fn root(&self) -> &Path {
+        &self.root
+    }
+
+    // ---------- Meta ----------
+    pub fn get_meta(&self, key: &str) -> CoreResult<Option<String>> {
+        let v = self
+            .conn
+            .query_row("SELECT value FROM meta WHERE key = ?1", params![key], |r| r.get(0))
+            .optional()?;
+        Ok(v)
+    }
+
+    pub fn set_meta(&self, key: &str, value: Option<&str>) -> CoreResult<()> {
+        match value {
+            Some(v) => {
+                self.conn.execute(
+                    "INSERT INTO meta(key, value) VALUES (?1, ?2) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+                    params![key, v],
+                )?;
+            }
+            None => {
+                self.conn.execute("DELETE FROM meta WHERE key = ?1", params![key])?;
+            }
+        }
+        Ok(())
+    }
+
+    // ---------- Semestres ----------
+    pub fn list_semesters(&self) -> CoreResult<Vec<Semester>> {
+        let mut stmt = self
+            .conn
+            .prepare("SELECT id, name, folder_name, created_at FROM semesters ORDER BY created_at ASC")?;
+        let rows = stmt
+            .query_map([], |r| {
+                Ok(Semester {
+                    id: r.get(0)?,
+                    name: r.get(1)?,
+                    folder_name: r.get(2)?,
+                    created_at: r.get(3)?,
+                })
+            })?
+            .collect::<Result<Vec<_>, _>>()?;
+        Ok(rows)
+    }
+
+    pub fn get_semester(&self, id: &str) -> CoreResult<Option<Semester>> {
+        let row = self
+            .conn
+            .query_row(
+                "SELECT id, name, folder_name, created_at FROM semesters WHERE id = ?1",
+                params![id],
+                |r| {
+                    Ok(Semester {
+                        id: r.get(0)?,
+                        name: r.get(1)?,
+                        folder_name: r.get(2)?,
+                        created_at: r.get(3)?,
+                    })
+                },
+            )
+            .optional()?;
+        Ok(row)
+    }
+
+    pub fn create_semester(&self, name: &str) -> CoreResult<Semester> {
+        let clean = name.trim();
+        if clean.is_empty() {
+            return Err(CoreError::InvalidInput("Nome do semestre vazio".into()));
+        }
+        let folder_name = unique_folder_name(&self.root, clean, None);
+        fs::create_dir_all(self.root.join(&folder_name))?;
+        let sem = Semester {
+            id: Uuid::new_v4().to_string(),
+            name: clean.to_string(),
+            folder_name,
+            created_at: now_ms(),
+        };
+        self.conn.execute(
+            "INSERT INTO semesters(id, name, folder_name, created_at) VALUES (?1, ?2, ?3, ?4)",
+            params![sem.id, sem.name, sem.folder_name, sem.created_at],
+        )?;
+        Ok(sem)
+    }
+
+    pub fn rename_semester(&self, id: &str, new_name: &str) -> CoreResult<Semester> {
+        let clean = new_name.trim();
+        if clean.is_empty() {
+            return Err(CoreError::InvalidInput("Nome do semestre vazio".into()));
+        }
+        let old = self
+            .get_semester(id)?
+            .ok_or_else(|| CoreError::NotFound(format!("Semestre {id}")))?;
+        let new_folder = unique_folder_name(&self.root, clean, Some(&old.folder_name));
+        if new_folder != old.folder_name {
+            let old_path = self.root.join(&old.folder_name);
+            let new_path = self.root.join(&new_folder);
+            if old_path.exists() {
+                fs::rename(&old_path, &new_path)?;
+            } else {
+                fs::create_dir_all(&new_path)?;
+            }
+            // Atualiza rel_path dos itens desse semestre.
+            let old_prefix = format!("{}/", old.folder_name);
+            let new_prefix = format!("{new_folder}/");
+            for sub in self.list_subjects(id)? {
+                for it in self.list_items(&sub.id)? {
+                    if let Some(rp) = it.rel_path {
+                        if let Some(rest) = rp.strip_prefix(&old_prefix) {
+                            let updated = format!("{new_prefix}{rest}");
+                            self.conn.execute(
+                                "UPDATE items SET rel_path = ?1 WHERE id = ?2",
+                                params![updated, it.id],
+                            )?;
+                        }
+                    }
+                }
+            }
+        }
+        self.conn.execute(
+            "UPDATE semesters SET name = ?1, folder_name = ?2 WHERE id = ?3",
+            params![clean, new_folder, id],
+        )?;
+        Ok(Semester {
+            id: old.id,
+            name: clean.to_string(),
+            folder_name: new_folder,
+            created_at: old.created_at,
+        })
+    }
+
+    pub fn delete_semester(&self, id: &str) -> CoreResult<()> {
+        let Some(sem) = self.get_semester(id)? else {
+            return Ok(());
+        };
+        for sub in self.list_subjects(id)? {
+            self.delete_subject(&sub.id)?;
+        }
+        let dir = self.root.join(&sem.folder_name);
+        if dir.exists() {
+            let _ = fs::remove_dir_all(&dir);
+        }
+        self.conn.execute("DELETE FROM semesters WHERE id = ?1", params![id])?;
+        if self.get_meta("currentSemester")?.as_deref() == Some(id) {
+            self.set_meta("currentSemester", None)?;
+        }
+        Ok(())
+    }
+
+    pub fn count_items_in_semester(&self, semester_id: &str) -> CoreResult<i64> {
+        let count: i64 = self.conn.query_row(
+            "SELECT COUNT(i.id) FROM items i JOIN subjects s ON s.id = i.subject_id WHERE s.semester_id = ?1",
+            params![semester_id],
+            |r| r.get(0),
+        )?;
+        Ok(count)
+    }
+
+    // ---------- Matérias ----------
+    pub fn list_subjects(&self, semester_id: &str) -> CoreResult<Vec<Subject>> {
+        let mut stmt = self.conn.prepare(
+            "SELECT id, semester_id, name, folder_name, color, icon, keywords, created_at
+             FROM subjects WHERE semester_id = ?1 ORDER BY name COLLATE NOCASE ASC",
+        )?;
+        let rows = stmt
+            .query_map(params![semester_id], |r| {
+                let kw_json: String = r.get(6)?;
+                let keywords: Vec<String> = serde_json::from_str(&kw_json).unwrap_or_default();
+                Ok(Subject {
+                    id: r.get(0)?,
+                    semester_id: r.get(1)?,
+                    name: r.get(2)?,
+                    folder_name: r.get(3)?,
+                    color: r.get(4)?,
+                    icon: r.get(5)?,
+                    keywords,
+                    created_at: r.get(7)?,
+                })
+            })?
+            .collect::<Result<Vec<_>, _>>()?;
+        Ok(rows)
+    }
+
+    pub fn get_subject(&self, id: &str) -> CoreResult<Option<Subject>> {
+        let row = self
+            .conn
+            .query_row(
+                "SELECT id, semester_id, name, folder_name, color, icon, keywords, created_at
+                 FROM subjects WHERE id = ?1",
+                params![id],
+                |r| {
+                    let kw_json: String = r.get(6)?;
+                    let keywords: Vec<String> = serde_json::from_str(&kw_json).unwrap_or_default();
+                    Ok(Subject {
+                        id: r.get(0)?,
+                        semester_id: r.get(1)?,
+                        name: r.get(2)?,
+                        folder_name: r.get(3)?,
+                        color: r.get(4)?,
+                        icon: r.get(5)?,
+                        keywords,
+                        created_at: r.get(7)?,
+                    })
+                },
+            )
+            .optional()?;
+        Ok(row)
+    }
+
+    pub fn create_subject(
+        &self,
+        semester_id: &str,
+        name: &str,
+        color: &str,
+        icon: &str,
+        keywords: Vec<String>,
+    ) -> CoreResult<Subject> {
+        let clean = name.trim();
+        if clean.is_empty() {
+            return Err(CoreError::InvalidInput("Nome da matéria vazio".into()));
+        }
+        let sem = self
+            .get_semester(semester_id)?
+            .ok_or_else(|| CoreError::NotFound(format!("Semestre {semester_id}")))?;
+        let sem_dir = self.root.join(&sem.folder_name);
+        fs::create_dir_all(&sem_dir)?;
+        let folder_name = unique_folder_name(&sem_dir, clean, None);
+        fs::create_dir_all(sem_dir.join(&folder_name))?;
+
+        let sub = Subject {
+            id: Uuid::new_v4().to_string(),
+            semester_id: semester_id.to_string(),
+            name: clean.to_string(),
+            folder_name,
+            color: color.to_string(),
+            icon: icon.to_string(),
+            keywords,
+            created_at: now_ms(),
+        };
+        let kw_json = serde_json::to_string(&sub.keywords)?;
+        self.conn.execute(
+            "INSERT INTO subjects(id, semester_id, name, folder_name, color, icon, keywords, created_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
+            params![
+                sub.id,
+                sub.semester_id,
+                sub.name,
+                sub.folder_name,
+                sub.color,
+                sub.icon,
+                kw_json,
+                sub.created_at
+            ],
+        )?;
+        Ok(sub)
+    }
+
+    pub fn update_subject(
+        &self,
+        id: &str,
+        name: &str,
+        color: &str,
+        icon: &str,
+        keywords: Vec<String>,
+    ) -> CoreResult<Subject> {
+        let clean = name.trim();
+        if clean.is_empty() {
+            return Err(CoreError::InvalidInput("Nome da matéria vazio".into()));
+        }
+        let old = self
+            .get_subject(id)?
+            .ok_or_else(|| CoreError::NotFound(format!("Matéria {id}")))?;
+        let sem = self
+            .get_semester(&old.semester_id)?
+            .ok_or_else(|| CoreError::NotFound(format!("Semestre {}", old.semester_id)))?;
+        let sem_dir = self.root.join(&sem.folder_name);
+        let new_folder = unique_folder_name(&sem_dir, clean, Some(&old.folder_name));
+
+        if new_folder != old.folder_name {
+            let old_dir = sem_dir.join(&old.folder_name);
+            let new_dir = sem_dir.join(&new_folder);
+            if old_dir.exists() {
+                fs::rename(&old_dir, &new_dir)?;
+            } else {
+                fs::create_dir_all(&new_dir)?;
+            }
+            let old_prefix = format!("{}/{}/", sem.folder_name, old.folder_name);
+            let new_prefix = format!("{}/{}/", sem.folder_name, new_folder);
+            for it in self.list_items(id)? {
+                if let Some(rp) = it.rel_path {
+                    if let Some(rest) = rp.strip_prefix(&old_prefix) {
+                        let updated = format!("{new_prefix}{rest}");
+                        self.conn.execute(
+                            "UPDATE items SET rel_path = ?1 WHERE id = ?2",
+                            params![updated, it.id],
+                        )?;
+                    }
+                }
+            }
+        }
+
+        let kw_json = serde_json::to_string(&keywords)?;
+        self.conn.execute(
+            "UPDATE subjects SET name = ?1, folder_name = ?2, color = ?3, icon = ?4, keywords = ?5 WHERE id = ?6",
+            params![clean, new_folder, color, icon, kw_json, id],
+        )?;
+        Ok(Subject {
+            id: old.id,
+            semester_id: old.semester_id,
+            name: clean.to_string(),
+            folder_name: new_folder,
+            color: color.to_string(),
+            icon: icon.to_string(),
+            keywords,
+            created_at: old.created_at,
+        })
+    }
+
+    pub fn delete_subject(&self, id: &str) -> CoreResult<()> {
+        let Some(sub) = self.get_subject(id)? else {
+            return Ok(());
+        };
+        let sem = self.get_semester(&sub.semester_id)?;
+        for it in self.list_items(id)? {
+            self.delete_item(&it.id)?;
+        }
+        if let Some(sem) = sem {
+            let dir = self.root.join(&sem.folder_name).join(&sub.folder_name);
+            if dir.exists() {
+                let _ = fs::remove_dir_all(&dir);
+            }
+        }
+        self.conn.execute("DELETE FROM subjects WHERE id = ?1", params![id])?;
+        Ok(())
+    }
+
+    // ---------- Itens ----------
+    fn load_tags(&self, item_id: &str) -> CoreResult<Vec<String>> {
+        let mut stmt = self
+            .conn
+            .prepare("SELECT tag FROM item_tags WHERE item_id = ?1 ORDER BY tag COLLATE NOCASE ASC")?;
+        let tags = stmt
+            .query_map(params![item_id], |r| r.get(0))?
+            .collect::<Result<Vec<String>, _>>()?;
+        Ok(tags)
+    }
+
+    fn save_tags(&self, item_id: &str, tags: &[String]) -> CoreResult<()> {
+        self.conn
+            .execute("DELETE FROM item_tags WHERE item_id = ?1", params![item_id])?;
+        for t in tags {
+            let clean = t.trim();
+            if !clean.is_empty() {
+                self.conn.execute(
+                    "INSERT OR IGNORE INTO item_tags(item_id, tag) VALUES (?1, ?2)",
+                    params![item_id, clean],
+                )?;
+            }
+        }
+        Ok(())
+    }
+
+    fn map_item_row(&self, r: &rusqlite::Row) -> rusqlite::Result<Item> {
+        let id: String = r.get(0)?;
+        let kind_str: String = r.get(2)?;
+        let kind = ItemKind::from_str(&kind_str).unwrap_or(ItemKind::Pdf);
+        let has_thumb_i: i64 = r.get(9)?;
+        Ok(Item {
+            id,
+            subject_id: r.get(1)?,
+            kind,
+            name: r.get(3)?,
+            tags: vec![],
+            rel_path: r.get(4)?,
+            sha256: r.get(5)?,
+            mime: r.get(6)?,
+            size: r.get(7)?,
+            youtube_id: r.get(8)?,
+            has_thumb: has_thumb_i != 0,
+            created_at: r.get(10)?,
+        })
+    }
+
+    pub fn list_items(&self, subject_id: &str) -> CoreResult<Vec<Item>> {
+        let mut stmt = self.conn.prepare(
+            "SELECT id, subject_id, kind, name, rel_path, sha256, mime, size, youtube_id, has_thumb, created_at
+             FROM items WHERE subject_id = ?1 ORDER BY created_at DESC",
+        )?;
+        let mut items = stmt
+            .query_map(params![subject_id], |r| self.map_item_row(r))?
+            .collect::<Result<Vec<_>, _>>()?;
+        for it in &mut items {
+            it.tags = self.load_tags(&it.id)?;
+        }
+        Ok(items)
+    }
+
+    pub fn get_item(&self, id: &str) -> CoreResult<Option<Item>> {
+        let item = self
+            .conn
+            .query_row(
+                "SELECT id, subject_id, kind, name, rel_path, sha256, mime, size, youtube_id, has_thumb, created_at
+                 FROM items WHERE id = ?1",
+                params![id],
+                |r| self.map_item_row(r),
+            )
+            .optional()?;
+        match item {
+            Some(mut it) => {
+                it.tags = self.load_tags(&it.id)?;
+                Ok(Some(it))
+            }
+            None => Ok(None),
+        }
+    }
+
+    pub fn list_all_tags(&self) -> CoreResult<Vec<String>> {
+        let mut stmt = self
+            .conn
+            .prepare("SELECT DISTINCT tag FROM item_tags ORDER BY tag COLLATE NOCASE ASC")?;
+        let tags = stmt
+            .query_map([], |r| r.get(0))?
+            .collect::<Result<Vec<String>, _>>()?;
+        Ok(tags)
+    }
+
+    fn subject_dir(&self, subject_id: &str) -> CoreResult<(Semester, Subject, PathBuf)> {
+        let sub = self
+            .get_subject(subject_id)?
+            .ok_or_else(|| CoreError::NotFound(format!("Matéria {subject_id}")))?;
+        let sem = self
+            .get_semester(&sub.semester_id)?
+            .ok_or_else(|| CoreError::NotFound(format!("Semestre {}", sub.semester_id)))?;
+        let dir = self.root.join(&sem.folder_name).join(&sub.folder_name);
+        fs::create_dir_all(&dir)?;
+        Ok((sem, sub, dir))
+    }
+
+    fn index_item_text(&self, item_id: &str, kind: &ItemKind, abs_path: &Path, display_name: &str) -> CoreResult<()> {
+        let raw_text = if *kind == ItemKind::Pdf {
+            extract_pdf_text(abs_path)
+        } else {
+            String::new()
+        };
+        let extracted_len = raw_text.trim().len() as i64;
+        let has_text = extracted_len >= 20;
+        let mut tok = tokenize(&raw_text, 1.0);
+        let name_tok = tokenize(display_name, 2.0);
+        merge_terms(&mut tok.terms, &name_tok.terms, 1.0);
+        let terms_json = serde_json::to_string(&tok.terms)?;
+        self.conn.execute(
+            "INSERT INTO item_text(item_id, extracted_len, has_text, terms)
+             VALUES (?1, ?2, ?3, ?4)
+             ON CONFLICT(item_id) DO UPDATE SET
+               extracted_len = excluded.extracted_len,
+               has_text = excluded.has_text,
+               terms = excluded.terms",
+            params![item_id, extracted_len, if has_text { 1 } else { 0 }, terms_json],
+        )?;
+        Ok(())
+    }
+
+    pub fn add_file_from_path(
+        &self,
+        subject_id: &str,
+        source_path: &Path,
+        move_file: bool,
+        custom_name: Option<&str>,
+        tags: Vec<String>,
+    ) -> CoreResult<Item> {
+        let orig_name = source_path
+            .file_name()
+            .and_then(|n| n.to_str())
+            .ok_or_else(|| CoreError::InvalidInput("Caminho de arquivo inválido".into()))?;
+        let (kind, mime, ext) = infer_kind_and_mime(orig_name, None)
+            .ok_or_else(|| CoreError::InvalidInput("Apenas PDF e imagens são suportados".into()))?;
+        let display_name = custom_name
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(str::to_string)
+            .unwrap_or_else(|| {
+                Path::new(orig_name)
+                    .file_stem()
+                    .and_then(|s| s.to_str())
+                    .unwrap_or("Sem nome")
+                    .to_string()
+            });
+
+        let (sem, sub, dir) = self.subject_dir(subject_id)?;
+        let final_file_name = unique_file_name(&dir, &display_name, &ext);
+        let dest_path = dir.join(&final_file_name);
+
+        let sha = if move_file {
+            safe_move(source_path, &dest_path)?
+        } else {
+            fs::copy(source_path, &dest_path)?;
+            sha256_file(&dest_path)?
+        };
+        let size = fs::metadata(&dest_path)?.len() as i64;
+        let rel_path = format!("{}/{}/{}", sem.folder_name, sub.folder_name, final_file_name);
+
+        let item = Item {
+            id: Uuid::new_v4().to_string(),
+            subject_id: subject_id.to_string(),
+            kind: kind.clone(),
+            name: display_name.clone(),
+            tags: tags.clone(),
+            created_at: now_ms(),
+            mime: Some(mime),
+            size: Some(size),
+            sha256: Some(sha),
+            rel_path: Some(rel_path),
+            youtube_id: None,
+            has_thumb: false,
+        };
+
+        self.conn.execute(
+            "INSERT INTO items(id, subject_id, kind, name, rel_path, sha256, mime, size, youtube_id, has_thumb, created_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, NULL, 0, ?9)",
+            params![
+                item.id,
+                item.subject_id,
+                item.kind.as_str(),
+                item.name,
+                item.rel_path,
+                item.sha256,
+                item.mime,
+                item.size,
+                item.created_at
+            ],
+        )?;
+        self.save_tags(&item.id, &tags)?;
+        let _ = self.index_item_text(&item.id, &kind, &dest_path, &display_name);
+        Ok(item)
+    }
+
+    pub fn add_file_from_bytes(
+        &self,
+        subject_id: &str,
+        file_name: &str,
+        mime_hint: Option<&str>,
+        bytes: &[u8],
+        tags: Vec<String>,
+    ) -> CoreResult<Item> {
+        let (kind, mime, ext) = infer_kind_and_mime(file_name, mime_hint)
+            .ok_or_else(|| CoreError::InvalidInput("Apenas PDF e imagens são suportados".into()))?;
+        let display_name = Path::new(file_name)
+            .file_stem()
+            .and_then(|s| s.to_str())
+            .filter(|s| !s.trim().is_empty())
+            .unwrap_or("Sem nome")
+            .to_string();
+
+        let (sem, sub, dir) = self.subject_dir(subject_id)?;
+        let final_file_name = unique_file_name(&dir, &display_name, &ext);
+        let dest_path = dir.join(&final_file_name);
+        fs::write(&dest_path, bytes)?;
+
+        let sha = sha256_bytes(bytes);
+        let size = bytes.len() as i64;
+        let rel_path = format!("{}/{}/{}", sem.folder_name, sub.folder_name, final_file_name);
+
+        let item = Item {
+            id: Uuid::new_v4().to_string(),
+            subject_id: subject_id.to_string(),
+            kind: kind.clone(),
+            name: display_name.clone(),
+            tags: tags.clone(),
+            created_at: now_ms(),
+            mime: Some(mime),
+            size: Some(size),
+            sha256: Some(sha),
+            rel_path: Some(rel_path),
+            youtube_id: None,
+            has_thumb: false,
+        };
+
+        self.conn.execute(
+            "INSERT INTO items(id, subject_id, kind, name, rel_path, sha256, mime, size, youtube_id, has_thumb, created_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, NULL, 0, ?9)",
+            params![
+                item.id,
+                item.subject_id,
+                item.kind.as_str(),
+                item.name,
+                item.rel_path,
+                item.sha256,
+                item.mime,
+                item.size,
+                item.created_at
+            ],
+        )?;
+        self.save_tags(&item.id, &tags)?;
+        let _ = self.index_item_text(&item.id, &kind, &dest_path, &display_name);
+        Ok(item)
+    }
+
+    pub fn add_youtube(&self, subject_id: &str, youtube_id: &str, name: &str) -> CoreResult<Item> {
+        let _ = self
+            .get_subject(subject_id)?
+            .ok_or_else(|| CoreError::NotFound(format!("Matéria {subject_id}")))?;
+        let clean = name.trim();
+        let display = if clean.is_empty() { "Vídeo do YouTube" } else { clean };
+        let item = Item {
+            id: Uuid::new_v4().to_string(),
+            subject_id: subject_id.to_string(),
+            kind: ItemKind::Youtube,
+            name: display.to_string(),
+            tags: vec![],
+            created_at: now_ms(),
+            mime: None,
+            size: None,
+            sha256: None,
+            rel_path: None,
+            youtube_id: Some(youtube_id.to_string()),
+            has_thumb: false,
+        };
+        self.conn.execute(
+            "INSERT INTO items(id, subject_id, kind, name, rel_path, sha256, mime, size, youtube_id, has_thumb, created_at)
+             VALUES (?1, ?2, 'youtube', ?3, NULL, NULL, NULL, NULL, ?4, 0, ?5)",
+            params![item.id, item.subject_id, item.name, item.youtube_id, item.created_at],
+        )?;
+        Ok(item)
+    }
+
+    pub fn update_item(
+        &self,
+        id: &str,
+        new_name: &str,
+        tags: Vec<String>,
+        new_subject_id: &str,
+    ) -> CoreResult<Item> {
+        let clean = new_name.trim();
+        if clean.is_empty() {
+            return Err(CoreError::InvalidInput("Nome do item vazio".into()));
+        }
+        let mut item = self
+            .get_item(id)?
+            .ok_or_else(|| CoreError::NotFound(format!("Item {id}")))?;
+
+        if let Some(old_rel) = item.rel_path.clone() {
+            let need_move = new_subject_id != item.subject_id || clean != item.name;
+            if need_move {
+                let old_abs = self.root.join(&old_rel);
+                let ext = old_abs
+                    .extension()
+                    .and_then(|e| e.to_str())
+                    .unwrap_or("")
+                    .to_string();
+                let (sem, sub, dest_dir) = self.subject_dir(new_subject_id)?;
+                let new_file_name = unique_file_name(&dest_dir, clean, &ext);
+                let new_abs = dest_dir.join(&new_file_name);
+                if old_abs.exists() && old_abs != new_abs {
+                    safe_move(&old_abs, &new_abs)?;
+                }
+                item.rel_path = Some(format!("{}/{}/{}", sem.folder_name, sub.folder_name, new_file_name));
+            }
+        }
+
+        item.name = clean.to_string();
+        item.subject_id = new_subject_id.to_string();
+        item.tags = tags.clone();
+
+        self.conn.execute(
+            "UPDATE items SET name = ?1, subject_id = ?2, rel_path = ?3 WHERE id = ?4",
+            params![item.name, item.subject_id, item.rel_path, item.id],
+        )?;
+        self.save_tags(&item.id, &tags)?;
+        Ok(item)
+    }
+
+    pub fn delete_item(&self, id: &str) -> CoreResult<()> {
+        let Some(item) = self.get_item(id)? else {
+            return Ok(());
+        };
+        if let Some(rel) = &item.rel_path {
+            let abs = self.root.join(rel);
+            if abs.exists() {
+                let _ = fs::remove_file(&abs);
+            }
+        }
+        if let Some(sha) = &item.sha256 {
+            let other_uses: i64 = self.conn.query_row(
+                "SELECT COUNT(*) FROM items WHERE sha256 = ?1 AND id != ?2",
+                params![sha, id],
+                |r| r.get(0),
+            )?;
+            if other_uses == 0 {
+                let thumb = self.thumb_path_for_sha(sha);
+                if thumb.exists() {
+                    let _ = fs::remove_file(&thumb);
+                }
+            }
+        }
+        self.conn.execute("DELETE FROM items WHERE id = ?1", params![id])?;
+        Ok(())
+    }
+
+    // ---------- Miniaturas e Caminhos ----------
+    fn thumb_path_for_sha(&self, sha: &str) -> PathBuf {
+        self.root.join(".webfacul").join("thumbs").join(format!("{sha}.webp"))
+    }
+
+    pub fn save_thumb(&self, item_id: &str, bytes: &[u8]) -> CoreResult<()> {
+        let item = self
+            .get_item(item_id)?
+            .ok_or_else(|| CoreError::NotFound(format!("Item {item_id}")))?;
+        let key = item.sha256.unwrap_or_else(|| item.id.clone());
+        fs::write(self.thumb_path_for_sha(&key), bytes)?;
+        self.conn
+            .execute("UPDATE items SET has_thumb = 1 WHERE id = ?1", params![item_id])?;
+        Ok(())
+    }
+
+    pub fn resolve_item_path(&self, item_id: &str) -> CoreResult<Option<PathBuf>> {
+        let Some(item) = self.get_item(item_id)? else {
+            return Ok(None);
+        };
+        Ok(item.rel_path.map(|r| self.root.join(r)))
+    }
+
+    pub fn resolve_thumb_path(&self, item_id: &str) -> CoreResult<Option<PathBuf>> {
+        let Some(item) = self.get_item(item_id)? else {
+            return Ok(None);
+        };
+        if !item.has_thumb {
+            return Ok(None);
+        }
+        let key = item.sha256.unwrap_or(item.id);
+        let p = self.thumb_path_for_sha(&key);
+        Ok(p.exists().then_some(p))
+    }
+
+    // ---------- Recentes ----------
+    pub fn push_recent(&self, item_id: &str) -> CoreResult<()> {
+        self.conn.execute(
+            "INSERT INTO recent(item_id, opened_at) VALUES (?1, ?2)
+             ON CONFLICT(item_id) DO UPDATE SET opened_at = excluded.opened_at",
+            params![item_id, now_ms()],
+        )?;
+        self.conn.execute(
+            "DELETE FROM recent WHERE item_id NOT IN (
+                SELECT item_id FROM recent ORDER BY opened_at DESC LIMIT ?1
+            )",
+            params![RECENT_MAX as i64],
+        )?;
+        Ok(())
+    }
+
+    pub fn get_recent(&self) -> CoreResult<Vec<Item>> {
+        let mut stmt = self.conn.prepare(
+            "SELECT i.id, i.subject_id, i.kind, i.name, i.rel_path, i.sha256, i.mime, i.size, i.youtube_id, i.has_thumb, i.created_at
+             FROM recent r JOIN items i ON i.id = r.item_id
+             ORDER BY r.opened_at DESC LIMIT ?1",
+        )?;
+        let mut items = stmt
+            .query_map(params![RECENT_MAX as i64], |r| self.map_item_row(r))?
+            .collect::<Result<Vec<_>, _>>()?;
+        for it in &mut items {
+            it.tags = self.load_tags(&it.id)?;
+        }
+        Ok(items)
+    }
+
+    // ---------- Parser & Duplicatas ----------
+    pub fn find_duplicate_by_sha256(&self, sha: &str) -> CoreResult<Option<DuplicateInfo>> {
+        let row = self
+            .conn
+            .query_row(
+                "SELECT i.id, i.name, s.id, s.name
+                 FROM items i JOIN subjects s ON s.id = i.subject_id
+                 WHERE i.sha256 = ?1 LIMIT 1",
+                params![sha],
+                |r| {
+                    Ok(DuplicateInfo {
+                        item_id: r.get(0)?,
+                        item_name: r.get(1)?,
+                        subject_id: r.get(2)?,
+                        subject_name: r.get(3)?,
+                    })
+                },
+            )
+            .optional()?;
+        Ok(row)
+    }
+
+    fn build_subject_profiles(&self, semester_id: &str) -> CoreResult<Vec<SubjectProfile>> {
+        let subjects = self.list_subjects(semester_id)?;
+        let mut profiles = Vec::with_capacity(subjects.len());
+        let mut stmt = self.conn.prepare(
+            "SELECT t.terms FROM item_text t JOIN items i ON i.id = t.item_id WHERE i.subject_id = ?1",
+        )?;
+
+        for sub in subjects {
+            let mut terms: HashMap<String, f64> = HashMap::new();
+            merge_terms(&mut terms, &tokenize(&sub.name, 3.0).terms, 1.0);
+            if !sub.keywords.is_empty() {
+                let kw_joined = sub.keywords.join(" ");
+                merge_terms(&mut terms, &tokenize(&kw_joined, 4.0).terms, 1.0);
+            }
+            let doc_rows = stmt.query_map(params![sub.id], |r| r.get::<_, String>(0))?;
+            for row in doc_rows.flatten() {
+                if let Ok(doc_terms) = serde_json::from_str::<HashMap<String, f64>>(&row) {
+                    merge_terms(&mut terms, &doc_terms, 1.0);
+                }
+            }
+            profiles.push(SubjectProfile {
+                id: sub.id,
+                name: sub.name,
+                terms,
+            });
+        }
+        Ok(profiles)
+    }
+
+    pub fn analyze_file(&self, semester_id: &str, file_path: &Path) -> CoreResult<ParseSuggestion> {
+        let file_name = file_path
+            .file_name()
+            .and_then(|n| n.to_str())
+            .ok_or_else(|| CoreError::InvalidInput("Arquivo inválido".into()))?
+            .to_string();
+        let (kind, _, _) = infer_kind_and_mime(&file_name, None)
+            .ok_or_else(|| CoreError::InvalidInput("Apenas PDF e imagens são suportados".into()))?;
+        let sha = sha256_file(file_path)?;
+        let size = fs::metadata(file_path)?.len() as i64;
+        let duplicate = self.find_duplicate_by_sha256(&sha)?;
+
+        let raw_text = if kind == ItemKind::Pdf {
+            extract_pdf_text(file_path)
+        } else {
+            String::new()
+        };
+        let has_text = raw_text.trim().len() >= 20;
+
+        let stem_name = Path::new(&file_name)
+            .file_stem()
+            .and_then(|s| s.to_str())
+            .unwrap_or(&file_name);
+        let mut doc_tok = tokenize(&raw_text, 1.0);
+        let name_tok = tokenize(stem_name, 3.0);
+        merge_terms(&mut doc_tok.terms, &name_tok.terms, 1.0);
+        for (k, v) in name_tok.surface {
+            doc_tok.surface.entry(k).or_insert(v);
+        }
+
+        let profiles = self.build_subject_profiles(semester_id)?;
+        let cls = classify(&doc_tok, &profiles);
+
+        Ok(ParseSuggestion {
+            file_path: file_path.to_string_lossy().to_string(),
+            file_name,
+            kind,
+            sha256: sha,
+            size,
+            has_text,
+            suggested_subject_id: cls.subject_id,
+            suggested_subject_name: cls.subject_name,
+            score: cls.score,
+            margin: cls.margin,
+            confident: cls.confident,
+            reasons: cls.reasons,
+            duplicate,
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use tempfile::tempdir;
+
+    #[test]
+    fn storage_creates_real_folders_handles_collisions_and_moves() {
+        let tmp = tempdir().unwrap();
+        let lib = Library::open(tmp.path().to_path_buf()).unwrap();
+
+        let sem = lib.create_semester("2026.1").unwrap();
+        assert!(tmp.path().join("2026.1").is_dir());
+
+        let calc = lib
+            .create_subject(&sem.id, "Cálculo I", "#6B7F4E", "folha", vec!["integral".into(), "derivada".into()])
+            .unwrap();
+        let fis = lib
+            .create_subject(&sem.id, "Física I", "#C2703D", "sol", vec!["newton".into()])
+            .unwrap();
+        assert!(tmp.path().join("2026.1").join("Cálculo I").is_dir());
+
+        // Adiciona 2 arquivos com o mesmo nome -> verifica sufixo (2)
+        let it1 = lib
+            .add_file_from_bytes(&calc.id, "Lista 1.pdf", Some("application/pdf"), b"pdf-a", vec!["Lista".into()])
+            .unwrap();
+        let it2 = lib
+            .add_file_from_bytes(&calc.id, "Lista 1.pdf", Some("application/pdf"), b"pdf-b", vec![])
+            .unwrap();
+        assert_eq!(it1.rel_path.as_deref(), Some("2026.1/Cálculo I/Lista 1.pdf"));
+        assert_eq!(it2.rel_path.as_deref(), Some("2026.1/Cálculo I/Lista 1 (2).pdf"));
+        assert!(tmp.path().join("2026.1/Cálculo I/Lista 1 (2).pdf").is_file());
+
+        // Detecção de duplicata SHA-256
+        let dup = lib.find_duplicate_by_sha256(it1.sha256.as_deref().unwrap()).unwrap();
+        assert!(dup.is_some());
+        assert_eq!(dup.unwrap().subject_name, "Cálculo I");
+
+        // Mover item para outra matéria move o arquivo real
+        let moved = lib
+            .update_item(&it1.id, "Lista Newton", vec!["Prova".into()], &fis.id)
+            .unwrap();
+        assert_eq!(moved.rel_path.as_deref(), Some("2026.1/Física I/Lista Newton.pdf"));
+        assert!(!tmp.path().join("2026.1/Cálculo I/Lista 1.pdf").exists());
+        assert!(tmp.path().join("2026.1/Física I/Lista Newton.pdf").is_file());
+
+        // Renomear matéria renomeia a pasta real e mantém itens acessíveis
+        let renamed_fis = lib
+            .update_subject(&fis.id, "Física Clássica", "#C2703D", "sol", vec!["newton".into()])
+            .unwrap();
+        assert!(tmp.path().join("2026.1/Física Clássica/Lista Newton.pdf").is_file());
+        let reloaded = lib.get_item(&it1.id).unwrap().unwrap();
+        assert_eq!(
+            reloaded.rel_path.as_deref(),
+            Some("2026.1/Física Clássica/Lista Newton.pdf")
+        );
+        assert_eq!(renamed_fis.folder_name, "Física Clássica");
+
+        // Delete item apaga arquivo real
+        lib.delete_item(&it1.id).unwrap();
+        assert!(!tmp.path().join("2026.1/Física Clássica/Lista Newton.pdf").exists());
+    }
+
+    #[test]
+    fn storage_analyze_file_matches_subject_by_filename_and_keywords() {
+        let tmp = tempdir().unwrap();
+        let lib = Library::open(tmp.path().to_path_buf()).unwrap();
+        let sem = lib.create_semester("2026.1").unwrap();
+        let calc = lib
+            .create_subject(&sem.id, "Cálculo I", "#6B7F4E", "folha", vec!["integral".into(), "derivada".into()])
+            .unwrap();
+        let _fis = lib
+            .create_subject(&sem.id, "Física I", "#C2703D", "sol", vec!["newton".into(), "cinematica".into()])
+            .unwrap();
+
+        let src_dir = tempdir().unwrap();
+        let sample = src_dir.path().join("exercicios_integral_derivada.png");
+        fs::write(&sample, b"fake-png-bytes").unwrap();
+
+        let sug = lib.analyze_file(&sem.id, &sample).unwrap();
+        assert_eq!(sug.suggested_subject_id.as_deref(), Some(calc.id.as_str()));
+        assert!(sug.confident);
+        assert!(sug.duplicate.is_none());
+    }
+}
