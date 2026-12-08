@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#F5F0E6" />
+    <meta name="color-scheme" content="light" />
+    <meta name="description" content="Repositório local dos seus materiais da faculdade." />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="./icon-192.png" />
+    <title>Webfacul</title>
+  </head>
+  <body>
+    <div class="app">
+      <!-- Sidebar no PC; vira drawer (popover manual + role=dialog) no celular. -->
+      <aside id="sidebar" class="sidebar" aria-label="Navegação">
+        <div class="Drawer-scroller">
+          <nav class="Drawer-sheet sidebar-sheet" aria-label="Semestres e matérias">
+            <div class="sidebar-brand">
+              <a href="#/" class="brand">
+                <span class="brand-mark" aria-hidden="true"></span>
+                <span class="brand-name">Webfacul</span>
+              </a>
+              <button id="drawer-close" class="icon-btn only-drawer" type="button" aria-label="Fechar menu"></button>
+            </div>
+
+            <a href="#/" class="nav-link" data-route="home"><span data-icon="home"></span> Início</a>
+
+            <section class="semester-block" aria-labelledby="sem-label">
+              <div class="section-head">
+                <label id="sem-label" for="semester-select" class="eyebrow">Semestre</label>
+                <div class="section-actions">
+                  <button id="semester-edit" class="icon-btn sm" type="button" aria-label="Editar semestre"></button>
+                  <button id="semester-add" class="icon-btn sm" type="button" aria-label="Novo semestre"></button>
+                </div>
+              </div>
+              <select id="semester-select" class="field select"></select>
+            </section>
+
+            <section class="subjects-block" aria-labelledby="subj-label">
+              <div class="section-head">
+                <h2 id="subj-label" class="eyebrow">Matérias</h2>
+                <button id="subject-add" class="icon-btn sm" type="button" aria-label="Nova matéria"></button>
+              </div>
+              <ul id="subject-list" class="subject-list" role="list"></ul>
+            </section>
+          </nav>
+        </div>
+      </aside>
+
+      <div class="main-col">
+        <header class="topbar">
+          <button id="drawer-open" class="icon-btn" type="button" aria-label="Abrir menu" aria-expanded="false" aria-controls="sidebar"></button>
+          <a href="#/" class="brand"><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">Webfacul</span></a>
+        </header>
+        <main id="view" class="view" tabindex="-1"></main>
+      </div>
+    </div>
+
+    <div id="drop-overlay" class="drop-overlay" hidden>
+      <div class="drop-card"><span data-icon="upload"></span><p>Solte para adicionar à matéria</p></div>
+    </div>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

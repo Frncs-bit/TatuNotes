@@ -1,0 +1,251 @@
+// Formulários de entidades: semestre, matéria, adicionar item, editar item.
+import { type Item, type Subject, countItemsInSemester, get, listItems, listSemesters, listSubjects, type Semester } from '../db';
+import {
+  ACCEPT, addFile, addYouTube, createSemester, createSubject, deleteSemester, deleteSubject,
+  kindOf, normalizeTags, renameSemester, updateItem, updateSubject,
+} from '../repo';
+import { parseYouTubeId, ytThumb } from '../youtube';
+import { confirmDialog, fail, openDialog, promptText } from './dialogs';
+import { esc } from './dom';
+import { NATURE_ICONS, SUBJECT_COLORS, icon, natureIcon } from './icons';
+
+const plural = (n: number, s: string, p: string) => `${n} ${n === 1 ? s : p}`;
+
+// ---------- Semestre ----------
+export async function newSemesterDialog(): Promise<Semester | null> {
+  const name = await promptText('Novo semestre', 'Nome do semestre', '', 'Criar', 'Ex.: 2026.1 ou 3º Semestre');
+  return name ? createSemester(name) : null;
+}
+
+/** Retorna 'deleted' | 'saved' | null */
+export async function editSemesterDialog(sem: Semester): Promise<'deleted' | 'saved' | null> {
+  return openDialog({
+    title: 'Editar semestre',
+    extra: `<button type="submit" class="btn danger-ghost" value="delete" formnovalidate>${icon.trash} Excluir</button>`,
+    body: `<label class="field-label">Nome do semestre
+      <input class="field" name="v" value="${esc(sem.name)}" required autofocus autocomplete="off" maxlength="80"></label>`,
+    submit: async (f, btn) => {
+      if (btn?.value === 'delete') {
+        const subs = await listSubjects(sem.id);
+        const n = await countItemsInSemester(sem.id);
+        const ok = await confirmDialog(
+          `Excluir “${sem.name}”?`,
+          `Isso apagará <strong>${plural(subs.length, 'matéria', 'matérias')}</strong> e <strong>${plural(n, 'item', 'itens')}</strong> permanentemente.`,
+        );
+        if (!ok) return false;
+        await deleteSemester(sem.id);
+        return 'deleted' as const;
+      }
+      const v = (f.elements.namedItem('v') as HTMLInputElement).value.trim();
+      if (!v) return fail(f, 'Informe um nome.', 'input');
+      await renameSemester(sem.id, v);
+      return 'saved' as const;
+    },
+  });
+}
+
+// ---------- Matéria ----------
+function subjectFields(s?: Subject) {
+  const color = s?.color ?? SUBJECT_COLORS[0].value;
+  const ic = s?.icon ?? 'folha';
+  return `
+    <label class="field-label">Nome da matéria
+      <input class="field" name="name" value="${esc(s?.name ?? '')}" required autofocus autocomplete="off" maxlength="80" placeholder="Ex.: Cálculo I"></label>
+    <fieldset class="picker">
+      <legend class="field-label">Cor</legend>
+      <div class="swatches">
+        ${SUBJECT_COLORS.map((c) => `
+          <label class="swatch" style="--sw:${c.value}" title="${c.label}">
+            <input type="radio" name="color" value="${c.value}" ${c.value === color ? 'checked' : ''} aria-label="${c.label}">
+          </label>`).join('')}
+      </div>
+    </fieldset>
+    <fieldset class="picker">
+      <legend class="field-label">Ícone</legend>
+      <div class="icon-grid">
+        ${Object.entries(NATURE_ICONS).map(([k, v]) => `
+          <label class="icon-opt" title="${v.label}">
+            <input type="radio" name="icon" value="${k}" ${k === ic ? 'checked' : ''} aria-label="${v.label}">
+            ${natureIcon(k)}
+          </label>`).join('')}
+      </div>
+    </fieldset>`;
+}
+
+const readSubject = (f: HTMLFormElement) => {
+  const fd = new FormData(f);
+  return {
+    name: String(fd.get('name') ?? '').trim(),
+    color: String(fd.get('color') ?? SUBJECT_COLORS[0].value),
+    icon: String(fd.get('icon') ?? 'folha'),
+  };
+};
+
+export function newSubjectDialog(semesterId: string): Promise<Subject | null> {
+  return openDialog({
+    title: 'Nova matéria',
+    submitLabel: 'Criar',
+    body: subjectFields(),
+    submit: async (f) => {
+      const v = readSubject(f);
+      if (!v.name) return fail(f, 'Informe o nome da matéria.', '[name=name]');
+      return createSubject(semesterId, v.name, v.color, v.icon);
+    },
+  });
+}
+
+export function editSubjectDialog(s: Subject): Promise<'deleted' | 'saved' | null> {
+  return openDialog({
+    title: 'Editar matéria',
+    body: subjectFields(s),
+    extra: `<button type="submit" class="btn danger-ghost" value="delete" formnovalidate>${icon.trash} Excluir</button>`,
+    submit: async (f, btn) => {
+      if (btn?.value === 'delete') {
+        const n = (await listItems(s.id)).length;
+        const ok = await confirmDialog(
+          `Excluir “${s.name}”?`,
+          `Isso apagará <strong>${plural(n, 'item', 'itens')}</strong> desta matéria permanentemente.`,
+        );
+        if (!ok) return false;
+        await deleteSubject(s.id);
+        return 'deleted' as const;
+      }
+      const v = readSubject(f);
+      if (!v.name) return fail(f, 'Informe o nome da matéria.', '[name=name]');
+      await updateSubject({ ...s, ...v });
+      return 'saved' as const;
+    },
+  });
+}
+
+// ---------- Adicionar item ----------
+export function addItemDialog(subjectId: string, initialFiles?: File[]): Promise<number | null> {
+  let picked: File[] = initialFiles ?? [];
+  return openDialog({
+    title: 'Adicionar à matéria',
+    submitLabel: 'Adicionar',
+    wide: true,
+    body: `
+      <div class="tabs" role="tablist" aria-label="Tipo de item">
+        <button type="button" role="tab" id="tab-file" aria-controls="panel-file" aria-selected="true" class="tab">${icon.upload} Arquivo</button>
+        <button type="button" role="tab" id="tab-yt" aria-controls="panel-yt" aria-selected="false" tabindex="-1" class="tab">${icon.play} Link do YouTube</button>
+      </div>
+      <div role="tabpanel" id="panel-file" aria-labelledby="tab-file" class="tab-panel">
+        <label class="dropzone">
+          <input type="file" name="files" accept="${ACCEPT}" multiple class="visually-hidden">
+          ${icon.upload}
+          <span class="dropzone-title">Escolher arquivos</span>
+          <span class="dropzone-hint">PDF ou imagens — vários de uma vez. No PC, você também pode arrastar para cá.</span>
+        </label>
+        <ul class="picked-list" role="list"></ul>
+      </div>
+      <div role="tabpanel" id="panel-yt" aria-labelledby="tab-yt" class="tab-panel" hidden>
+        <label class="field-label">URL do vídeo
+          <input class="field" name="yt" type="url" inputmode="url" placeholder="https://youtu.be/…" autocomplete="off"></label>
+        <label class="field-label">Nome (opcional)
+          <input class="field" name="ytname" autocomplete="off" maxlength="120" placeholder="Usa o título do vídeo se ficar vazio"></label>
+        <div class="yt-preview" hidden><img alt="" referrerpolicy="no-referrer"></div>
+      </div>`,
+    setup: (d) => {
+      const tabs = [...d.querySelectorAll<HTMLButtonElement>('[role=tab]')];
+      const select = (t: HTMLButtonElement) => {
+        tabs.forEach((x) => {
+          const on = x === t;
+          x.setAttribute('aria-selected', String(on));
+          x.tabIndex = on ? 0 : -1;
+          d.querySelector<HTMLElement>(`#${x.getAttribute('aria-controls')}`)!.hidden = !on;
+        });
+      };
+      tabs.forEach((t, i) => {
+        t.addEventListener('click', () => select(t));
+        t.addEventListener('keydown', (e) => {
+          if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+          const next = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
+          select(next);
+          next.focus();
+        });
+      });
+
+      const input = d.querySelector<HTMLInputElement>('input[type=file]')!;
+      const list = d.querySelector<HTMLUListElement>('.picked-list')!;
+      const zone = d.querySelector<HTMLElement>('.dropzone')!;
+      const renderPicked = () => {
+        list.innerHTML = picked.map((f) => {
+          const ok = !!kindOf(f);
+          return `<li class="${ok ? '' : 'is-invalid'}">${ok ? (kindOf(f) === 'pdf' ? icon.pdf : icon.image) : icon.close}
+            <span class="truncate">${esc(f.name)}</span>${ok ? '' : '<small>formato não suportado</small>'}</li>`;
+        }).join('');
+      };
+      input.addEventListener('change', () => { picked = [...(input.files ?? [])]; renderPicked(); });
+      zone.addEventListener('dragover', (e) => { e.preventDefault(); zone.classList.add('is-over'); });
+      zone.addEventListener('dragleave', () => zone.classList.remove('is-over'));
+      zone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        zone.classList.remove('is-over');
+        picked = [...(e.dataTransfer?.files ?? [])];
+        renderPicked();
+      });
+      renderPicked();
+
+      const yt = d.querySelector<HTMLInputElement>('[name=yt]')!;
+      const prev = d.querySelector<HTMLElement>('.yt-preview')!;
+      yt.addEventListener('input', () => {
+        const id = parseYouTubeId(yt.value);
+        prev.hidden = !id;
+        if (id) prev.querySelector('img')!.src = ytThumb(id);
+      });
+    },
+    submit: async (f) => {
+      const ytTab = !f.querySelector<HTMLElement>('#panel-yt')!.hidden;
+      if (ytTab) {
+        const url = (f.elements.namedItem('yt') as HTMLInputElement).value;
+        const id = parseYouTubeId(url);
+        if (!id) return fail(f, 'Link do YouTube inválido.', '[name=yt]');
+        await addYouTube(subjectId, id, (f.elements.namedItem('ytname') as HTMLInputElement).value);
+        return 1;
+      }
+      const valid = picked.filter((x) => kindOf(x));
+      if (!valid.length) return fail(f, 'Escolha ao menos um PDF ou imagem.');
+      const submit = f.querySelector<HTMLButtonElement>('[type=submit]')!;
+      let n = 0;
+      for (const file of valid) {
+        submit.textContent = `Salvando ${n + 1}/${valid.length}…`;
+        if (await addFile(subjectId, file)) n++;
+      }
+      return n;
+    },
+  });
+}
+
+// ---------- Editar item (renomear, tags, mover) ----------
+export async function editItemDialog(item: Item): Promise<boolean> {
+  const sems = await listSemesters();
+  const groups = await Promise.all(sems.map(async (s) => ({ s, subs: await listSubjects(s.id) })));
+  const existing = new Set<string>();
+  for (const g of groups) for (const sub of g.subs) for (const it of await listItems(sub.id)) it.tags.forEach((t) => existing.add(t));
+
+  const r = await openDialog({
+    title: 'Editar item',
+    body: `
+      <label class="field-label">Nome
+        <input class="field" name="name" value="${esc(item.name)}" required autofocus autocomplete="off" maxlength="160"></label>
+      <label class="field-label">Tags <small>separadas por vírgula</small>
+        <input class="field" name="tags" value="${esc(item.tags.join(', '))}" list="tag-suggestions" autocomplete="off" placeholder="Prova 1, Slides, Lista"></label>
+      <datalist id="tag-suggestions">${[...existing].map((t) => `<option value="${esc(t)}">`).join('')}</datalist>
+      <label class="field-label">Matéria
+        <select class="field select" name="subject">
+          ${groups.map((g) => `<optgroup label="${esc(g.s.name)}">${g.subs.map((sub) =>
+            `<option value="${sub.id}" ${sub.id === item.subjectId ? 'selected' : ''}>${esc(sub.name)}</option>`).join('')}</optgroup>`).join('')}
+        </select></label>`,
+    submit: async (f) => {
+      const fd = new FormData(f);
+      const name = String(fd.get('name') ?? '').trim();
+      if (!name) return fail(f, 'Informe um nome.', '[name=name]');
+      const subjectId = String(fd.get('subject') ?? item.subjectId);
+      if (!(await get<Subject>('subjects', subjectId))) return fail(f, 'Matéria inválida.');
+      await updateItem({ ...item, name, tags: normalizeTags(String(fd.get('tags') ?? '')), subjectId });
+      return true;
+    },
+  });
+  return r === true;
+}

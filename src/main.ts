@@ -1,0 +1,104 @@
+import '@fontsource-variable/fraunces/soft.css';
+import '@fontsource-variable/nunito-sans';
+import './styles.css';
+
+import { registerSW } from 'virtual:pwa-register';
+import { get, type Item, type Subject } from './db';
+import { loadState, setCurrentSemester } from './state';
+import { $ } from './ui/dom';
+import { initSidebar, renderSidebar } from './ui/sidebar';
+import { disposeViewer } from './ui/viewer';
+import { homeView } from './views/home';
+import { itemView } from './views/item';
+import { subjectView } from './views/subject';
+
+type Route =
+  | { name: 'home' }
+  | { name: 'subject'; id: string }
+  | { name: 'item'; id: string };
+
+function parseRoute(): Route {
+  const hash = location.hash.replace(/^#\/?/, '');
+  const [seg, id] = hash.split('/');
+  if (seg === 'm' && id) return { name: 'subject', id: decodeURIComponent(id) };
+  if (seg === 'i' && id) return { name: 'item', id: decodeURIComponent(id) };
+  return { name: 'home' };
+}
+
+let disposeView: (() => void) | null = null;
+let renderSeq = 0;
+
+async function render(withTransition: boolean) {
+  const seq = ++renderSeq;
+  const route = parseRoute();
+
+  // Garante que o semestre da matéria/item aberto esteja selecionado na sidebar.
+  let activeSubjectId: string | null = null;
+  if (route.name === 'subject') {
+    activeSubjectId = route.id;
+    const sub = await get<Subject>('subjects', route.id);
+    if (sub) await setCurrentSemester(sub.semesterId);
+  } else if (route.name === 'item') {
+    const it = await get<Item>('items', route.id);
+    if (it) {
+      activeSubjectId = it.subjectId;
+      const sub = await get<Subject>('subjects', it.subjectId);
+      if (sub) await setCurrentSemester(sub.semesterId);
+    }
+  }
+
+  await loadState();
+  if (seq !== renderSeq) return;
+
+  renderSidebar(activeSubjectId, route.name);
+
+  const view = $('#view');
+  const update = async () => {
+    disposeView?.();
+    disposeView = null;
+    disposeViewer();
+
+    if (route.name === 'subject') {
+      const cleanup = await subjectView(view, route.id);
+      if (cleanup) disposeView = cleanup;
+    } else if (route.name === 'item') {
+      await itemView(view, route.id);
+    } else {
+      await homeView(view);
+    }
+    view.scrollTop = 0;
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  };
+
+  const focusHeading = () => {
+    if (!withTransition) return;
+    const heading = view.querySelector<HTMLElement>('h1.page-title') ?? view;
+    heading.focus({ preventScroll: true });
+  };
+
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (withTransition && !reduced && 'startViewTransition' in document) {
+    const transition = document.startViewTransition(update);
+    transition.finished.finally(focusHeading);
+  } else {
+    await update();
+    focusHeading();
+  }
+}
+
+async function boot() {
+  initSidebar();
+
+  // Pede armazenamento persistente silenciosamente na inicialização.
+  navigator.storage?.persist?.().catch(() => {});
+
+  // Registra o service worker do PWA.
+  registerSW({ immediate: true });
+
+  window.addEventListener('hashchange', () => { void render(true); });
+  window.addEventListener('wf:changed', () => { void render(false); });
+
+  await render(false);
+}
+
+void boot();
