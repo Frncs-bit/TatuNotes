@@ -1,3 +1,4 @@
+use std::collections::HashMap;
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
@@ -197,6 +198,81 @@ pub struct AdoptFolderReport {
     pub semester_id: String,
     pub subjects_added: usize,
     pub files_indexed: usize,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GraphSubjectNode {
+    pub id: String,
+    pub code: Option<String>,
+    pub name: String,
+    pub aliases: Vec<String>,
+    pub keywords: Vec<String>,
+    pub keyword_weights: HashMap<String, f64>,
+    pub prerequisites: Vec<String>,
+    pub color: String,
+    pub is_local: bool,
+    pub local_subject_ids: Vec<String>,
+    pub local_keywords: Vec<String>,
+    pub term_count: usize,
+    pub cluster_group: usize,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GraphTermNode {
+    pub id: String,
+    pub stem: String,
+    pub label: String,
+    pub origin: String,
+    pub max_weight: f64,
+    pub degree: usize,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GraphTermEdge {
+    pub source: String,
+    pub target: String,
+    pub weight: f64,
+    pub origin: String,
+    pub raw_term: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GraphPrereqEdge {
+    pub source: String,
+    pub target: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct KnowledgeGraphData {
+    pub subjects: Vec<GraphSubjectNode>,
+    pub terms: Vec<GraphTermNode>,
+    pub term_edges: Vec<GraphTermEdge>,
+    pub prereq_edges: Vec<GraphPrereqEdge>,
+    pub custom_catalog: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CatalogSubjectPatch {
+    pub code: Option<String>,
+    pub name: String,
+    #[serde(default)]
+    pub aliases: Vec<String>,
+    #[serde(default)]
+    pub keywords: Vec<String>,
+    #[serde(default)]
+    pub keyword_weights: HashMap<String, f64>,
+    #[serde(default)]
+    pub prerequisites: Vec<String>,
+    #[serde(default)]
+    pub local_subject_ids: Vec<String>,
+    #[serde(default)]
+    pub local_keywords: Option<Vec<String>>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

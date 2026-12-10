@@ -56,6 +56,7 @@ export const icon = {
   external: svg('<path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>'),
   chevron: svg('<path d="m9 18 6-6-6-6"/>'),
   tag: svg('<path d="M12.6 2.6A2 2 0 0 0 11.2 2H4a2 2 0 0 0-2 2v7.2a2 2 0 0 0 .6 1.4l8.7 8.7a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4z"/><circle cx="7.5" cy="7.5" r="1"/>'),
+  graph: svg('<circle cx="5" cy="6" r="2.5"/><circle cx="19" cy="6" r="2.5"/><circle cx="12" cy="18" r="2.5"/><circle cx="12" cy="9.5" r="1.8"/><path d="M7.2 7.2 10.4 8.8M16.8 7.2 13.6 8.8M12 11.3v4.2M6.4 8.2 10.6 15.8M17.6 8.2 13.4 15.8"/>'),
   leaf: natureIcon('folha'),
   /** Marca TatuNotes (tatu-bola adaptado do ícone oficial) */
   tatu: `<img class="tatu-svg" src="./tatu-mark.png" alt="" decoding="async">`,

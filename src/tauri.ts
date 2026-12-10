@@ -79,6 +79,63 @@ export interface BatchUndoReport {
   removedSubjects: number;
 }
 
+export interface GraphSubjectNode {
+  id: string;
+  code: string | null;
+  name: string;
+  aliases: string[];
+  keywords: string[];
+  keywordWeights: Record<string, number>;
+  prerequisites: string[];
+  color: string;
+  isLocal: boolean;
+  localSubjectIds: string[];
+  localKeywords: string[];
+  termCount: number;
+  clusterGroup: number;
+}
+
+export interface GraphTermNode {
+  id: string;
+  stem: string;
+  label: string;
+  origin: 'local' | 'local_override' | 'default' | string;
+  maxWeight: number;
+  degree: number;
+}
+
+export interface GraphTermEdge {
+  source: string;
+  target: string;
+  weight: number;
+  origin: 'local' | 'local_override' | 'default' | string;
+  rawTerm: string;
+}
+
+export interface GraphPrereqEdge {
+  source: string;
+  target: string;
+}
+
+export interface KnowledgeGraphData {
+  subjects: GraphSubjectNode[];
+  terms: GraphTermNode[];
+  termEdges: GraphTermEdge[];
+  prereqEdges: GraphPrereqEdge[];
+  customCatalog: boolean;
+}
+
+export interface CatalogSubjectPatch {
+  code: string | null;
+  name: string;
+  aliases: string[];
+  keywords: string[];
+  keywordWeights: Record<string, number>;
+  prerequisites: string[];
+  localSubjectIds: string[];
+  localKeywords?: string[] | null;
+}
+
 export interface UntrackedFolder {
   folderName: string;
   fileCount: number;
@@ -115,6 +172,9 @@ export const listUntrackedRootFolders = () =>
   invoke<UntrackedFolder[]>('list_untracked_root_folders');
 export const adoptRootFolder = (folderName: string, semesterId: string | null) =>
   invoke<AdoptFolderReport>('adopt_root_folder', { folderName, semesterId });
+export const getKnowledgeGraph = () => invoke<KnowledgeGraphData>('get_knowledge_graph');
+export const upsertCatalogSubject = (patch: CatalogSubjectPatch) =>
+  invoke<CatalogSummary>('upsert_catalog_subject', { patch });
 export const analyzeFolder = (semesterId: string, folderPath: string, recursive = false) =>
   invoke<BatchScanResult>('analyze_folder', { semesterId, folderPath, recursive });
 export const getCatalogSummary = () => invoke<CatalogSummary>('get_catalog_summary');

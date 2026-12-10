@@ -148,6 +148,8 @@ fn main() {
                 color: COLORS[idx % COLORS.len()].to_string(),
                 icon: ICONS[idx % ICONS.len()].to_string(),
                 keywords,
+                keyword_weights: std::collections::HashMap::new(),
+                prerequisites: vec![],
             }
         })
         .collect();
