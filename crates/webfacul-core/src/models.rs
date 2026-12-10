@@ -146,6 +146,15 @@ pub struct ParseSuggestion {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub struct BatchScanResult {
+    pub folder_path: String,
+    pub total_files: usize,
+    pub skipped_count: usize,
+    pub suggestions: Vec<ParseSuggestion>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct SyncReport {
     pub added: usize,
     pub removed: usize,

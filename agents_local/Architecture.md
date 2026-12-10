@@ -38,7 +38,7 @@
 | `src/ui/editor.ts` | Obsidian-style Live Preview Markdown editor (`@codemirror/view` + `@codemirror/lang-markdown` GFM + KaTeX widgets) — active line reveals raw syntax (`#`, `**`, `- [ ]`, `$...$`), inactive lines render cleanly |
 | `src/ui/fuzzy.ts` | `fuzzyMatch(query, target)` (Damerau-Levenshtein + subsequence + accent normalization) |
 | `src/ui/dialogs.ts` | Native `<dialog>` (`showModal`, `closedby="any"` + fallback): `openDialog`, `confirmDialog`, `promptText`, `fail` |
-| `src/ui/forms.ts` | `newSemesterDialog`, `editSemesterDialog`, `newSubjectDialog` (+`keywords`), `editSubjectDialog`, `addItemDialog`, `editItemDialog`, `suggestAddDialog`, `newMarkdownNoteDialog` |
+| `src/ui/forms.ts` | `newSemesterDialog`, `editSemesterDialog`, `newSubjectDialog` (+`keywords`), `editSubjectDialog`, `addItemDialog`, `editItemDialog`, `suggestAddDialog`, `batchStackDialog`, `newMarkdownNoteDialog` |
 | `src/ui/wizard.ts` | First-run library folder picker + missing-folder recovery screen (`ensureLibraryReady`) |
 | `src/ui/sidebar.ts` | Collapsible desktop sidebar rail (`.app.is-collapsed`) / Mobile `popover="manual"` scroll-snap drawer; `initSidebar`, `renderSidebar`, `openDrawer`, `closeDrawer` |
 | `src/ui/breadcrumb.ts` | `trailFor`, `breadcrumbHTML`, `wireBreadcrumb` |
@@ -51,7 +51,7 @@
 | `crates/webfacul-core/src/{lib,models,parser,storage,catalog}.rs` | OS-agnostic Rust core: SQLite WAL (`.tatunotes/index.db`), real disk folders, `sync_subject_folder`, `read_item_snippet`, `safe_move` SHA-256, `pdf-extract` + UTF-8 text + PT stemmer + TF-IDF, embedded default catalog (`catalog.rs`, enrichment + new-subject suggestion + JSON export/import/reset), markdown/code/json/latex/notes CRUD |
 | `crates/webfacul-core/data/default_catalog.json` | Embedded UFC Ciência da Computação default subject catalog (`tatunotes-catalog/v1`, 146 subjects: 32 obrigatórias + 114 optativas) |
 | `crates/webfacul-core/src/bin/build_catalog.rs` | Dev-only offline batch CLI to generate/upgrade `default_catalog.json` from subject document folders via corpus-wide TF-IDF |
-| `src-tauri/src/{main,lib}.rs` | Tauri 2 shell, NVIDIA/Wayland `WEBKIT_DISABLE_DMABUF_RENDERER=1` guard, `AppState` + `config.json`, 39 `invoke` commands |
+| `src-tauri/src/{main,lib}.rs` | Tauri 2 shell, NVIDIA/Wayland `WEBKIT_DISABLE_DMABUF_RENDERER=1` guard, `AppState` + `config.json`, 40 `invoke` commands (incl. `analyze_folder`) |
 | `src-tauri/{tauri.conf.json,capabilities/default.json}` | Window (`TatuNotes`), `assetProtocol`, NSIS bundle, dialog permissions |
 | `packaging/arch/{PKGBUILD,tatunotes.desktop}` | Arch/CachyOS/Manjaro pacman & AUR (`tatunotes-bin`) recipe + desktop entry |
 

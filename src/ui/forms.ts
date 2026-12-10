@@ -4,10 +4,10 @@ import {
   ACCEPT, addFile, addFileFromPath, addYouTube, analyzeFile, createMarkdownNote, createSemester, createSubject,
   deleteSemester, deleteSubject, kindOf, normalizeTags, renameSemester, updateItem, updateSubject,
 } from '../repo';
-import type { ParseSuggestion } from '../tauri';
+import type { BatchScanResult, NewSubjectSuggestion, ParseSuggestion } from '../tauri';
 import { parseYouTubeId, ytThumb } from '../youtube';
 import { confirmDialog, fail, openDialog, promptText } from './dialogs';
-import { esc } from './dom';
+import { esc, fmtBytes } from './dom';
 import { NATURE_ICONS, SUBJECT_COLORS, icon, natureIcon } from './icons';
 
 const plural = (n: number, s: string, p: string) => `${n} ${n === 1 ? s : p}`;
@@ -455,4 +455,279 @@ export async function newMarkdownNoteDialog(opts: { subjectId?: string; semester
       return createMarkdownNote(subjectId, name, `# ${name}\n\n`, tags);
     },
   });
+}
+
+// ---------- Organização de pasta em lote — Popups em Stack (Sprint 2) ----------
+export interface BatchSortSummary {
+  added: number;
+  createdSubjects: number;
+  skipped: number;
+}
+
+function defaultTargetForSuggestion(s: ParseSuggestion): {
+  target: string;
+  catOpts: NewSubjectSuggestion[];
+  selectNewFirst: boolean;
+} {
+  const catOpts = s.confident
+    ? []
+    : s.suggestedNewSubjects?.length
+      ? s.suggestedNewSubjects
+      : s.suggestedNewSubject
+        ? [s.suggestedNewSubject]
+        : [];
+  const topCat = catOpts[0] ?? null;
+  const selectNewFirst =
+    !s.confident &&
+    !!topCat &&
+    (topCat.confident || !s.suggestedSubjectId || topCat.score > s.score + 0.05);
+
+  const target = selectNewFirst
+    ? '__new__:0'
+    : s.suggestedSubjectId ?? '';
+  return { target, catOpts, selectNewFirst };
+}
+
+export async function batchStackDialog(
+  semesterId: string,
+  scan: BatchScanResult,
+): Promise<BatchSortSummary | null> {
+  if (!scan.suggestions.length) return null;
+
+  const subjects: Subject[] = await listSubjects(semesterId);
+  const createdByName = new Map<string, string>();
+  for (const sub of subjects) {
+    createdByName.set(sub.name.trim().toLowerCase(), sub.id);
+  }
+
+  let queue: ParseSuggestion[] = [...scan.suggestions];
+  let added = 0;
+  let createdSubjects = 0;
+  let skipped = 0;
+
+  const ensureSubject = async (ns: NewSubjectSuggestion): Promise<string> => {
+    const key = ns.name.trim().toLowerCase();
+    const existing = createdByName.get(key);
+    if (existing) return existing;
+    const seedKeywords = Array.from(new Set([...ns.aliases, ...ns.keywords]));
+    const created = await createSubject(semesterId, ns.name, ns.color, ns.icon, seedKeywords);
+    createdByName.set(key, created.id);
+    subjects.push(created);
+    createdSubjects++;
+    return created.id;
+  };
+
+  const countAutoReady = () =>
+    queue.filter((s) => !s.duplicate && !!defaultTargetForSuggestion(s).target).length;
+
+  const renderCardHTML = (s: ParseSuggestion): string => {
+    const { catOpts, selectNewFirst } = defaultTargetForSuggestion(s);
+    const topCat = catOpts[0] ?? null;
+    const badge = s.confident
+      ? `<span class="suggest-badge is-ok">Sugestão confiável</span>`
+      : selectNewFirst && topCat?.confident
+        ? `<span class="suggest-badge is-new">Criar matéria automaticamente</span>`
+        : selectNewFirst
+          ? `<span class="suggest-badge is-new">Opções próximas (Banco padrão)</span>`
+          : s.suggestedSubjectId
+            ? `<span class="suggest-badge is-maybe">Sugestão fraca</span>`
+            : `<span class="suggest-badge is-manual">${s.hasText ? 'Escolher destino' : 'Sem texto — manual'}</span>`;
+
+    const reasonTerms = s.confident
+      ? s.reasons
+      : selectNewFirst && topCat?.reasons.length
+        ? topCat.reasons
+        : s.reasons.length
+          ? s.reasons
+          : topCat?.reasons ?? [];
+    const reasons = reasonTerms.length
+      ? `<p class="suggest-reasons">Termos: ${reasonTerms.map((r) => `<span>${esc(r)}</span>`).join(', ')}</p>`
+      : '';
+    const dup = s.duplicate
+      ? `<p class="dup-warn">Já existe em <strong>${esc(s.duplicate.subjectName)}</strong> (${esc(s.duplicate.itemName)})</p>`
+      : '';
+
+    const existingOptionsHTML = subjects
+      .map(
+        (sub) =>
+          `<option value="${sub.id}" ${!selectNewFirst && sub.id === s.suggestedSubjectId ? 'selected' : ''}>${esc(sub.name)}</option>`,
+      )
+      .join('');
+    const newOptionsHTML = catOpts
+      .map((ns, optIdx) => {
+        const alreadyCreatedId = createdByName.get(ns.name.trim().toLowerCase());
+        if (alreadyCreatedId) return '';
+        return `<option value="__new__:${optIdx}" ${selectNewFirst && optIdx === 0 ? 'selected' : ''}>+ Criar “${esc(ns.name)}”${ns.code ? ` (${esc(ns.code)})` : ''}</option>`;
+      })
+      .filter(Boolean)
+      .join('');
+
+    const selectBody =
+      newOptionsHTML && existingOptionsHTML
+        ? selectNewFirst
+          ? `<optgroup label="Criar nova matéria (Banco padrão)">${newOptionsHTML}</optgroup>
+             <optgroup label="Matérias do semestre">${existingOptionsHTML}</optgroup>`
+          : `<optgroup label="Matérias do semestre">${existingOptionsHTML}</optgroup>
+             <optgroup label="Criar nova matéria (Banco padrão)">${newOptionsHTML}</optgroup>`
+        : `${newOptionsHTML}${existingOptionsHTML}`;
+
+    return `
+      <div class="batch-card-head">
+        <div class="batch-card-title">
+          <strong class="truncate" title="${esc(s.fileName)}">${esc(s.fileName)}</strong>
+          <span class="card-meta">${esc(s.kind.toUpperCase())} · ${fmtBytes(s.size)}</span>
+        </div>
+        ${badge}
+      </div>
+      ${reasons}
+      ${dup}
+      <div class="suggest-fields">
+        <label class="field-label">Matéria de destino
+          <select class="field select" name="target">
+            <option value="">— Escolha uma matéria —</option>
+            ${selectBody}
+          </select>
+        </label>
+        <label class="field-label">Tags <small>opcional</small>
+          <input class="field" name="tags" autocomplete="off" placeholder="Prova 1, Slides">
+        </label>
+      </div>
+      <div class="batch-card-actions">
+        <button type="submit" class="btn ghost" value="skip" formnovalidate>Pular</button>
+        <button type="submit" class="btn primary" value="accept">Aceitar e próximo</button>
+      </div>`;
+  };
+
+  let dialogRef: HTMLDialogElement | null = null;
+
+  const paintStack = () => {
+    if (!dialogRef) return;
+    const metaEl = dialogRef.querySelector<HTMLElement>('#batch-meta')!;
+    const stackEl = dialogRef.querySelector<HTMLElement>('#batch-stack')!;
+    const acceptAllBtn = dialogRef.querySelector<HTMLButtonElement>('#batch-accept-all')!;
+    const readyCount = countAutoReady();
+
+    metaEl.innerHTML = `
+      <span class="batch-progress">Restam <strong>${queue.length}</strong> de ${scan.suggestions.length}</span>
+      <span class="batch-stats">Alocados: ${added} · Pulados: ${skipped}${scan.skippedCount ? ` · Ignorados: ${scan.skippedCount}` : ''}</span>`;
+
+    acceptAllBtn.textContent = `Aceitar todos (${readyCount})`;
+    acceptAllBtn.disabled = readyCount === 0;
+
+    const back2 = queue.length >= 3 ? `<div class="batch-card is-back-2" aria-hidden="true"></div>` : '';
+    const back1 = queue.length >= 2
+      ? `<div class="batch-card is-back-1" aria-hidden="true"><span class="truncate">${esc(queue[1].fileName)}</span></div>`
+      : '';
+    const front = queue.length >= 1
+      ? `<div class="batch-card is-front">${renderCardHTML(queue[0])}</div>`
+      : '';
+
+    stackEl.innerHTML = `${back2}${back1}${front}`;
+  };
+
+  const res = await openDialog<BatchSortSummary>({
+    title: 'Organizar pasta em lote',
+    submitLabel: 'Concluir',
+    cancelLabel: 'Fechar',
+    wide: true,
+    extra: `<button type="submit" class="btn primary" id="batch-accept-all" value="accept_all" formnovalidate>Aceitar todos</button>`,
+    body: `
+      <div class="batch-meta" id="batch-meta"></div>
+      <div class="batch-stack" id="batch-stack"></div>
+      <label class="check-row">
+        <input type="checkbox" name="move">
+        <span>Mover arquivos originais em vez de copiar</span>
+      </label>`,
+    setup: (d) => {
+      dialogRef = d;
+      // O botão primário padrão "Concluir" só fecha com o resumo atual; a ação principal fica no card e no "Aceitar todos".
+      const defaultSubmit = d.querySelector<HTMLButtonElement>('footer.dialog-foot button[value="ok"]');
+      if (defaultSubmit) defaultSubmit.hidden = true;
+      paintStack();
+    },
+    submit: async (f, submitter) => {
+      const action = submitter?.value ?? 'accept';
+      const moveFile = new FormData(f).get('move') === 'on';
+
+      if (action === 'skip') {
+        if (queue.length) {
+          queue.shift();
+          skipped++;
+        }
+        if (!queue.length) return { added, createdSubjects, skipped };
+        paintStack();
+        return false;
+      }
+
+      if (action === 'accept_all') {
+        const remaining: ParseSuggestion[] = [];
+        const acceptAllBtn = f.querySelector<HTMLButtonElement>('#batch-accept-all');
+        let processed = 0;
+        const totalAuto = countAutoReady();
+
+        for (const s of queue) {
+          if (s.duplicate) {
+            remaining.push(s);
+            continue;
+          }
+          const { target, catOpts } = defaultTargetForSuggestion(s);
+          if (!target) {
+            remaining.push(s);
+            continue;
+          }
+          processed++;
+          if (acceptAllBtn) acceptAllBtn.textContent = `Alocando ${processed}/${totalAuto}…`;
+          let subjectId = target;
+          if (target.startsWith('__new__:')) {
+            const optIdx = Number(target.split(':')[1] ?? 0);
+            const ns = catOpts[optIdx];
+            if (!ns) {
+              remaining.push(s);
+              continue;
+            }
+            subjectId = await ensureSubject(ns);
+          }
+          await addFileFromPath(subjectId, s.filePath, { moveFile, tags: [] });
+          added++;
+        }
+
+        queue = remaining;
+        if (!queue.length) return { added, createdSubjects, skipped };
+        paintStack();
+        return fail(
+          f,
+          `${processed} arquivo(s) alocado(s). Restam ${queue.length} para revisão manual (duplicatas ou sem destino automático).`,
+        );
+      }
+
+      // action === 'accept' (card atual da pilha)
+      const current = queue[0];
+      if (!current) return { added, createdSubjects, skipped };
+
+      const fd = new FormData(f);
+      const rawTarget = String(fd.get('target') ?? '').trim();
+      if (!rawTarget) {
+        return fail(f, `Escolha a matéria de destino para “${current.fileName}” ou clique em Pular.`, '[name=target]');
+      }
+
+      let subjectId = rawTarget;
+      if (rawTarget.startsWith('__new__:')) {
+        const optIdx = Number(rawTarget.split(':')[1] ?? 0);
+        const { catOpts } = defaultTargetForSuggestion(current);
+        const ns = catOpts[optIdx] ?? current.suggestedNewSubject;
+        if (!ns) return fail(f, 'Sugestão de nova matéria indisponível.');
+        subjectId = await ensureSubject(ns);
+      }
+
+      const tags = normalizeTags(String(fd.get('tags') ?? ''));
+      await addFileFromPath(subjectId, current.filePath, { moveFile, tags });
+      added++;
+      queue.shift();
+
+      if (!queue.length) return { added, createdSubjects, skipped };
+      paintStack();
+      return false;
+    },
+  });
+  return res ?? (added > 0 || createdSubjects > 0 ? { added, createdSubjects, skipped } : null);
 }

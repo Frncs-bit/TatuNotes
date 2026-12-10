@@ -1,9 +1,10 @@
 import { getRecent } from '../db';
+import { analyzeFolder } from '../repo';
 import { notifyChanged, setCurrentSemester, state } from '../state';
-import { isTauri, pickDocumentFiles } from '../tauri';
+import { isTauri, pickDocumentFiles, pickFolder } from '../tauri';
 import { trailFor } from '../ui/breadcrumb';
 import { esc, fmtDate, greeting, toast } from '../ui/dom';
-import { newMarkdownNoteDialog, newSubjectDialog, suggestAddDialog } from '../ui/forms';
+import { batchStackDialog, newMarkdownNoteDialog, newSubjectDialog, suggestAddDialog } from '../ui/forms';
 import { foliage, icon, natureIcon } from '../ui/icons';
 import { codeLanguageLabel } from '../ui/markdown';
 import { thumbHTML } from '../ui/viewer';
@@ -35,6 +36,7 @@ export async function homeView(root: HTMLElement) {
         ${hasSemester ? `
         <div class="head-actions">
           ${canSuggestAdd ? `<button type="button" class="btn primary" id="home-add-doc">${icon.plus} Adicionar documento</button>` : ''}
+          ${canSuggestAdd ? `<button type="button" class="btn ghost" id="home-sort-folder">${icon.upload} Organizar pasta</button>` : ''}
           <button type="button" class="btn ghost" id="home-new-note">Nova nota</button>
         </div>` : ''}
       </div>
@@ -75,6 +77,29 @@ export async function homeView(root: HTMLElement) {
         notifyChanged();
       } else if (state.subjects.length === 0) {
         toast('Nenhuma matéria reconhecida no banco padrão. Crie uma matéria neste semestre primeiro.');
+      }
+    });
+    root.querySelector('#home-sort-folder')?.addEventListener('click', async () => {
+      if (!state.currentSemesterId) return;
+      const folder = await pickFolder('Escolher pasta para organizar em lote');
+      if (!folder) return;
+      toast('Analisando arquivos da pasta…');
+      try {
+        const scan = await analyzeFolder(state.currentSemesterId, folder, false);
+        if (!scan.suggestions.length) {
+          toast('Nenhum arquivo suportado encontrado nessa pasta.');
+          return;
+        }
+        const summary = await batchStackDialog(state.currentSemesterId, scan);
+        if (summary && (summary.added > 0 || summary.createdSubjects > 0)) {
+          const createdMsg = summary.createdSubjects
+            ? ` (${summary.createdSubjects} ${summary.createdSubjects === 1 ? 'matéria criada' : 'matérias criadas'})`
+            : '';
+          toast(`${summary.added} ${summary.added === 1 ? 'arquivo alocado' : 'arquivos alocados'}${createdMsg}`);
+          notifyChanged();
+        }
+      } catch (err) {
+        toast(err instanceof Error ? err.message : 'Erro ao analisar pasta');
       }
     });
     root.querySelector('#home-new-note')?.addEventListener('click', async () => {

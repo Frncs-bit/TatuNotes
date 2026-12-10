@@ -13,8 +13,8 @@ use crate::catalog::{
     match_existing_subject_to_catalog, rank_catalog_candidates, validate_catalog_json,
 };
 use crate::models::{
-    CatalogSummary, CoreError, CoreResult, DuplicateInfo, Item, ItemKind, ParseSuggestion,
-    Semester, Subject, SyncReport,
+    BatchScanResult, CatalogSummary, CoreError, CoreResult, DuplicateInfo, Item, ItemKind,
+    ParseSuggestion, Semester, Subject, SyncReport,
 };
 use crate::parser::{classify, extract_pdf_text, merge_terms, tokenize, SubjectProfile};
 
@@ -1332,6 +1332,82 @@ impl Library {
         })
     }
 
+    // ---------- Organização em lote (pasta) ----------
+    fn collect_folder_files(
+        dir: &Path,
+        recursive: bool,
+        supported: &mut Vec<PathBuf>,
+        skipped: &mut usize,
+    ) -> CoreResult<()> {
+        for entry in fs::read_dir(dir)? {
+            let entry = entry?;
+            let path = entry.path();
+            let Some(name) = path.file_name().and_then(|n| n.to_str()) else {
+                continue;
+            };
+            if name.starts_with('.') {
+                continue;
+            }
+            if path.is_dir() {
+                if recursive {
+                    Self::collect_folder_files(&path, true, supported, skipped)?;
+                }
+                continue;
+            }
+            if !path.is_file() {
+                continue;
+            }
+            if infer_kind_and_mime(name, None).is_some() {
+                supported.push(path);
+            } else {
+                *skipped += 1;
+            }
+        }
+        Ok(())
+    }
+
+    pub fn analyze_folder(
+        &self,
+        semester_id: &str,
+        folder_path: &Path,
+        recursive: bool,
+    ) -> CoreResult<BatchScanResult> {
+        if !folder_path.is_dir() {
+            return Err(CoreError::InvalidInput("A pasta selecionada não existe".into()));
+        }
+        let mut supported = Vec::new();
+        let mut skipped_count = 0usize;
+        Self::collect_folder_files(folder_path, recursive, &mut supported, &mut skipped_count)?;
+        supported.sort_by(|a, b| {
+            a.file_name()
+                .and_then(|n| n.to_str())
+                .unwrap_or("")
+                .to_lowercase()
+                .cmp(
+                    &b.file_name()
+                        .and_then(|n| n.to_str())
+                        .unwrap_or("")
+                        .to_lowercase(),
+                )
+        });
+
+        let total_files = supported.len() + skipped_count;
+        let mut suggestions = Vec::with_capacity(supported.len());
+        for p in supported {
+            match self.analyze_file(semester_id, &p) {
+                Ok(sug) => suggestions.push(sug),
+                Err(_) => skipped_count += 1,
+            }
+        }
+
+        Ok(BatchScanResult {
+            folder_path: folder_path.to_string_lossy().to_string(),
+            total_files,
+            skipped_count,
+            suggestions,
+        })
+    }
+
     // ---------- Catálogo Padrão (Export / Import / Reset) ----------
     pub fn get_catalog_summary(&self) -> CatalogSummary {
         let (cat, custom) = load_active_catalog(&self.root);
@@ -1636,5 +1712,46 @@ mod tests {
         let reset = lib.reset_catalog().unwrap();
         assert!(!reset.custom);
         assert!(reset.subject_count >= 100);
+    }
+
+    #[test]
+    fn storage_analyze_folder_scans_supported_and_skips_unsupported() {
+        let tmp = tempdir().unwrap();
+        let lib = Library::open(tmp.path().to_path_buf()).unwrap();
+        let sem = lib.create_semester("2026.2").unwrap();
+        let _calc = lib
+            .create_subject(&sem.id, "Cálculo I", "#6B7F4E", "folha", vec!["integral".into(), "derivada".into()])
+            .unwrap();
+
+        let inbox = tempdir().unwrap();
+        fs::write(inbox.path().join("lista_derivadas.md"), "Lista de integral definida e derivada parcial").unwrap();
+        fs::write(
+            inbox.path().join("fbd_normalizacao.txt"),
+            "CK0443 SQL normalização 1fn 2fn 3fn bcnf chave primária chave estrangeira álgebra relacional",
+        )
+        .unwrap();
+        fs::write(inbox.path().join("instalador.exe"), b"binary").unwrap();
+        fs::create_dir_all(inbox.path().join("sub")).unwrap();
+        fs::write(inbox.path().join("sub").join("nested.md"), "Nota em subpasta sobre dijkstra bfs grafos").unwrap();
+
+        // Não recursivo: 2 suportados + 1 ignorado (.exe)
+        let res_flat = lib.analyze_folder(&sem.id, inbox.path(), false).unwrap();
+        assert_eq!(res_flat.suggestions.len(), 2);
+        assert_eq!(res_flat.skipped_count, 1);
+        assert_eq!(res_flat.total_files, 3);
+        let fbd_sug = res_flat
+            .suggestions
+            .iter()
+            .find(|s| s.file_name == "fbd_normalizacao.txt")
+            .unwrap();
+        assert_eq!(
+            fbd_sug.suggested_new_subject.as_ref().map(|s| s.name.as_str()),
+            Some("Fundamentos de Bancos de Dados")
+        );
+
+        // Recursivo: inclui nested.md da subpasta
+        let res_rec = lib.analyze_folder(&sem.id, inbox.path(), true).unwrap();
+        assert_eq!(res_rec.suggestions.len(), 3);
+        assert_eq!(res_rec.skipped_count, 1);
     }
 }

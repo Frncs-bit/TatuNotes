@@ -4,7 +4,7 @@ use std::sync::Mutex;
 
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager, State};
-use webfacul_core::{CatalogSummary, Item, Library, ParseSuggestion, Semester, Subject, SyncReport};
+use webfacul_core::{BatchScanResult, CatalogSummary, Item, Library, ParseSuggestion, Semester, Subject, SyncReport};
 
 struct AppState {
     library: Mutex<Option<Library>>,
@@ -371,6 +371,18 @@ fn analyze_file(
 }
 
 #[tauri::command]
+fn analyze_folder(
+    state: State<AppState>,
+    semester_id: String,
+    folder_path: String,
+    recursive: bool,
+) -> Result<BatchScanResult, String> {
+    with_lib(&state, |lib| {
+        lib.analyze_folder(&semester_id, Path::new(&folder_path), recursive)
+    })
+}
+
+#[tauri::command]
 fn get_catalog_summary(state: State<AppState>) -> Result<CatalogSummary, String> {
     with_lib(&state, |lib| Ok(lib.get_catalog_summary()))
 }
@@ -434,6 +446,7 @@ pub fn run() {
             push_recent,
             get_recent,
             analyze_file,
+            analyze_folder,
             get_catalog_summary,
             export_catalog_json,
             import_catalog_json,

@@ -62,8 +62,17 @@ export interface ParseSuggestion {
   suggestedNewSubjects: NewSubjectSuggestion[];
 }
 
+export interface BatchScanResult {
+  folderPath: string;
+  totalFiles: number;
+  skippedCount: number;
+  suggestions: ParseSuggestion[];
+}
+
 export { invoke, convertFileSrc };
 
+export const analyzeFolder = (semesterId: string, folderPath: string, recursive = false) =>
+  invoke<BatchScanResult>('analyze_folder', { semesterId, folderPath, recursive });
 export const getCatalogSummary = () => invoke<CatalogSummary>('get_catalog_summary');
 export const exportCatalogJson = () => invoke<string>('export_catalog_json');
 export const importCatalogJson = (rawJson: string) => invoke<CatalogSummary>('import_catalog_json', { rawJson });
