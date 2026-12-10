@@ -39,8 +39,17 @@
         "taxa de variação",
         "função real",
         "primitiva",
-        "antiderivada"
-      ]
+        "antiderivada",
+        "teorema do valor médio",
+        "teorema de rolle",
+        "frações parciais",
+        "substituição trigonométrica",
+        "ponto de inflexão",
+        "integral imprópria",
+        "diferencial"
+      ],
+      "prerequisites": [],
+      "keywordWeights": {}
     },
     {
       "code": "CK0253",
@@ -66,8 +75,20 @@
         "ética profissional",
         "história da computação",
         "iniciação científica",
-        "graduação em computação"
-      ]
+        "graduação em computação",
+        "revisão bibliográfica",
+        "resumo expandido",
+        "normas abnt",
+        "lattes",
+        "pós-graduação",
+        "mercado de tecnologia",
+        "palestra técnica",
+        "grupos de pesquisa",
+        "monografia",
+        "plágio acadêmico"
+      ],
+      "prerequisites": [],
+      "keywordWeights": {}
     },
     {
       "code": "CB0661",
@@ -101,8 +122,17 @@
         "cardinalidade",
         "enumerabilidade",
         "demonstração",
-        "prova por contradição"
-      ]
+        "prova por contradição",
+        "princípio da inclusão-exclusão",
+        "relação de recorrência",
+        "função geradora",
+        "conjunto potência",
+        "produto cartesiano",
+        "grafo simples",
+        "álgebra de conjuntos"
+      ],
+      "prerequisites": [],
+      "keywordWeights": {}
     },
     {
       "code": "CK0211",
@@ -138,8 +168,18 @@
         "linguagem c",
         "fluxograma",
         "pseudocódigo",
-        "lógica de programação"
-      ]
+        "lógica de programação",
+        "escopo de variável",
+        "operador lógico",
+        "laço aninhado",
+        "tipo de dado",
+        "depuração",
+        "modularização",
+        "testes de mesa",
+        "entrada padrão"
+      ],
+      "prerequisites": [],
+      "keywordWeights": {}
     },
     {
       "code": "CK0169",
@@ -177,8 +217,20 @@
         "complemento de dois",
         "verilog",
         "vhdl",
-        "clock"
-      ]
+        "clock",
+        "porta nand",
+        "porta nor",
+        "porta xor",
+        "teorema de de morgan",
+        "forma canônica",
+        "mintermo",
+        "maxtermo",
+        "circuitos aritméticos",
+        "ula",
+        "memória rom"
+      ],
+      "prerequisites": [],
+      "keywordWeights": {}
     },
     {
       "code": "CB0535",
@@ -212,8 +264,21 @@
         "série numérica",
         "convergência",
         "sequência infinita",
-        "matriz hessiana"
-      ]
+        "matriz hessiana",
+        "teste da razão",
+        "teste da integral",
+        "série de potências",
+        "raio de convergência",
+        "série alternada",
+        "extremos locais",
+        "ponto de sela",
+        "teorema de fubini",
+        "curva de nível"
+      ],
+      "prerequisites": [
+        "CB0534"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CB0589",
@@ -222,7 +287,6 @@
         "CB0589",
         "AlgLin",
         "AL",
-        "Álgebra",
         "CB0537",
         "CB0582"
       ],
@@ -249,8 +313,19 @@
         "ortogonalidade",
         "gram-schmidt",
         "decomposição svd",
-        "posto da matriz"
-      ]
+        "posto da matriz",
+        "vetor",
+        "subespaço vetorial",
+        "polinômio característico",
+        "matriz inversa",
+        "matriz transposta",
+        "matriz simétrica",
+        "matriz ortogonal",
+        "projeção ortogonal",
+        "espaço euclidiano"
+      ],
+      "prerequisites": [],
+      "keywordWeights": {}
     },
     {
       "code": "CK0209",
@@ -289,8 +364,21 @@
         "heapsort",
         "ponteiro",
         "alocação dinâmica",
-        "complexidade assintótica"
-      ]
+        "complexidade assintótica",
+        "busca binária",
+        "percurso em ordem",
+        "pré-ordem",
+        "pós-ordem",
+        "balanceamento de árvore",
+        "fator de carga",
+        "lista circular",
+        "nó sentinela"
+      ],
+      "prerequisites": [
+        "CB0661",
+        "CK0211"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CK0226",
@@ -323,8 +411,22 @@
         "valgrind",
         "linguagem c",
         "tipos abstratos de dados",
-        "tad"
-      ]
+        "tad",
+        "aritmética de ponteiros",
+        "ponteiro para função",
+        "union",
+        "enum",
+        "pré-processador",
+        "macro",
+        "alocação contígua",
+        "realloc",
+        "calloc",
+        "vazamento de memória"
+      ],
+      "prerequisites": [
+        "CK0211"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CK0170",
@@ -363,8 +465,20 @@
         "manchester",
         "detecção de erro",
         "crc",
-        "paridade"
-      ]
+        "paridade",
+        "código de hamming",
+        "modulação qam",
+        "ask",
+        "fsk",
+        "psk",
+        "espectro eletromagnético",
+        "taxa de transmissão",
+        "baud rate",
+        "pcm",
+        "ruído térmico"
+      ],
+      "prerequisites": [],
+      "keywordWeights": {}
     },
     {
       "code": "CK0220",
@@ -398,8 +512,22 @@
         "teorema da compacidade",
         "interpretação",
         "modelo semântico",
-        "prolog"
-      ]
+        "prolog",
+        "forma normal disjuntiva",
+        "fnd",
+        "skolemização",
+        "herbrand",
+        "silogismo",
+        "modus ponens",
+        "inferência lógica",
+        "equivalência lógica",
+        "substituição",
+        "renormalização"
+      ],
+      "prerequisites": [
+        "CB0661"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CC0261",
@@ -437,8 +565,21 @@
         "teste de hipótese",
         "p-valor",
         "regressão linear",
-        "estimador"
-      ]
+        "estimador",
+        "distribuição geométrica",
+        "distribuição uniforme",
+        "distribuição t-student",
+        "qui-quadrado",
+        "função densidade",
+        "função massa",
+        "lei dos grandes números",
+        "erro tipo i",
+        "erro tipo ii"
+      ],
+      "prerequisites": [
+        "CB0534"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CK0111",
@@ -477,8 +618,20 @@
         "coloração",
         "grafo bipartido",
         "ciclo euleriano",
-        "ciclo hamiltoniano"
-      ]
+        "ciclo hamiltoniano",
+        "matriz de adjacência",
+        "lista de adjacência",
+        "pontes e articulações",
+        "corte mínimo",
+        "teorema fluxo máximo corte mínimo",
+        "emparelhamento máximo",
+        "dag",
+        "árvore de busca"
+      ],
+      "prerequisites": [
+        "CK0209"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CK0235",
@@ -516,8 +669,23 @@
         "teste unitário",
         "junit",
         "gui",
-        "eventos"
-      ]
+        "eventos",
+        "composição",
+        "agregação",
+        "sobrecarga",
+        "sobrescrita",
+        "construtor",
+        "modificador de acesso",
+        "serialização",
+        "stream",
+        "lambda",
+        "mock"
+      ],
+      "prerequisites": [
+        "CK0209",
+        "CK0226"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CK0195",
@@ -555,8 +723,21 @@
         "barramento",
         "interrupção",
         "dma",
-        "entrada e saída"
-      ]
+        "entrada e saída",
+        "ciclo de busca e execução",
+        "registrador de propósito geral",
+        "cache l1 l2",
+        "write-through",
+        "write-back",
+        "superescalar",
+        "execução fora de ordem",
+        "endianness",
+        "memória principal"
+      ],
+      "prerequisites": [
+        "CK0169"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CK0203",
@@ -592,8 +773,20 @@
         "subsequência comum máxima",
         "huffman",
         "corretude",
-        "invariante de laço"
-      ]
+        "invariante de laço",
+        "notação ômega",
+        "notação theta",
+        "árvore de recursão",
+        "método da substituição",
+        "programação dinâmica bottom-up",
+        "corte de hastes",
+        "multiplicação de cadeias de matrizes",
+        "caminho mínimo"
+      ],
+      "prerequisites": [
+        "CK0111"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CK0047",
@@ -628,8 +821,22 @@
         "lagrange",
         "polinômio de newton",
         "spline cúbica",
-        "mínimos quadrados"
-      ]
+        "mínimos quadrados",
+        "erro absoluto",
+        "erro relativo",
+        "propagação de erros",
+        "convergência quadrática",
+        "fatoração lu",
+        "norma matricial",
+        "número de condição",
+        "ajuste de curvas",
+        "diferenças divididas"
+      ],
+      "prerequisites": [
+        "CK0226",
+        "CB0534"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CK0245",
@@ -666,8 +873,23 @@
         "malha poligonal",
         "curva de bézier",
         "b-spline",
-        "modelo de cor rgb"
-      ]
+        "modelo de cor rgb",
+        "vetor normal",
+        "coordenadas baricêntricas",
+        "transformação de câmera",
+        "frustum",
+        "anti-aliasing",
+        "mapeamento uv",
+        "vertex shader",
+        "fragment shader",
+        "culling",
+        "iluminação difusa"
+      ],
+      "prerequisites": [
+        "CB0589",
+        "CK0226"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CK0443",
@@ -708,8 +930,23 @@
         "3fn",
         "bcnf",
         "decomposição sem perdas",
-        "postgresql"
-      ]
+        "postgresql",
+        "chave candidata",
+        "superchave",
+        "cardinalidade",
+        "entidade fraca",
+        "especialização e generalização",
+        "ddl",
+        "dml",
+        "left join",
+        "having",
+        "trigger básico",
+        "fecho de atributos"
+      ],
+      "prerequisites": [
+        "CK0211"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CK0115",
@@ -744,8 +981,22 @@
         "passagem de parâmetros",
         "semântica",
         "sintaxe",
-        "bnf"
-      ]
+        "bnf",
+        "currying",
+        "pattern matching",
+        "tipo algébrico",
+        "polimorfismo paramétrico",
+        "coerção de tipos",
+        "sobrecarga",
+        "ligação estática",
+        "ligação dinâmica",
+        "gerenciamento de memória",
+        "ativação de registro"
+      ],
+      "prerequisites": [
+        "CK0211"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CK0247",
@@ -779,8 +1030,22 @@
         "gerência de configuração",
         "git",
         "estimativa",
-        "manutenção de software"
-      ]
+        "manutenção de software",
+        "levantamento de requisitos",
+        "prototipagem",
+        "backlog do produto",
+        "sprint",
+        "kanban board",
+        "diagrama de componentes",
+        "rastreabilidade",
+        "teste de aceitação",
+        "validação de requisitos",
+        "métricas ágeis"
+      ],
+      "prerequisites": [
+        "CK0226"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CK0048",
@@ -813,8 +1078,23 @@
         "método das potências",
         "qr",
         "equação diferencial parcial",
-        "edp"
-      ]
+        "edp",
+        "runge-kutta quarta ordem",
+        "erro de truncamento",
+        "estabilidade numérica",
+        "método implícito",
+        "método explícito",
+        "sistema de edos",
+        "diferenças centradas",
+        "extrapolação de richardson",
+        "crank-nicolson"
+      ],
+      "prerequisites": [
+        "CK0047",
+        "CB0535",
+        "CB0589"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CK0249",
@@ -857,8 +1137,22 @@
         "arp",
         "switch",
         "socket",
-        "wireshark"
-      ]
+        "wireshark",
+        "three-way handshake",
+        "janela deslizante",
+        "slow start",
+        "roteamento por vetor de distância",
+        "estado de enlace",
+        "icmp",
+        "dhcp",
+        "http/2",
+        "tls básico",
+        "vlan"
+      ],
+      "prerequisites": [
+        "CK0170"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CK0095",
@@ -898,8 +1192,22 @@
         "log",
         "aries",
         "checkpoint",
-        "wal"
-      ]
+        "wal",
+        "página de disco",
+        "slotted page",
+        "catálogo do sistema",
+        "custo de i/o",
+        "estatísticas de seletividade",
+        "histograma",
+        "isolamento de transações",
+        "mvcc",
+        "timestamp ordering",
+        "write-ahead logging"
+      ],
+      "prerequisites": [
+        "CK0443"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CK0248",
@@ -933,8 +1241,23 @@
         "cadeia de markov",
         "planejamento",
         "aprendizado de máquina",
-        "árvore de decisão"
-      ]
+        "árvore de decisão",
+        "espaço de estados",
+        "heurística admissível",
+        "busca bidirecional",
+        "backtracking cronológico",
+        "arco consistência",
+        "lógica fuzzy",
+        "ontologia",
+        "cadeia oculta de markov",
+        "q-learning",
+        "perceptrons"
+      ],
+      "prerequisites": [
+        "CK0209",
+        "CC0261"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CK0234",
@@ -973,8 +1296,22 @@
         "lru",
         "sistema de arquivos",
         "inode",
-        "linux"
-      ]
+        "linux",
+        "troca de contexto",
+        "escalonamento multinível",
+        "prioridade",
+        "inversão de prioridade",
+        "thrashing",
+        "page fault",
+        "tabela de páginas",
+        "copy-on-write",
+        "buffering",
+        "driver de dispositivo"
+      ],
+      "prerequisites": [
+        "CK0195"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CK0192",
@@ -1007,8 +1344,22 @@
         "coesão",
         "especificação de casos de uso",
         "arquitetura de software",
-        "contrato de operação"
-      ]
+        "contrato de operação",
+        "responsabilidade de classe",
+        "baixo acoplamento",
+        "alta coesão",
+        "inversão de dependência",
+        "arquitetura hexagonal",
+        "diagrama de implantação",
+        "diagrama de pacotes",
+        "estudo de viabilidade",
+        "protótipo de interface",
+        "refinamento de modelo"
+      ],
+      "prerequisites": [
+        "CK0235"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CK0118",
@@ -1040,8 +1391,22 @@
         "autômato com pilha",
         "ap",
         "hierarquia de chomsky",
-        "linguagem sensível ao contexto"
-      ]
+        "linguagem sensível ao contexto",
+        "fecho de kleene",
+        "concatenação",
+        "transição vazia",
+        "epsilon-transição",
+        "equivalência afd afn",
+        "propriedades de fechamento",
+        "ambiguidade gramatical",
+        "eliminação de recursão à esquerda",
+        "cyk",
+        "forma normal de greibach"
+      ],
+      "prerequisites": [
+        "CK0220"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CK0202",
@@ -1077,8 +1442,24 @@
         "otimização de código",
         "geração de código",
         "alocação de registradores",
-        "llvm"
-      ]
+        "llvm",
+        "autômato lr(0)",
+        "slr",
+        "lookahead",
+        "conjunto first",
+        "conjunto follow",
+        "gramática de atributos",
+        "verificação de escopo",
+        "grafo de fluxo de controle",
+        "eliminação de código morto",
+        "propagação de constantes",
+        "coloração de registradores"
+      ],
+      "prerequisites": [
+        "CK0115",
+        "CK0195"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CK0096",
@@ -1111,8 +1492,22 @@
         "sat",
         "pspace",
         "hierarquia polinomial",
-        "diagonalização"
-      ]
+        "diagonalização",
+        "linguagem decidível",
+        "linguagem reconhecível",
+        "redução por mapeamento",
+        "teorema da recursão",
+        "máquina de turing não determinística",
+        "codificação de máquinas",
+        "3-sat",
+        "clique",
+        "cobertura de vértices",
+        "espaço logarítmico"
+      ],
+      "prerequisites": [
+        "CK0118"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CK0212",
@@ -1141,8 +1536,20 @@
         "sustentabilidade",
         "mercado de trabalho em ti",
         "cidadania digital",
-        "desinformação"
-      ]
+        "desinformação",
+        "governança da internet",
+        "neutralidade de rede",
+        "acessibilidade digital",
+        "trabalho remoto",
+        "automação e emprego",
+        "soberania de dados",
+        "transparência algorítmica",
+        "regulação de ia",
+        "segurança digital",
+        "código de ética"
+      ],
+      "prerequisites": [],
+      "keywordWeights": {}
     },
     {
       "code": "CCP0001",
@@ -1156,15 +1563,29 @@
       "color": "#8FA382",
       "icon": "sol",
       "keywords": [
-        "atividades complementares",
         "certificado",
         "carga horária complementar",
         "extensão",
         "monitoria",
         "iniciação científica",
         "evento acadêmico",
-        "relatório de atividades"
-      ]
+        "relatório de atividades",
+        "participação em congresso",
+        "curso de extensão",
+        "estágio não obrigatório",
+        "publicação de artigo",
+        "palestra",
+        "workshop",
+        "hackathon",
+        "representação estudantil",
+        "voluntariado",
+        "comprovante de horas",
+        "integralização curricular",
+        "minicurso",
+        "semana acadêmica"
+      ],
+      "prerequisites": [],
+      "keywordWeights": {}
     },
     {
       "code": "CK0243",
@@ -1187,8 +1608,24 @@
         "model checking",
         "abstração",
         "refinamento",
-        "propriedade de segurança"
-      ]
+        "propriedade de segurança",
+        "asserção formal",
+        "contraexemplo",
+        "sat-based analysis",
+        "escopo finito",
+        "assinatura alloy",
+        "relação binária",
+        "fecho transitivo",
+        "predicado formal",
+        "especificação declarativa",
+        "máquina de estados abstrata",
+        "propriedade de vivacidade",
+        "verificação automática"
+      ],
+      "prerequisites": [
+        "CK0220"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CK0190",
@@ -1215,8 +1652,24 @@
         "tablespace",
         "monitoramento",
         "postgresql",
-        "oracle"
-      ]
+        "oracle",
+        "vacuum",
+        "reindexação",
+        "plano de contingência",
+        "ponto de recuperação",
+        "pitr",
+        "failover",
+        "cluster de banco",
+        "gerência de usuários",
+        "privilégios",
+        "criptografia em repouso",
+        "estatísticas de tabela",
+        "pool de conexões"
+      ],
+      "prerequisites": [
+        "CK0443"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "ED0049",
@@ -1239,8 +1692,22 @@
         "recursos humanos",
         "finanças corporativas",
         "processo decisório",
-        "cultura organizacional"
-      ]
+        "cultura organizacional",
+        "análise swot",
+        "cadeia de valor",
+        "gestão de operações",
+        "indicadores kpi",
+        "governança corporativa",
+        "gestão de pessoas",
+        "comportamento organizacional",
+        "orçamento empresarial",
+        "posicionamento de mercado",
+        "estratégia competitiva",
+        "logística",
+        "gestão da qualidade"
+      ],
+      "prerequisites": [],
+      "keywordWeights": {}
     },
     {
       "code": "CC0325",
@@ -1266,8 +1733,25 @@
         "fatoração de cholesky",
         "householder",
         "givens",
-        "autovalores em larga escala"
-      ]
+        "autovalores em larga escala",
+        "norma de frobenius",
+        "matriz tridiagonal",
+        "matriz de hessenberg",
+        "método de lanczos",
+        "método de arnoldi",
+        "pré-condicionador",
+        "jacobi para autovalores",
+        "pseudo-inversa",
+        "mínimos quadrados lineares",
+        "aritmética de ponto flutuante",
+        "decomposição de schur",
+        "algoritmo qr com deslocamento"
+      ],
+      "prerequisites": [
+        "CB0589",
+        "CK0047"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CK0132",
@@ -1293,8 +1777,24 @@
         "primal-dual",
         "inaproximabilidade",
         "max-cut",
-        "escalonamento"
-      ]
+        "escalonamento",
+        "fator de aproximação",
+        "algoritmo 2-aproximativo",
+        "arredondamento aleatório",
+        "programação semidefinida",
+        "sdp",
+        "árvore de steiner",
+        "k-centros",
+        "bin packing",
+        "empacotamento",
+        "max-sat",
+        "lacuna de integralidade",
+        "redução preservando aproximação"
+      ],
+      "prerequisites": [
+        "CK0203"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CK0133",
@@ -1321,8 +1821,24 @@
         "falha bizantina",
         "snapshot global",
         "chandy-lamport",
-        "impossibilidade flp"
-      ]
+        "impossibilidade flp",
+        "modelo síncrono",
+        "modelo assíncrono",
+        "difusão confiável",
+        "broadcast atômico",
+        "detector de falhas",
+        "consenso bizantino",
+        "pbft",
+        "anel lógico",
+        "exclusão mútua ricart-agrawala",
+        "algoritmo do valentão",
+        "estabilização automática",
+        "corte consistente"
+      ],
+      "prerequisites": [
+        "CK0203"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CK0134",
@@ -1350,8 +1866,24 @@
         "gpu",
         "balanceamento de carga",
         "trabalho e profundidade",
-        "work-span"
-      ]
+        "work-span",
+        "modelo bsp",
+        "lei de gustafson",
+        "granulosidade",
+        "barreira de sincronização",
+        "redução paralela",
+        "contração de árvores",
+        "euler tour paralelo",
+        "multiplicação de matrizes paralela",
+        "memória compartilhada",
+        "memória distribuída",
+        "false sharing",
+        "overhead de comunicação"
+      ],
+      "prerequisites": [
+        "CK0203"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CK0191",
@@ -1379,8 +1911,23 @@
         "miller-rabin",
         "passeio aleatório",
         "cadeia de markov",
-        "método probabilístico"
-      ]
+        "método probabilístico",
+        "desigualdade de jensen",
+        "método das probabilidades condicionais",
+        "lema local de lovász",
+        "caminhada aleatória",
+        "tempo de mistura",
+        "algoritmo de freivalds",
+        "bloom filter",
+        "skip list",
+        "tabela hash perfeita",
+        "amostragem de reservatório",
+        "derandomização"
+      ],
+      "prerequisites": [
+        "CK0203"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CK0171",
@@ -1409,8 +1956,25 @@
         "corpo rígido",
         "detecção de colisão",
         "tecido",
-        "fluido"
-      ]
+        "fluido",
+        "curva de hermite",
+        "curva catmull-rom",
+        "blend shapes",
+        "morphing",
+        "cinemática de articulações",
+        "jacobiana inversa",
+        "integração de verlet",
+        "runge-kutta físico",
+        "restrições de posição",
+        "pbd",
+        "simulação de fluidos sph",
+        "malha deformável",
+        "tweening"
+      ],
+      "prerequisites": [
+        "CK0245"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CK0193",
@@ -1445,8 +2009,24 @@
         "gradiente descendente",
         "precisão e revocação",
         "roc",
-        "scikit-learn"
-      ]
+        "scikit-learn",
+        "viés e variância",
+        "bias-variance",
+        "regularização l1 lasso",
+        "regularização l2 ridge",
+        "boosting",
+        "gradient boosting",
+        "xgboost",
+        "adaboost",
+        "matriz de confusão",
+        "curva auc",
+        "engenharia de atributos"
+      ],
+      "prerequisites": [
+        "CB0589",
+        "CK0226"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CK0475",
@@ -1476,8 +2056,24 @@
         "inferência variacional",
         "mcmc",
         "gibbs sampling",
-        "modelos gráficos probabilísticos"
-      ]
+        "modelos gráficos probabilísticos",
+        "família exponencial",
+        "priori conjugada",
+        "distribuição de dirichlet",
+        "distribuição beta",
+        "latente",
+        "elbo",
+        "divergência kl",
+        "metropolis-hastings",
+        "hmc",
+        "rede bayesiana",
+        "campo aleatório de markov",
+        "filtro de kalman"
+      ],
+      "prerequisites": [
+        "CK0193"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CK0097",
@@ -1503,8 +2099,24 @@
         "lógica de primeira ordem",
         "satisfatibilidade",
         "teorias decidíveis",
-        "verificação formal"
-      ]
+        "verificação formal",
+        "cláusula aprendida",
+        "backjumping",
+        "heurística vsids",
+        "resolução proposicional",
+        "forma normal prenex",
+        "teoria da igualdade",
+        "aritmética linear",
+        "teoria de arrays",
+        "bit-vectors",
+        "interpolação de craig",
+        "nelson-oppen",
+        "satisfação módulo teorias"
+      ],
+      "prerequisites": [
+        "CK0220"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CK0196",
@@ -1529,8 +2141,24 @@
         "teorema cap",
         "consistência eventual",
         "sharding",
-        "controle de concorrência distribuído"
-      ]
+        "controle de concorrência distribuído",
+        "transparência de localização",
+        "transparência de fragmentação",
+        "alocação replicada",
+        "protocolo de consenso",
+        "three-phase commit",
+        "lock distribuído",
+        "deadlock distribuído",
+        "otimização de consulta distribuída",
+        "catálogo distribuído",
+        "consistência forte",
+        "linearizabilidade",
+        "newsql"
+      ],
+      "prerequisites": [
+        "CK0443"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CK0139",
@@ -1559,8 +2187,24 @@
         "banco multimídia",
         "json",
         "esquema flexível",
-        "base"
-      ]
+        "base",
+        "modelo orientado a grafos",
+        "cypher",
+        "redis",
+        "hbase",
+        "consistência eventual",
+        "mapa-redução",
+        "índice espacial r-tree",
+        "postgis",
+        "geometria espacial",
+        "consulta por alcance",
+        "consulta k-nn",
+        "agregação de documentos"
+      ],
+      "prerequisites": [
+        "CK0443"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CK0197",
@@ -1592,8 +2236,24 @@
         "map",
         "ndcg",
         "expansão de consulta",
-        "feedback de relevância"
-      ]
+        "feedback de relevância",
+        "lematização",
+        "n-gramas",
+        "compressão de índices",
+        "gap encoding",
+        "código gama",
+        "hits",
+        "autoridade e hub",
+        "modelo probabilístico",
+        "okapi bm25",
+        "rocchio",
+        "avaliação trec",
+        "recuperação semântica"
+      ],
+      "prerequisites": [
+        "CK0443"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CB0536",
@@ -1621,8 +2281,24 @@
         "campo conservativo",
         "função potencial",
         "parametrização de curvas",
-        "parametrização de superfícies"
-      ]
+        "parametrização de superfícies",
+        "curva regular",
+        "comprimento de arco",
+        "orientação de superfície",
+        "fluxo de campo vetorial",
+        "circulação",
+        "campo irrotacional",
+        "campo solenoidal",
+        "laplaciano",
+        "operador nabla",
+        "teorema fundamental das integrais de linha",
+        "independência do caminho",
+        "superfície parametrizada"
+      ],
+      "prerequisites": [
+        "CB0535"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CK0098",
@@ -1650,8 +2326,22 @@
         "análise de grafos em larga escala",
         "pagerank",
         "detecção de comunidades",
-        "amostragem de fluxo"
-      ]
+        "amostragem de fluxo",
+        "sketching",
+        "hyperloglog",
+        "count-min sketch",
+        "algoritmo flajolet-martin",
+        "amostragem em fluxo",
+        "similaridade de jaccard",
+        "assinatura minhash",
+        "banding",
+        "fatoração de matrizes",
+        "als",
+        "grafos massivos",
+        "pregel"
+      ],
+      "prerequisites": [],
+      "keywordWeights": {}
     },
     {
       "code": "CK0214",
@@ -1678,8 +2368,25 @@
         "github",
         "comunidade",
         "governança open source",
-        "contribuição"
-      ]
+        "contribuição",
+        "copyleft",
+        "licença permissiva",
+        "fork",
+        "merge request",
+        "versionamento semântico",
+        "changelog",
+        "documentação aberta",
+        "mantenedor",
+        "triagem de bugs",
+        "código de conduta",
+        "integração contínua",
+        "release aberto",
+        "repositório comunitário"
+      ],
+      "prerequisites": [
+        "CK0235"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CC0343",
@@ -1704,8 +2411,24 @@
         "matroide",
         "poliedro de emparelhamento",
         "otimização combinatória",
-        "programação linear inteira"
-      ]
+        "programação linear inteira",
+        "teorema de minkowski-weyl",
+        "cone poliédrico",
+        "dimensão de poliedro",
+        "face de poliedro",
+        "separação e otimização",
+        "método dos elipsoides",
+        "poliedro de árvore geradora",
+        "emparelhamento perfeito",
+        "desigualdade de blossom",
+        "matriz totalmente unimodular",
+        "sistema dualmente integral",
+        "tdi"
+      ],
+      "prerequisites": [
+        "CC0263"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CK0198",
@@ -1735,8 +2458,24 @@
         "ip",
         "teorema pcp",
         "oráculos",
-        "relativização"
-      ]
+        "relativização",
+        "máquina de turing alternante",
+        "classe ap",
+        "classe bqp",
+        "classe #p",
+        "teorema de toda",
+        "teorema de sipser-gács-lautemann",
+        "teorema de barrington",
+        "circuitos nc",
+        "p/poly",
+        "teorema de karp-lipton",
+        "am e ma",
+        "protocolo soma-check"
+      ],
+      "prerequisites": [
+        "CK0203"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CK0199",
@@ -1759,8 +2498,25 @@
         "estruturas finitas",
         "expressividade lógica",
         "teorema de immerman-vardi",
-        "p e np"
-      ]
+        "p e np",
+        "lógica de primeira ordem fo",
+        "lógica monádica de segunda ordem",
+        "mso",
+        "ponto fixo inflacionário",
+        "ponto fixo parcial",
+        "fecho transitivo",
+        "lógica com contagem",
+        "classe ac0",
+        "classe nl",
+        "teorema de abiteboul-vianu",
+        "estruturas ordenadas",
+        "invariância por ordem",
+        "jogos de pebbling"
+      ],
+      "prerequisites": [
+        "CK0220"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CK0148",
@@ -1787,8 +2543,26 @@
         "profiling",
         "escalabilidade forte",
         "escalabilidade fraca",
-        "balanceamento de carga"
-      ]
+        "balanceamento de carga",
+        "hierarquia de memória",
+        "roofline model",
+        "avx",
+        "sse",
+        "thread block",
+        "warp",
+        "memória compartilhada gpu",
+        "coalescência de memória",
+        "numa",
+        "afinidade de thread",
+        "profiling gprof",
+        "otimização de laços",
+        "loop unrolling"
+      ],
+      "prerequisites": [
+        "CK0203",
+        "CK0234"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CK0246",
@@ -1817,8 +2591,25 @@
         "volume rendering",
         "malhas de subdivisão",
         "aceleração bvh",
-        "kd-tree"
-      ]
+        "kd-tree",
+        "equação de renderização",
+        "monte carlo path tracing",
+        "importance sampling",
+        "ambient occlusion",
+        "ssao",
+        "mapeamento de ambiente",
+        "cubemap",
+        "screen space reflections",
+        "ray marching",
+        "signed distance fields",
+        "sdf",
+        "tessellation",
+        "tone mapping"
+      ],
+      "prerequisites": [
+        "CK0245"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CK0410",
@@ -1839,8 +2630,26 @@
         "apresentação de resultados",
         "comunicação científica",
         "público-alvo",
-        "visualização"
-      ]
+        "visualização",
+        "hierarquia visual",
+        "anotação de gráficos",
+        "escolha de gráfico",
+        "paleta de cores acessível",
+        "eliminação de ruído visual",
+        "contexto narrativo",
+        "arco narrativo",
+        "métricas-chave",
+        "relatório executivo",
+        "evidência visual",
+        "ética na visualização",
+        "gráfico enganoso",
+        "síntese de insights"
+      ],
+      "prerequisites": [
+        "CK0411",
+        "CK0284"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "EH0316",
@@ -1864,8 +2673,23 @@
         "partidas dobradas",
         "fluxo de caixa",
         "depreciação",
-        "regime de competência"
-      ]
+        "regime de competência",
+        "lançamento contábil",
+        "plano de contas",
+        "razonete",
+        "balancete de verificação",
+        "capital social",
+        "lucro líquido",
+        "margem operacional",
+        "custo das mercadorias vendidas",
+        "provisão",
+        "amortização",
+        "indicadores financeiros",
+        "liquidez corrente",
+        "endividamento"
+      ],
+      "prerequisites": [],
+      "keywordWeights": {}
     },
     {
       "code": "PD0075",
@@ -1887,8 +2711,23 @@
         "ancestralidade",
         "identidade",
         "quilombo",
-        "lei 10639"
-      ]
+        "lei 10639",
+        "ubuntu",
+        "matriz africana",
+        "religiões afro-brasileiras",
+        "oralidade africana",
+        "griot",
+        "reinos africanos",
+        "resistência negra",
+        "racismo estrutural",
+        "epistemologias do sul",
+        "literatura afro-brasileira",
+        "memória coletiva",
+        "patrimônio cultural",
+        "decolonialidade"
+      ],
+      "prerequisites": [],
+      "keywordWeights": {}
     },
     {
       "code": "CK0204",
@@ -1911,8 +2750,25 @@
         "teorema de courcelle",
         "cliquewidth",
         "separador",
-        "grafo cordal"
-      ]
+        "grafo cordal",
+        "saco de decomposição",
+        "nice tree decomposition",
+        "programação dinâmica em treewidth",
+        "branchwidth",
+        "pathwidth",
+        "rankwidth",
+        "grafo série-paralelo",
+        "grafo outerplanar",
+        "excluição de menor",
+        "teorema da grade",
+        "grid minor",
+        "clique-separator",
+        "decomposição em blocos"
+      ],
+      "prerequisites": [
+        "CK0111"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CK0205",
@@ -1945,8 +2801,25 @@
         "load balancer",
         "infraestrutura como código",
         "terraform",
-        "api gateway"
-      ]
+        "api gateway",
+        "auto scaling",
+        "observabilidade",
+        "telemetria",
+        "service mesh",
+        "mensageria em nuvem",
+        "object storage",
+        "s3",
+        "cdn",
+        "zero downtime",
+        "blue-green deployment",
+        "canary release",
+        "multi-tenancy",
+        "finops"
+      ],
+      "prerequisites": [
+        "CK0235"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CK0206",
@@ -1976,8 +2849,25 @@
         "gps",
         "notificação push",
         "consumo de api rest",
-        "permissões móveis"
-      ]
+        "permissões móveis",
+        "jetpack compose",
+        "swiftui",
+        "arquitetura mvvm",
+        "navegação mobile",
+        "acelerômetro",
+        "câmera nativa",
+        "offline-first mobile",
+        "sincronização em background",
+        "publicação play store",
+        "app store",
+        "gestos touch",
+        "otimização de bateria"
+      ],
+      "prerequisites": [
+        "CK0235",
+        "CK0195"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CK0207",
@@ -2011,8 +2901,25 @@
         "sessão",
         "cors",
         "spa",
-        "responsividade"
-      ]
+        "responsividade",
+        "semantic html",
+        "flexbox",
+        "css grid",
+        "fetch api",
+        "websocket",
+        "graphql",
+        "ssr",
+        "hydration",
+        "estado global",
+        "acessibilidade web",
+        "pwa",
+        "service worker",
+        "roteamento web"
+      ],
+      "prerequisites": [
+        "CK0235"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CK0445",
@@ -2035,8 +2942,22 @@
         "grpc",
         "consistência",
         "balanceamento de carga",
-        "orquestração de processos"
-      ]
+        "orquestração de processos",
+        "pub-sub",
+        "event-driven",
+        "cqrs",
+        "event sourcing",
+        "saga distribuída",
+        "idempotência",
+        "backpressure",
+        "serialização protobuf",
+        "fila de mensagens",
+        "dead-letter queue",
+        "particionamento por chave",
+        "processamento de fluxo"
+      ],
+      "prerequisites": [],
+      "keywordWeights": {}
     },
     {
       "code": "CK0099",
@@ -2056,8 +2977,23 @@
         "comércio justo",
         "inclusão produtiva",
         "plataformas digitais",
-        "moeda social"
-      ]
+        "moeda social",
+        "redes de colaboração",
+        "bancos comunitários",
+        "consumo consciente",
+        "economia circular",
+        "trabalho associado",
+        "governança democrática",
+        "dados abertos comunitários",
+        "software livre social",
+        "comércio solidário",
+        "cadeias produtivas locais",
+        "sustentabilidade econômica",
+        "finanças solidárias",
+        "incubadora social"
+      ],
+      "prerequisites": [],
+      "keywordWeights": {}
     },
     {
       "code": "LAB0026",
@@ -2079,8 +3015,23 @@
         "lixo eletrônico",
         "recursos naturais",
         "desenvolvimento sustentável",
-        "política ambiental"
-      ]
+        "política ambiental",
+        "pegada de carbono",
+        "economia circular",
+        "reciclagem",
+        "biodiversidade",
+        "conservação ambiental",
+        "energias renováveis",
+        "eficiência energética",
+        "impacto ambiental",
+        "licenciamento ambiental",
+        "agenda 2030",
+        "ods",
+        "educação socioambiental",
+        "consumo sustentável"
+      ],
+      "prerequisites": [],
+      "keywordWeights": {}
     },
     {
       "code": "PC0353",
@@ -2103,8 +3054,23 @@
         "dignidade humana",
         "justiça social",
         "democracia",
-        "políticas públicas"
-      ]
+        "políticas públicas",
+        "constituição federal",
+        "equidade",
+        "inclusão social",
+        "liberdade de expressão",
+        "combate à discriminação",
+        "direitos civis",
+        "direitos sociais",
+        "minorias",
+        "acesso à justiça",
+        "cultura de paz",
+        "direito à educação",
+        "gênero e raça",
+        "participação cidadã"
+      ],
+      "prerequisites": [],
+      "keywordWeights": {}
     },
     {
       "code": "CK0271",
@@ -2125,8 +3091,23 @@
         "redes sociais",
         "pensamento crítico",
         "comunicação digital",
-        "curadoria de informação"
-      ]
+        "curadoria de informação",
+        "bolha de filtros",
+        "algoritmo de recomendação",
+        "economia da atenção",
+        "deepfake",
+        "verificação de fontes",
+        "ética jornalística",
+        "análise crítica da mídia",
+        "discurso de ódio",
+        "regulação de plataformas",
+        "cidadania midiática",
+        "produção de conteúdo",
+        "cultura participativa",
+        "literacia informacional"
+      ],
+      "prerequisites": [],
+      "keywordWeights": {}
     },
     {
       "code": "CK0102",
@@ -2151,8 +3132,22 @@
         "investimento anjo",
         "venture capital",
         "validação de mercado",
-        "lean startup"
-      ]
+        "lean startup",
+        "proposta de valor",
+        "segmento de clientes",
+        "customer discovery",
+        "product-market fit",
+        "métricas piratas",
+        "cac e ltv",
+        "burn rate",
+        "valuation",
+        "aceleradora",
+        "incubadora",
+        "ecossistema de inovação",
+        "patente e marca"
+      ],
+      "prerequisites": [],
+      "keywordWeights": {}
     },
     {
       "code": "CK0208",
@@ -2178,8 +3173,23 @@
         "dívida técnica",
         "manutenção",
         "linha de produto de software",
-        "processo unificado"
-      ]
+        "processo unificado",
+        "arquitetura orientada a serviços",
+        "microsserviços",
+        "análise de trade-offs",
+        "atributos de qualidade",
+        "gestão ágil avançada",
+        "medição de produtividade",
+        "análise de pontos de função",
+        "monitoramento em produção",
+        "testes de regressão",
+        "reuso de software",
+        "gestão de configuração avançada"
+      ],
+      "prerequisites": [
+        "CK0247"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CB0507",
@@ -2207,8 +3217,24 @@
         "corpo",
         "corpo finito",
         "polinômio irredutível",
-        "domínio de integridade"
-      ]
+        "domínio de integridade",
+        "teorema de cayley",
+        "teoremas de sylow",
+        "ação de grupo",
+        "anel de polinômios",
+        "domínio euclidiano",
+        "domínio fatorial",
+        "extensão de corpos",
+        "teoria de galois",
+        "característica de corpo",
+        "ideal maximal",
+        "ideal primo",
+        "quociente de anel"
+      ],
+      "prerequisites": [
+        "CB0661"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CK0126",
@@ -2239,8 +3265,24 @@
         "estrutura persistente",
         "lca",
         "heavy-light decomposition",
-        "fibonacci heap"
-      ]
+        "fibonacci heap",
+        "lazy propagation",
+        "binary lifting",
+        "centroid decomposition",
+        "link-cut tree",
+        "kd-tree",
+        "quadtree",
+        "bloom filter",
+        "van emde boas",
+        "order statistic tree",
+        "wavelet tree",
+        "mo's algorithm",
+        "sqrt decomposition"
+      ],
+      "prerequisites": [
+        "CK0209"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "SMD0025",
@@ -2262,8 +3304,23 @@
         "propriedade intelectual",
         "patente de software",
         "plágio",
-        "ética digital"
-      ]
+        "ética digital",
+        "lei de direitos autorais",
+        "direito moral",
+        "direito patrimonial",
+        "copyleft",
+        "licença gpl",
+        "licença mit",
+        "fair use",
+        "obra derivada",
+        "registro de software",
+        "inpi",
+        "pirataria digital",
+        "cultura livre",
+        "acesso aberto"
+      ],
+      "prerequisites": [],
+      "keywordWeights": {}
     },
     {
       "code": "CK0272",
@@ -2284,8 +3341,26 @@
         "acessibilidade",
         "transparência pública",
         "entrega em produção",
-        "setor público"
-      ]
+        "setor público",
+        "e-gov",
+        "interoperabilidade",
+        "e-ping",
+        "emag",
+        "dados abertos governamentais",
+        "lgpd no setor público",
+        "arquitetura de sistemas públicos",
+        "gestão de demanda pública",
+        "homologação com órgão público",
+        "sustentação de software",
+        "código aberto governamental",
+        "auditoria pública",
+        "serviço digital cidadão"
+      ],
+      "prerequisites": [
+        "CK0235",
+        "CK0443"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "ED0070",
@@ -2310,8 +3385,22 @@
         "eficiência",
         "eficácia",
         "gestão organizacional",
-        "tomada de decisão"
-      ]
+        "tomada de decisão",
+        "weber",
+        "burocracia",
+        "relações humanas",
+        "abordagem sistêmica",
+        "abordagem contingencial",
+        "departamentalização",
+        "estrutura matricial",
+        "cultura organizacional",
+        "motivação",
+        "liderança situacional",
+        "processo administrativo",
+        "competitividade"
+      ],
+      "prerequisites": [],
+      "keywordWeights": {}
     },
     {
       "code": "CD0381",
@@ -2339,8 +3428,21 @@
         "rotação",
         "torque",
         "momento angular",
-        "gravitação"
-      ]
+        "gravitação",
+        "movimento retilíneo uniforme",
+        "movimento uniformemente variado",
+        "lançamento oblíquo",
+        "movimento circular",
+        "força centrípeta",
+        "energia potencial",
+        "força conservativa",
+        "centro de massa",
+        "momento de inércia",
+        "equilíbrio estático",
+        "leis de kepler"
+      ],
+      "prerequisites": [],
+      "keywordWeights": {}
     },
     {
       "code": "CD0382",
@@ -2368,8 +3470,24 @@
         "termodinâmica",
         "entropia",
         "ciclo de carnot",
-        "gases ideais"
-      ]
+        "gases ideais",
+        "pêndulo simples",
+        "ressonância",
+        "onda estacionária",
+        "intensidade sonora",
+        "princípio de arquimedes",
+        "princípio de pascal",
+        "equação da continuidade",
+        "dilatação térmica",
+        "calor específico",
+        "primeira lei da termodinâmica",
+        "segunda lei da termodinâmica",
+        "máquina térmica"
+      ],
+      "prerequisites": [
+        "CD0381"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CD0383",
@@ -2398,8 +3516,25 @@
         "lei de ampère",
         "lei de faraday",
         "indutância",
-        "equações de maxwell"
-      ]
+        "equações de maxwell",
+        "dipolo elétrico",
+        "dielétrico",
+        "resistor",
+        "capacitor",
+        "indutor",
+        "circuito rc",
+        "circuito rl",
+        "circuito rlc",
+        "força de lorentz",
+        "lei de biot-savart",
+        "lei de lenz",
+        "corrente alternada",
+        "impedância"
+      ],
+      "prerequisites": [
+        "CD0381"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CD0480",
@@ -2424,8 +3559,25 @@
         "física quântica",
         "equação de schrödinger",
         "modelo atômico",
-        "física nuclear"
-      ]
+        "física nuclear",
+        "reflexão e refração",
+        "lei de snell",
+        "lentes e espelhos",
+        "experimento de young",
+        "fenda dupla",
+        "rede de difração",
+        "dilatação do tempo",
+        "contração do espaço",
+        "radiação de corpo negro",
+        "dualidade onda-partícula",
+        "princípio da incerteza",
+        "decaimento radioativo"
+      ],
+      "prerequisites": [
+        "CD0382",
+        "CD0383"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CK0150",
@@ -2451,8 +3603,25 @@
         "gerência de configuração",
         "nagios",
         "zabbix",
-        "prometheus"
-      ]
+        "prometheus",
+        "asn.1",
+        "oid",
+        "trap snmp",
+        "netconf",
+        "yang",
+        "openconfig",
+        "telemetria de rede",
+        "grafana",
+        "icmp ping",
+        "traceroute",
+        "gestão de contabilidade",
+        "gestão de segurança",
+        "automação ansible"
+      ],
+      "prerequisites": [
+        "CK0249"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CK0273",
@@ -2471,8 +3640,23 @@
         "cidadania",
         "alfabetização digital",
         "tecnologia social",
-        "acesso à tecnologia"
-      ]
+        "acesso à tecnologia",
+        "mediação pedagógica",
+        "empoderamento digital",
+        "acesso público à internet",
+        "software educacional",
+        "manutenção básica de computadores",
+        "cidadania ativa",
+        "metodologia participativa",
+        "diagnóstico comunitário",
+        "formação de multiplicadores",
+        "segurança online básica",
+        "serviços digitais públicos",
+        "letramento digital",
+        "responsabilidade social"
+      ],
+      "prerequisites": [],
+      "keywordWeights": {}
     },
     {
       "code": "CK0469",
@@ -2496,8 +3680,25 @@
         "deduplicação",
         "dados heterogêneos",
         "federação de bancos",
-        "data lake"
-      ]
+        "data lake",
+        "lav",
+        "gav",
+        "local-as-view",
+        "global-as-view",
+        "mediação de consultas",
+        "wrapper",
+        "ontologia de domínio",
+        "limpeza e padronização",
+        "reconciliação de registros",
+        "linhagem de dados",
+        "metadados",
+        "catálogo de dados",
+        "integração em tempo real"
+      ],
+      "prerequisites": [
+        "CK0443"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "SMD0108",
@@ -2527,8 +3728,22 @@
         "affordance",
         "arquitetura da informação",
         "design centrado no usuário",
-        "persona"
-      ]
+        "persona",
+        "mapa de empatia",
+        "jornada do usuário",
+        "card sorting",
+        "modelo mental",
+        "lei de fitts",
+        "lei de hick",
+        "protótipo de baixa fidelidade",
+        "protótipo interativo",
+        "entrevista contextual",
+        "acessibilidade leitor de tela",
+        "feedback visual",
+        "design system"
+      ],
+      "prerequisites": [],
+      "keywordWeights": {}
     },
     {
       "code": "CB0519",
@@ -2554,8 +3769,24 @@
         "sistema de edos",
         "plano de fase",
         "estabilidade",
-        "série de potências"
-      ]
+        "série de potências",
+        "equação de bernoulli",
+        "equação homogênea",
+        "wronskiano",
+        "coeficientes indeterminados",
+        "equação de cauchy-euler",
+        "convolução",
+        "função degrau unitário",
+        "delta de dirac",
+        "teorema de existência e unicidade",
+        "ponto de equilíbrio",
+        "autovalores em sistemas lineares",
+        "método de frobenius"
+      ],
+      "prerequisites": [
+        "CK0048"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CK0284",
@@ -2584,8 +3815,25 @@
         "jupyter",
         "feature engineering",
         "pipeline de dados",
-        "python"
-      ]
+        "python",
+        "dataframe",
+        "tratamento de valores ausentes",
+        "normalização de dados",
+        "codificação one-hot",
+        "seaborn",
+        "matplotlib",
+        "boxplot",
+        "histograma",
+        "teste de significância",
+        "amostragem",
+        "regressão",
+        "classificação básica",
+        "reprodutibilidade"
+      ],
+      "prerequisites": [
+        "CK0226"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CK0411",
@@ -2604,8 +3852,23 @@
         "texto jornalístico",
         "podcast científico",
         "combate à desinformação",
-        "alfabetização científica"
-      ]
+        "alfabetização científica",
+        "jornalismo científico",
+        "escrita clara",
+        "tradução do jargão científico",
+        "fontes primárias",
+        "revisão por pares",
+        "mídias sociais científicas",
+        "vídeo educativo",
+        "infografia científica",
+        "cultura científica",
+        "percepção pública da ciência",
+        "política científica",
+        "pseudociência",
+        "storytelling científico"
+      ],
+      "prerequisites": [],
+      "keywordWeights": {}
     },
     {
       "code": "TI0091",
@@ -2630,8 +3893,24 @@
         "slam",
         "planejamento de trajetória",
         "ros",
-        "odometria"
-      ]
+        "odometria",
+        "jacobiano robótico",
+        "espaço de configuração",
+        "planejamento rrt",
+        "a* robótico",
+        "campo potencial",
+        "filtro de kalman",
+        "filtro de partículas",
+        "lidar",
+        "ultrassom",
+        "encoder",
+        "cinemática diferencial",
+        "dinâmica de lagrange-euler"
+      ],
+      "prerequisites": [
+        "CB0589"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CK0264",
@@ -2655,8 +3934,25 @@
         "nfc",
         "localização indoor",
         "wearables",
-        "edge computing"
-      ]
+        "edge computing",
+        "computação vestível",
+        "rfid",
+        "zigbee",
+        "mqtt",
+        "coap",
+        "triangulação wi-fi",
+        "beacon",
+        "ble",
+        "middleware ubíquo",
+        "privacidade ubíqua",
+        "interação implícita",
+        "adaptação ao contexto",
+        "cidades inteligentes"
+      ],
+      "prerequisites": [
+        "CK0206"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CC0297",
@@ -2681,8 +3977,24 @@
         "processo de renovação",
         "tempo contínuo",
         "tempo discreto",
-        "ergodicidade"
-      ]
+        "ergodicidade",
+        "equações de chapman-kolmogorov",
+        "estados recorrentes",
+        "estados transientes",
+        "cadeia absorvente",
+        "processo de nascimento e morte",
+        "fila m/m/c",
+        "fila m/g/1",
+        "teorema ergódico",
+        "processo gaussiano",
+        "tempo de parada",
+        "caminhada aleatória",
+        "processo semi-markoviano"
+      ],
+      "prerequisites": [
+        "CC0261"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CK0215",
@@ -2711,8 +4023,24 @@
         "stl",
         "c++",
         "resolução de problemas",
-        "otimização de tempo"
-      ]
+        "otimização de tempo",
+        "árvore de segmentos",
+        "fenwick",
+        "dsu",
+        "kmp",
+        "z-algorithm",
+        "exponenciação rápida",
+        "crivo de eratóstenes",
+        "two pointers",
+        "sliding window",
+        "meet in the middle",
+        "bitmask dp",
+        "geometria computacional"
+      ],
+      "prerequisites": [
+        "CK0226"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "HLL0077",
@@ -2733,8 +4061,23 @@
         "parâmetros da libras",
         "inclusão",
         "bilinguismo",
-        "acessibilidade comunicacional"
-      ]
+        "acessibilidade comunicacional",
+        "configuração de mão",
+        "ponto de articulação",
+        "movimento em libras",
+        "orientação da palma",
+        "expressão facial e corporal",
+        "classificadores",
+        "gramática da libras",
+        "lei 10436",
+        "decreto 5626",
+        "intérprete de libras",
+        "educação de surdos",
+        "sinalização",
+        "identidade surda"
+      ],
+      "prerequisites": [],
+      "keywordWeights": {}
     },
     {
       "code": "SMD0045",
@@ -2759,8 +4102,24 @@
         "manipulação de texto",
         "json",
         "scraping",
-        "api"
-      ]
+        "api",
+        "interpretador",
+        "piping",
+        "manipulação de arquivos",
+        "csv",
+        "xml",
+        "requisição http",
+        "cli",
+        "gerenciador de pacotes",
+        "ambiente virtual",
+        "closure",
+        "compreensão de listas",
+        "automação de tarefas"
+      ],
+      "prerequisites": [
+        "CK0235"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CK0216",
@@ -2786,8 +4145,24 @@
         "concorrência em linguagens",
         "coleta de lixo",
         "garbage collection",
-        "interpretador"
-      ]
+        "interpretador",
+        "redução beta",
+        "conversão alfa",
+        "combinador y",
+        "teorema de church-rosser",
+        "semântica big-step",
+        "semântica small-step",
+        "lógica de hoare",
+        "subtipagem",
+        "covariância e contravariância",
+        "sistema f",
+        "efeitos algébricos",
+        "continuação"
+      ],
+      "prerequisites": [
+        "CK0115"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CK0218",
@@ -2814,8 +4189,24 @@
         "lógica epistêmica",
         "lógica temporal",
         "bissimulação",
-        "completude modal"
-      ]
+        "completude modal",
+        "axioma k",
+        "axioma t",
+        "axioma 4",
+        "axioma 5",
+        "frame de kripke",
+        "propriedade reflexiva",
+        "propriedade transitiva",
+        "propriedade simétrica",
+        "filtragem",
+        "modelo canônico",
+        "tableaux modais",
+        "conhecimento comum"
+      ],
+      "prerequisites": [
+        "CK0220"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CK0219",
@@ -2838,8 +4229,24 @@
         "lógica híbrida",
         "correspondência modal",
         "teorema de sahlqvist",
-        "decidibilidade"
-      ]
+        "decidibilidade",
+        "operador until",
+        "operador globally",
+        "operador eventually",
+        "árvore de computação",
+        "verificação de modelos",
+        "model checking",
+        "autômato de büchi",
+        "invariância por bissimulação",
+        "propriedade do modelo finito",
+        "complexidade pspace",
+        "lógica de agentes",
+        "lógica deôntica"
+      ],
+      "prerequisites": [
+        "CK0220"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CK0221",
@@ -2864,8 +4271,25 @@
         "reengenharia",
         "análise de impacto",
         "software legado",
-        "mineração de repositórios"
-      ]
+        "mineração de repositórios",
+        "compreensão de programa",
+        "análise estática",
+        "acoplamento evolutivo",
+        "clones de código",
+        "arquitetura degradada",
+        "migração de sistemas",
+        "modernização",
+        "rastreamento de mudanças",
+        "métricas de manutenibilidade",
+        "complexidade ciclomática",
+        "cobertura de testes",
+        "histórico de commits"
+      ],
+      "prerequisites": [
+        "CK0235",
+        "CK0247"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "SMD0035",
@@ -2894,8 +4318,24 @@
         "impulso",
         "engine de física",
         "unity",
-        "godot"
-      ]
+        "godot",
+        "detecção de colisão obb",
+        "esfera envolvente",
+        "sat separating axis theorem",
+        "interpolação linear lerp",
+        "slerp",
+        "coordenadas homogêneas",
+        "movimento parabólico",
+        "restituição",
+        "colisão elástica",
+        "corpo rígido 2d",
+        "passo de tempo fixo",
+        "delta time"
+      ],
+      "prerequisites": [
+        "CK0235"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "TI0165",
@@ -2925,8 +4365,24 @@
         "uart",
         "spi",
         "i2c",
-        "gpio"
-      ]
+        "gpio",
+        "arquitetura harvard",
+        "memória flash",
+        "sram",
+        "eeprom",
+        "conversor da",
+        "watchdog timer",
+        "debounce",
+        "display lcd",
+        "sensor analógico",
+        "barramentos seriais",
+        "interrupção externa",
+        "baixo consumo sleep"
+      ],
+      "prerequisites": [
+        "CK0169"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CK0223",
@@ -2955,8 +4411,24 @@
         "detecção de anomalias",
         "outliers",
         "seleção de atributos",
-        "descoberta de padrões"
-      ]
+        "descoberta de padrões",
+        "itemset frequente",
+        "lift",
+        "entropia",
+        "ganho de informação",
+        "índice gini",
+        "agrupamento hierárquico",
+        "dendrograma",
+        "coeficiente de silhueta",
+        "mineração de texto",
+        "mineração de grafos",
+        "desbalanceamento de classes",
+        "avaliação de modelos"
+      ],
+      "prerequisites": [
+        "CK0443"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CK0152",
@@ -2983,8 +4455,25 @@
         "simulação discreta",
         "planejamento de experimentos",
         "gargalo",
-        "capacidade"
-      ]
+        "capacidade",
+        "utilização de recurso",
+        "tempo de serviço",
+        "gargalo do sistema",
+        "análise de valor médio",
+        "mva",
+        "cadeia de markov contínua",
+        "gerador de números pseudoaleatórios",
+        "intervalo de confiança",
+        "planejamento fatorial",
+        "anova",
+        "carga de trabalho",
+        "workload"
+      ],
+      "prerequisites": [
+        "CC0261",
+        "CK0249"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CK0172",
@@ -3009,8 +4498,24 @@
         "geometria sólida construtiva",
         "superfície implícita",
         "triangulação",
-        "blender"
-      ]
+        "blender",
+        "superfície de bézier",
+        "superfície b-spline",
+        "revolução e extrusão",
+        "representação de fronteira",
+        "b-rep",
+        "estrutura winged-edge",
+        "octree",
+        "voxel",
+        "operações booleanas 3d",
+        "topologia de malha",
+        "manifold",
+        "suavização laplaciana"
+      ],
+      "prerequisites": [
+        "CK0245"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CK0173",
@@ -3033,8 +4538,24 @@
         "marching cubes",
         "nuvem de pontos",
         "curvatura discreta",
-        "laplaciano de malha"
-      ]
+        "laplaciano de malha",
+        "simplificação por colapso de aresta",
+        "erro quádrico",
+        "qem",
+        "remeshing",
+        "deformação arap",
+        "geodésica em malha",
+        "reconstrução de poisson",
+        "icp",
+        "alinhamento de nuvens",
+        "curvatura média",
+        "curvatura gaussiana",
+        "espectro de laplace-beltrami"
+      ],
+      "prerequisites": [
+        "CK0245"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CC0321",
@@ -3061,8 +4582,24 @@
         "heurística construtiva",
         "roteamento de veículos",
         "escalonamento",
-        "otimização combinatória"
-      ]
+        "otimização combinatória",
+        "estrutura de vizinhança",
+        "ótimo local",
+        "intensificação e diversificação",
+        "lista tabu",
+        "critério de aspiração",
+        "path relinking",
+        "operador de cruzamento",
+        "mutação",
+        "seleção por torneio",
+        "algoritmo memético",
+        "problema do caixeiro viajante",
+        "alocação de facilidades"
+      ],
+      "prerequisites": [
+        "CC0263"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CK0224",
@@ -3095,8 +4632,25 @@
         "command",
         "state",
         "template method",
-        "solid"
-      ]
+        "solid",
+        "bridge",
+        "flyweight",
+        "chain of responsibility",
+        "iterator",
+        "mediator",
+        "memento",
+        "visitor",
+        "princípio aberto-fechado",
+        "substituição de liskov",
+        "segregação de interfaces",
+        "injeção de dependência",
+        "anti-padrão"
+      ],
+      "prerequisites": [
+        "CK0235",
+        "CK0247"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CK0274",
@@ -3118,8 +4672,25 @@
         "scratch",
         "educação popular",
         "ensino de computação",
-        "oficina"
-      ]
+        "oficina",
+        "programação em blocos",
+        "lógica computacional",
+        "resolução criativa de problemas",
+        "letramento computacional",
+        "pedagogia freireana",
+        "oficina escolar",
+        "material didático aberto",
+        "robótica educativa",
+        "avaliação formativa",
+        "inclusão tecnológica",
+        "sequenciamento",
+        "depuração intuitiva",
+        "colaboração em sala"
+      ],
+      "prerequisites": [
+        "CK0211"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CK0269",
@@ -3144,8 +4715,24 @@
         "gdpr",
         "ataque de reidentificação",
         "vazamento de dados",
-        "privacidade em aprendizado de máquina"
-      ]
+        "privacidade em aprendizado de máquina",
+        "mecanismo de laplace",
+        "mecanismo exponencial",
+        "orçamento de privacidade",
+        "epsilon-privacidade",
+        "privacidade local",
+        "ataque de ligação",
+        "ataque de inferência de pertinência",
+        "dados sintéticos",
+        "computação multipartidária segura",
+        "criptografia homomórfica",
+        "consentimento",
+        "governança de privacidade"
+      ],
+      "prerequisites": [
+        "CK0443"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CK0276",
@@ -3172,8 +4759,25 @@
         "particionamento",
         "parquet",
         "data lake",
-        "escalabilidade"
-      ]
+        "escalabilidade",
+        "spark sql",
+        "spark streaming",
+        "shuffle",
+        "broadCast join",
+        "tolerância a falhas rdd",
+        "yarn",
+        "delta lake",
+        "avro",
+        "orc",
+        "orcamento de cluster",
+        "armazenamento colunar",
+        "arquitetura lambda",
+        "arquitetura kappa"
+      ],
+      "prerequisites": [
+        "CK0095"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CK0277",
@@ -3205,8 +4809,27 @@
         "detecção de objetos",
         "cnn",
         "opencv",
-        "calibração de câmera"
-      ]
+        "calibração de câmera",
+        "equalização de histograma",
+        "filtro gaussiano",
+        "filtro da mediana",
+        "laplaciano",
+        "erosão e dilatação",
+        "abertura e fechamento",
+        "transformada de hough",
+        "watershed",
+        "hog",
+        "fluxo óptico",
+        "homografia",
+        "reconstrução estéreo",
+        "yolo"
+      ],
+      "prerequisites": [
+        "CB0589",
+        "CK0226",
+        "CC0261"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CK0227",
@@ -3239,8 +4862,25 @@
         "atores",
         "async await",
         "go",
-        "rust"
-      ]
+        "rust",
+        "atomicidade",
+        "compare-and-swap",
+        "cas",
+        "estruturas lock-free",
+        "modelo de memória",
+        "barreira de memória",
+        "pool de threads",
+        "fork-join",
+        "future e promise",
+        "canal csp",
+        "jantar dos filósofos",
+        "leitores e escritores"
+      ],
+      "prerequisites": [
+        "CK0235",
+        "CK0115"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CK0228",
@@ -3267,8 +4907,24 @@
         "jdbc",
         "transação",
         "otimização sql",
-        "postgresql"
-      ]
+        "postgresql",
+        "bloco anônimo",
+        "controle de fluxo sql",
+        "loop sql",
+        "record e rowtype",
+        "gatilho before after",
+        "segurança definer",
+        "sql dinâmico",
+        "plano explain analyze",
+        "índice composto",
+        "índice parcial",
+        "cte recursiva",
+        "window function"
+      ],
+      "prerequisites": [
+        "CK0443"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CK0278",
@@ -3297,8 +4953,25 @@
         "lambda",
         "herança múltipla",
         "gerência de memória",
-        "zero-cost abstraction"
-      ]
+        "zero-cost abstraction",
+        "regra dos cinco",
+        "std::vector",
+        "std::span",
+        "std::optional",
+        "std::variant",
+        "concepts c++20",
+        "ranges",
+        "std::move",
+        "std::forward",
+        "perfect forwarding",
+        "vtable",
+        "polimorfismo estático crtp",
+        "sanitizer asan"
+      ],
+      "prerequisites": [
+        "CK0235"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CC0399",
@@ -3324,8 +4997,24 @@
         "formulação forte",
         "gurobi",
         "cplex",
-        "cbc"
-      ]
+        "cbc",
+        "formulação big-m",
+        "poliedro inteiro",
+        "corte de gomory",
+        "corte de cobertura",
+        "cover inequality",
+        "geração de colunas",
+        "decomposição de benders",
+        "relaxação lagrangeana",
+        "heurística primal",
+        "presolve",
+        "ramificação e poda",
+        "otimalidade inteira"
+      ],
+      "prerequisites": [
+        "CC0263"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CC0263",
@@ -3340,7 +5029,6 @@
       "color": "#8FA382",
       "icon": "montanha",
       "keywords": [
-        "programação linear",
         "função objetivo",
         "restrição linear",
         "região viável",
@@ -3352,8 +5040,24 @@
         "análise de sensibilidade",
         "problema de transporte",
         "ponto interior",
-        "pesquisa operacional"
-      ]
+        "pesquisa operacional",
+        "forma padrão",
+        "solução básica factível",
+        "variável artificial",
+        "método duas fases",
+        "big-m",
+        "degenerescência",
+        "regra de bland",
+        "simplex revisado",
+        "simplex dual",
+        "problema dual",
+        "custo reduzido",
+        "preço sombra"
+      ],
+      "prerequisites": [
+        "CB0589"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CC0323",
@@ -3380,8 +5084,25 @@
         "bfgs",
         "gradiente descendente",
         "penalidade",
-        "barreira"
-      ]
+        "barreira",
+        "conjunto convexo",
+        "gradiente conjugado",
+        "direção de descida",
+        "condições de wolfe",
+        "busca de armijo",
+        "hessiana positiva definida",
+        "região de confiança",
+        "trust region",
+        "programação quadrática",
+        "qp",
+        "lagrangeano aumentado",
+        "método de pontos interiores"
+      ],
+      "prerequisites": [
+        "CB0535",
+        "CB0589"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CK0279",
@@ -3394,14 +5115,31 @@
       "color": "#A65E46",
       "icon": "pinheiro",
       "keywords": [
-        "projeto social",
         "extensão universitária",
         "impacto comunitário",
         "tecnologia social",
         "inclusão",
         "diagnóstico participativo",
-        "avaliação de impacto"
-      ]
+        "avaliação de impacto",
+        "planejamento de projeto social",
+        "gestão de stakeholders",
+        "captação de recursos",
+        "indicadores sociais",
+        "sustentabilidade do projeto",
+        "trabalho voluntário",
+        "interdisciplinaridade",
+        "terceiro setor",
+        "empoderamento comunitário",
+        "relatório de impacto",
+        "execução em campo",
+        "comunicação comunitária",
+        "prestação de contas",
+        "rede de apoio"
+      ],
+      "prerequisites": [
+        "CK0273"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CK0230",
@@ -3425,8 +5163,25 @@
         "tática de prova",
         "indução estrutural",
         "verificação formal",
-        "extração de programas"
-      ]
+        "extração de programas",
+        "tipo dependente",
+        "cálculo de construções",
+        "lógica intuicionista",
+        "termo de prova",
+        "simplificação automática",
+        "reescrita",
+        "lema auxiliar",
+        "prova por casos",
+        "especificação funcional",
+        "verificação de compilador",
+        "compcert",
+        "tática induction",
+        "tática rewrite"
+      ],
+      "prerequisites": [
+        "CK0220"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CK0472",
@@ -3451,8 +5206,24 @@
         "detecção de duplicatas",
         "perfilamento de dados",
         "governança de dados",
-        "regras de qualidade"
-      ]
+        "regras de qualidade",
+        "integridade referencial",
+        "padronização de dados",
+        "detecção de anomalias",
+        "regras de validação",
+        "conformidade de esquema",
+        "métrica de qualidade",
+        "monitoramento contínuo de dados",
+        "observabilidade de dados",
+        "correção automatizada",
+        "entidade duplicada",
+        "similaridade de strings",
+        "dicionário de dados"
+      ],
+      "prerequisites": [
+        "CK0443"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CK0231",
@@ -3479,8 +5250,24 @@
         "análise estática",
         "sonarqube",
         "defeito",
-        "confiabilidade"
-      ]
+        "confiabilidade",
+        "manutenibilidade",
+        "portabilidade",
+        "eficiência de desempenho",
+        "confiabilidade de software",
+        "auditoria de qualidade",
+        "plano de qualidade",
+        "gestão de defeitos",
+        "densidade de defeitos",
+        "mtbf",
+        "análise de causa raiz",
+        "revisão formal fagan",
+        "melhoria de processo"
+      ],
+      "prerequisites": [
+        "CK0247"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CK0232",
@@ -3508,8 +5295,25 @@
         "coeficiente de agrupamento",
         "detecção de comunidades",
         "modularidade",
-        "difusão em redes"
-      ]
+        "difusão em redes",
+        "distribuição de graus",
+        "diâmetro da rede",
+        "comprimento médio de caminho",
+        "assortatividade",
+        "transitividade",
+        "algoritmo de louvain",
+        "girvan-newman",
+        "modelo sir",
+        "modelo sis",
+        "percolação",
+        "robustez de redes",
+        "ataque direcionado",
+        "networkx"
+      ],
+      "prerequisites": [
+        "CK0443"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CK0250",
@@ -3538,8 +5342,25 @@
         "voip",
         "streaming",
         "datacenter",
-        "segurança de rede"
-      ]
+        "segurança de rede",
+        "diffserv",
+        "intserv",
+        "rsvp",
+        "engenharia de tráfego",
+        "igmp",
+        "pim",
+        "mobile ip",
+        "vxlan",
+        "evpn",
+        "controle de plano de dados",
+        "p4",
+        "cdn",
+        "balanceamento anycast"
+      ],
+      "prerequisites": [
+        "CK0249"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CK0233",
@@ -3570,8 +5391,26 @@
         "bluetooth",
         "zigbee",
         "lorawan",
-        "propagação de sinal"
-      ]
+        "propagação de sinal",
+        "ofdm",
+        "mimo",
+        "espalhamento espectral",
+        "desvanecimento",
+        "fading",
+        "multipath",
+        "aodv",
+        "dsr",
+        "olsr",
+        "controle de potência",
+        "eficiência energética sem fio",
+        "mac 802.15.4",
+        "beamforming",
+        "lte-a"
+      ],
+      "prerequisites": [
+        "CK0249"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CK0474",
@@ -3607,8 +5446,24 @@
         "dropout",
         "batch normalization",
         "pytorch",
-        "tensorflow"
-      ]
+        "tensorflow",
+        "gradiente explosivo",
+        "vanishing gradient",
+        "otimizador adam",
+        "sgd com momentum",
+        "residual connection",
+        "resnet",
+        "camada de pooling",
+        "embedding",
+        "encoder-decoder",
+        "fine-tuning",
+        "regularização weight decay",
+        "data augmentation"
+      ],
+      "prerequisites": [
+        "CK0193"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CK0280",
@@ -3639,8 +5494,25 @@
         "gestão de riscos",
         "resposta a incidentes",
         "siem",
-        "criptografia"
-      ]
+        "criptografia",
+        "csrf",
+        "buffer overflow",
+        "escalação de privilégio",
+        "engenharia reversa",
+        "análise de malware",
+        "threat modeling",
+        "stride",
+        "zero trust",
+        "soc",
+        "forense digital",
+        "hardening",
+        "iso 27001",
+        "varredura de portas"
+      ],
+      "prerequisites": [
+        "CK0249"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CK0252",
@@ -3673,8 +5545,25 @@
         "ips",
         "ataque ddos",
         "kerberos",
-        "autenticação"
-      ]
+        "autenticação",
+        "cifra de bloco",
+        "cifra de fluxo",
+        "modo cbc",
+        "modo gcm",
+        "hmac",
+        "curvas elípticas",
+        "ecc",
+        "autoridade certificadora",
+        "x.509",
+        "handshake tls",
+        "spoofing",
+        "man-in-the-middle",
+        "arp poisoning"
+      ],
+      "prerequisites": [
+        "CK0249"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "TI0076",
@@ -3701,8 +5590,25 @@
         "rtos",
         "freertos",
         "latência determinística",
-        "wcet"
-      ]
+        "wcet",
+        "escalonamento preemptivo",
+        "escalonamento não preemptivo",
+        "teste de escalonabilidade",
+        "liu e layland",
+        "teto de prioridade",
+        "priority ceiling",
+        "jitter",
+        "tempo de resposta pior caso",
+        "wcrt",
+        "tarefa periódica",
+        "tarefa esporádica",
+        "servidor esporádico",
+        "interrupção determinística"
+      ],
+      "prerequisites": [
+        "TI0165"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CK0154",
@@ -3733,8 +5639,25 @@
         "dht",
         "sistema de arquivos distribuído",
         "microsserviços",
-        "middleware"
-      ]
+        "middleware",
+        "consistência sequencial",
+        "consistência causal",
+        "vector clock",
+        "gossip protocol",
+        "chord",
+        "kademlia",
+        "gfs",
+        "hdfs",
+        "zookeeper",
+        "balanceamento de carga",
+        "circuit breaker",
+        "tolerância a partições"
+      ],
+      "prerequisites": [
+        "CK0234",
+        "CK0249"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "TI0158",
@@ -3761,8 +5684,25 @@
         "quartus",
         "vivado",
         "timing",
-        "pipeline em hardware"
-      ]
+        "pipeline em hardware",
+        "flip-flop fpga",
+        "block ram",
+        "bram",
+        "dsp slice",
+        "clock domain crossing",
+        "metastabilidade",
+        "restrição de temporização",
+        "setup e hold",
+        "place and route",
+        "bitstream",
+        "ip core",
+        "soc fpga",
+        "softcore processor"
+      ],
+      "prerequisites": [
+        "TI0165"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "TI0148",
@@ -3790,8 +5730,26 @@
         "watchdog",
         "dma",
         "cross-compilation",
-        "linux embarcado"
-      ]
+        "linux embarcado",
+        "bootload",
+        "jtag",
+        "swd",
+        "memória mapeada",
+        "interrupção aninhada",
+        "nvic",
+        "consumo dinâmico",
+        "sensoriamento",
+        "driver de baixo nível",
+        "build yocto",
+        "device tree",
+        "placa pcb",
+        "comunicação modbus"
+      ],
+      "prerequisites": [
+        "CK0234",
+        "TI0165"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CK0236",
@@ -3816,8 +5774,24 @@
         "streams",
         "arquitetura limpa",
         "injeção de dependência",
-        "boas práticas"
-      ]
+        "boas práticas",
+        "domain-driven design",
+        "ddd",
+        "arquitetura hexagonal",
+        "testes de integração",
+        "mocking",
+        "programação reativa",
+        "concorrência estruturada",
+        "serialização avançada",
+        "profiling de memória",
+        "refatoração contínua",
+        "princípios solid",
+        "clean code"
+      ],
+      "prerequisites": [
+        "CK0235"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CK0237",
@@ -3841,8 +5815,24 @@
         "algoritmo guloso em matroides",
         "interseção de matroides",
         "polimatroide",
-        "combinatória"
-      ]
+        "combinatória",
+        "sistema de independência",
+        "axioma de troca",
+        "fecho de matroide",
+        "flat",
+        "hiperplano",
+        "contração e deleção",
+        "menor de matroide",
+        "matroide representável",
+        "matroide transversal",
+        "união de matroides",
+        "otimização em matroides",
+        "algoritmo de edmonds"
+      ],
+      "prerequisites": [
+        "CB0661"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CK0125",
@@ -3871,8 +5861,24 @@
         "teoria extremal",
         "teorema de turán",
         "teoria de ramsey",
-        "grafo perfeito"
-      ]
+        "grafo perfeito",
+        "teorema de dirac",
+        "teorema de ore",
+        "teorema de brooks",
+        "teorema de vizing",
+        "coloração de arestas",
+        "índice cromático",
+        "teorema de könig",
+        "emparelhamento perfeito",
+        "decomposição em orelhas",
+        "grafo k-conexo",
+        "grafo cordal",
+        "teorema de dilworth"
+      ],
+      "prerequisites": [
+        "CB0661"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CK0238",
@@ -3895,8 +5901,25 @@
         "lógica de ponto fixo",
         "datalog",
         "banco de dados relacional",
-        "homomorfismo"
-      ]
+        "homomorfismo",
+        "estrutura relacional finita",
+        "lógica fo",
+        "tipo de vizinhança",
+        "teorema de gaifman",
+        "teorema de hanf",
+        "teorema de fagin",
+        "teorema de trakhtenbrot",
+        "jogos de k-pedras",
+        "equivalência elementar",
+        "consulta conjuntiva",
+        "homomorfismo de grafos",
+        "dualidade de homomorfismo",
+        "expressividade de consultas"
+      ],
+      "prerequisites": [
+        "CK0220"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CB0802",
@@ -3924,8 +5947,25 @@
         "teorema de wilson",
         "resíduo quadrático",
         "lei da reciprocidade quadrática",
-        "criptografia rsa"
-      ]
+        "criptografia rsa",
+        "máximo divisor comum",
+        "mdc",
+        "algoritmo estendido de euclides",
+        "inverso modular",
+        "função multiplicativa",
+        "função de möbius",
+        "símbolo de legendre",
+        "símbolo de jacobi",
+        "raiz primitiva",
+        "ordem multiplicativa",
+        "fração contínua",
+        "teste de primalidade",
+        "fatoração de inteiros"
+      ],
+      "prerequisites": [
+        "CB0661"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CK0254",
@@ -3950,8 +5990,24 @@
         "geometria computacional",
         "algoritmos em strings",
         "kmp",
-        "aho-corasick"
-      ]
+        "aho-corasick",
+        "árvore de decisão algorítmica",
+        "programação linear em algoritmos",
+        "fluxo de custo mínimo",
+        "emparelhamento de peso máximo",
+        "envoltória convexa",
+        "diagrama de voronoi",
+        "triangulação de delaunay",
+        "árvore de sufixos",
+        "algoritmo z",
+        "análise competitiva online",
+        "paginação online",
+        "sketching"
+      ],
+      "prerequisites": [
+        "CK0203"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CK0255",
@@ -3977,8 +6033,25 @@
         "explicabilidade",
         "xai",
         "aprendizado federado",
-        "llm"
-      ]
+        "llm",
+        "política ótima",
+        "mdp",
+        "actor-critic",
+        "ppo",
+        "contrastive learning",
+        "meta-learning",
+        "few-shot learning",
+        "zero-shot",
+        "atenção em grafos",
+        "gat",
+        "shap",
+        "lime",
+        "alinhamento rlhf"
+      ],
+      "prerequisites": [
+        "CK0193"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CK0256",
@@ -4002,8 +6075,25 @@
         "consulta espacial",
         "consulta por similaridade",
         "índice métrico",
-        "otimização adaptativa"
-      ]
+        "otimização adaptativa",
+        "armazenamento colunar",
+        "processamento vetorizado",
+        "compilação de consultas",
+        "llvm sql",
+        "banco de dados vetorial",
+        "hnsw",
+        "ivf",
+        "busca aproximada ann",
+        "índice invertido",
+        "banco temporal",
+        "mvcc lock-free",
+        "arquitetura serverless db",
+        "lakehouse"
+      ],
+      "prerequisites": [
+        "CK0443"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CK0257",
@@ -4025,8 +6115,24 @@
         "partição de inteiros",
         "design combinatório",
         "contagem dupla",
-        "polinômio cromático"
-      ]
+        "polinômio cromático",
+        "teorema de sperner",
+        "teorema de erdős-ko-rado",
+        "teorema de turán",
+        "lema da regularidade de szemerédi",
+        "número de ramsey",
+        "inversão de möbius",
+        "princípio da inclusão-exclusão",
+        "polinômio de tutte",
+        "números de catalan",
+        "números de stirling",
+        "quadrado latino",
+        "sistema de steiner"
+      ],
+      "prerequisites": [
+        "CK0203"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CK0258",
@@ -4047,8 +6153,26 @@
         "complexidade de circuitos",
         "complexidade de provas",
         "complexidade média",
-        "pcp"
-      ]
+        "pcp",
+        "hipótese do tempo exponencial",
+        "redução parametrizada",
+        "fpt",
+        "w[1]-difícil",
+        "protocolo de comunicação",
+        "complexidade determinística",
+        "complexidade randomizada",
+        "limites inferiores de circuitos",
+        "fórmula booleana",
+        "teorema de razborov",
+        "prova de resolução",
+        "hierarquia de jogos únicos",
+        "ugc"
+      ],
+      "prerequisites": [
+        "CK0220",
+        "CK0203"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CK0259",
@@ -4069,8 +6193,25 @@
         "realidade aumentada",
         "simulação física avançada",
         "ray tracing em tempo real",
-        "geometria diferencial discreta"
-      ]
+        "geometria diferencial discreta",
+        "radiance fields",
+        "volumetric rendering",
+        "differentiable rendering",
+        "rastreamento de raios em gpu",
+        "rtx",
+        "denoising neural",
+        "captura volumétrica",
+        "avatares digitais",
+        "háptica",
+        "renderização estereoscópica",
+        "simulação mpm",
+        "deformação elástica",
+        "reiluminação"
+      ],
+      "prerequisites": [
+        "CK0245"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CK0260",
@@ -4090,8 +6231,25 @@
         "microsserviços",
         "engenharia de software para ia",
         "testes baseados em busca",
-        "ecossistema de software"
-      ]
+        "ecossistema de software",
+        "estudo de caso empírico",
+        "experimento controlado",
+        "revisão sistemática",
+        "mapeamento sistemático",
+        "análise de sobrevivência",
+        "predição de defeitos",
+        "geração automática de código",
+        "code llm",
+        "reparo automático de programas",
+        "apr",
+        "testes mutacionais",
+        "observabilidade devops",
+        "engenharia de plataformas"
+      ],
+      "prerequisites": [
+        "CK0247"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CK0261",
@@ -4115,8 +6273,25 @@
         "raciocínio simbólico",
         "planejamento automatizado",
         "ia generativa",
-        "alinhamento"
-      ]
+        "alinhamento",
+        "rag",
+        "retrieval augmented generation",
+        "prompt engineering",
+        "chain of thought",
+        "fine-tuning lora",
+        "embeddings vetoriais",
+        "busca semântica",
+        "raciocínio neuro-simbólico",
+        "teoria dos jogos em ia",
+        "negociação multiagente",
+        "planejamento pddl",
+        "avaliação de modelos generativos",
+        "segurança de ia"
+      ],
+      "prerequisites": [
+        "CK0248"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CK0262",
@@ -4137,8 +6312,25 @@
         "lógica linear",
         "teorema da incompletude de gödel",
         "teoria da recursão",
-        "teoria dos modelos"
-      ]
+        "teoria dos modelos",
+        "teorema de gentzen",
+        "normalização de provas",
+        "lógica de segunda ordem",
+        "teorema de löwenheim-skolem",
+        "ultrafiltro",
+        "ultraproduto",
+        "teorema de lindström",
+        "aritmética de peano",
+        "funções recursivas parciais",
+        "graus de turing",
+        "hierarquia aritmética",
+        "teoria dos conjuntos zfc",
+        "forçamento"
+      ],
+      "prerequisites": [
+        "CK0220"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CK0263",
@@ -4162,8 +6354,25 @@
         "6g",
         "redes definidas por software",
         "virtualização de funções de rede",
-        "iot em larga escala"
-      ]
+        "iot em larga escala",
+        "consenso distribuído",
+        "smart contracts",
+        "prova de participação",
+        "prova de trabalho",
+        "computação na borda",
+        "offloading computacional",
+        "network slicing",
+        "orquestração 5g",
+        "telemetria in-band",
+        "int",
+        "plano de dados programável",
+        "gêmeo digital de rede",
+        "zero-touch networking"
+      ],
+      "prerequisites": [
+        "CK0250"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CK0240",
@@ -4189,8 +6398,25 @@
         "dafny",
         "why3",
         "frama-c",
-        "verificação formal"
-      ]
+        "verificação formal",
+        "pré-condição mais fraca",
+        "weakest precondition",
+        "condição de verificação",
+        "vcgen",
+        "especificação de contrato",
+        "invariante de classe",
+        "enquadramento",
+        "frame condition",
+        "lógica de separação",
+        "smt solver z3",
+        "verificação modular",
+        "prova de terminação"
+      ],
+      "prerequisites": [
+        "CK0209",
+        "CK0220"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CK0281",
@@ -4220,8 +6446,25 @@
         "cypress",
         "jest",
         "junit",
-        "tdd"
-      ]
+        "tdd",
+        "critério de fluxo de dados",
+        "todos-os-usos",
+        "grafo de fluxo de controle",
+        "teste baseado em propriedades",
+        "fuzzing",
+        "teste de carga",
+        "teste de estresse",
+        "teste de regressão",
+        "teste exploratório",
+        "oráculo de teste",
+        "dublê de teste",
+        "mock e stub"
+      ],
+      "prerequisites": [
+        "CK0235",
+        "CK0247"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CK0266",
@@ -4251,8 +6494,25 @@
         "matplotlib",
         "plotly",
         "interatividade",
-        "dashboard"
-      ]
+        "dashboard",
+        "teoria gestalt",
+        "escala de cores",
+        "pequenos múltiplos",
+        "small multiples",
+        "brushing and linking",
+        "coordenação de visões",
+        "visualização multivariada",
+        "coordenadas paralelas",
+        "projeção t-sne",
+        "umap",
+        "visualização de redes",
+        "visualização geoespacial",
+        "cloropleto"
+      ],
+      "prerequisites": [
+        "CK0235"
+      ],
+      "keywordWeights": {}
     },
     {
       "code": "CK0201",
@@ -4278,8 +6538,25 @@
         "json-ld",
         "lógica descritiva",
         "raciocinador semântico",
-        "uri"
-      ]
+        "uri",
+        "ontologia owl dl",
+        "swrl",
+        "shacl",
+        "shex",
+        "esquema schema.org",
+        "dbpedia",
+        "wikidata",
+        "alinhamento de ontologias",
+        "consulta federada sparql",
+        "inferência semântica",
+        "hermit",
+        "pellet",
+        "vocabulário controlado"
+      ],
+      "prerequisites": [
+        "CK0443"
+      ],
+      "keywordWeights": {}
     }
   ]
 }

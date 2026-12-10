@@ -9,14 +9,15 @@ use sha2::{Digest, Sha256};
 use uuid::Uuid;
 
 use crate::catalog::{
-    catalog_entry_terms, contains_normalized_phrase, custom_catalog_path, load_active_catalog,
-    match_existing_subjects_to_catalog_family, normalize_lookup_key, rank_catalog_candidates,
-    score_title_familiarity, validate_catalog_json,
+    build_knowledge_graph, catalog_entry_terms, contains_normalized_phrase, custom_catalog_path,
+    load_active_catalog, match_existing_subjects_to_catalog_family, merge_terms_dedup,
+    normalize_lookup_key, rank_catalog_candidates, score_title_familiarity, validate_catalog_json,
+    CatalogSubject, SubjectCatalog, CATALOG_SCHEMA_VERSION,
 };
 use crate::models::{
-    AdoptFolderReport, BatchScanResult, BatchUndoReport, BatchUndoRequest, CatalogSummary,
-    CoreError, CoreResult, DuplicateInfo, FolderScanListing, Item, ItemKind, ParseSuggestion,
-    Semester, Subject, SyncReport, UntrackedFolder,
+    AdoptFolderReport, BatchScanResult, BatchUndoReport, BatchUndoRequest, CatalogSubjectPatch,
+    CatalogSummary, CoreError, CoreResult, DuplicateInfo, FolderScanListing, Item, ItemKind,
+    KnowledgeGraphData, ParseSuggestion, Semester, Subject, SyncReport, UntrackedFolder,
 };
 use crate::parser::{
     classify, extract_pdf_text, extract_pdf_text_limited, first_non_empty_lines, merge_terms,
@@ -1256,14 +1257,15 @@ impl Library {
                     }
                 }
             }
-            // Enriquecimento silencioso: analisa se a pasta já representa uma disciplina ou família
-            // (ex.: "Métodos" / "Métodos Numéricos" -> Métodos Numéricos I e II) e mescla seus termos.
+            // Enriquecimento silencioso com deduplicação semântica por stem:
+            // se o usuário já cadastrou um termo que significa a mesma coisa que o padrão
+            // (mesmo stem), prevalece max(peso_local, peso_padrao) sem somar duplicado.
             let family = match_existing_subjects_to_catalog_family(&sub.name, &catalog);
             if !family.is_empty() && (doc_count < 3 || sub.keywords.len() < 5) {
                 let scale = if doc_count == 0 { 0.65 } else { 0.45 };
                 for cat_entry in family {
                     let cat_terms = catalog_entry_terms(cat_entry);
-                    merge_terms(&mut terms, &cat_terms, scale);
+                    merge_terms_dedup(&mut terms, &cat_terms, scale);
                 }
             }
             profiles.push(SubjectProfile {
@@ -1807,7 +1809,130 @@ impl Library {
         })
     }
 
-    // ---------- Catálogo Padrão (Export / Import / Reset) ----------
+    // ---------- Catálogo Padrão & Grafo de Conhecimento (Export / Import / Edit) ----------
+    pub fn list_all_subjects(&self) -> CoreResult<Vec<Subject>> {
+        let mut stmt = self.conn.prepare(
+            "SELECT id, semester_id, name, folder_name, color, icon, keywords, created_at
+             FROM subjects ORDER BY name COLLATE NOCASE ASC",
+        )?;
+        let rows = stmt
+            .query_map([], |r| {
+                let kw_json: String = r.get(6)?;
+                let keywords: Vec<String> = serde_json::from_str(&kw_json).unwrap_or_default();
+                Ok(Subject {
+                    id: r.get(0)?,
+                    semester_id: r.get(1)?,
+                    name: r.get(2)?,
+                    folder_name: r.get(3)?,
+                    color: r.get(4)?,
+                    icon: r.get(5)?,
+                    keywords,
+                    created_at: r.get(7)?,
+                })
+            })?
+            .collect::<Result<Vec<_>, _>>()?;
+        Ok(rows)
+    }
+
+    pub fn get_knowledge_graph(&self) -> CoreResult<KnowledgeGraphData> {
+        let (catalog, custom) = load_active_catalog(&self.root);
+        let all_local = self.list_all_subjects()?;
+        Ok(build_knowledge_graph(&catalog, custom, &all_local))
+    }
+
+    /// Salva edições feitas na visualização do Grafo:
+    /// - Atualiza `subjects.keywords` no SQLite para quaisquer matérias locais associadas;
+    /// - Persiste a entrada editada em `<Lib>/.tatunotes/catalog.json` (mesclando sobre o padrão).
+    pub fn upsert_catalog_subject(&self, patch: &CatalogSubjectPatch) -> CoreResult<CatalogSummary> {
+        let clean_name = patch.name.trim();
+        if clean_name.is_empty() {
+            return Err(CoreError::InvalidInput("Nome da matéria vazio".into()));
+        }
+
+        // 1) Atualiza keywords locais no SQLite se o patch apontar para matérias criadas pelo usuário
+        if let Some(local_kws) = &patch.local_keywords {
+            for sub_id in &patch.local_subject_ids {
+                if let Some(existing) = self.get_subject(sub_id)? {
+                    let kw_json = serde_json::to_string(local_kws)?;
+                    self.conn.execute(
+                        "UPDATE subjects SET keywords = ?1 WHERE id = ?2",
+                        params![kw_json, existing.id],
+                    )?;
+                }
+            }
+        }
+
+        // 2) Atualiza override no catálogo local `.tatunotes/catalog.json`
+        let path = custom_catalog_path(&self.root);
+        let mut custom_cat = fs::read_to_string(&path)
+            .ok()
+            .and_then(|raw| validate_catalog_json(&raw).ok())
+            .unwrap_or_else(|| {
+                let (active, _) = load_active_catalog(&self.root);
+                SubjectCatalog {
+                    schema_version: CATALOG_SCHEMA_VERSION,
+                    id: format!("{}-local", active.id),
+                    name: format!("{} (Editado)", active.name),
+                    institution: active.institution,
+                    course: active.course,
+                    language: active.language,
+                    subjects: vec![],
+                }
+            });
+
+        let patch_code_norm = patch.code.as_deref().map(normalize_lookup_key);
+        let patch_name_norm = normalize_lookup_key(clean_name);
+
+        let updated_entry = CatalogSubject {
+            code: patch.code.clone(),
+            name: clean_name.to_string(),
+            aliases: patch.aliases.clone(),
+            semester_hint: None,
+            color: "#6B7F4E".to_string(),
+            icon: "folha".to_string(),
+            keywords: patch.keywords.clone(),
+            keyword_weights: patch.keyword_weights.clone(),
+            prerequisites: patch.prerequisites.clone(),
+        };
+
+        if let Some(pos) = custom_cat.subjects.iter().position(|s| {
+            let same_code = patch_code_norm.is_some()
+                && s.code.as_deref().map(normalize_lookup_key) == patch_code_norm;
+            let same_name = normalize_lookup_key(&s.name) == patch_name_norm;
+            same_code || same_name
+        }) {
+            let prev = &custom_cat.subjects[pos];
+            custom_cat.subjects[pos] = CatalogSubject {
+                semester_hint: prev.semester_hint,
+                color: prev.color.clone(),
+                icon: prev.icon.clone(),
+                ..updated_entry
+            };
+        } else {
+            // Preserva cor/ícone/semesterHint da entrada padrão se existir
+            let (active, _) = load_active_catalog(&self.root);
+            let base_match = active.subjects.iter().find(|s| {
+                (patch_code_norm.is_some()
+                    && s.code.as_deref().map(normalize_lookup_key) == patch_code_norm)
+                    || normalize_lookup_key(&s.name) == patch_name_norm
+            });
+            let mut entry = updated_entry;
+            if let Some(bm) = base_match {
+                entry.semester_hint = bm.semester_hint;
+                entry.color = bm.color.clone();
+                entry.icon = bm.icon.clone();
+            }
+            custom_cat.subjects.push(entry);
+        }
+
+        if let Some(parent) = path.parent() {
+            fs::create_dir_all(parent)?;
+        }
+        let pretty = serde_json::to_string_pretty(&custom_cat)?;
+        fs::write(&path, pretty.as_bytes())?;
+        Ok(self.get_catalog_summary())
+    }
+
     pub fn get_catalog_summary(&self) -> CatalogSummary {
         let (cat, custom) = load_active_catalog(&self.root);
         cat.summary(custom)
@@ -2266,5 +2391,73 @@ mod tests {
         assert_eq!(rep2.subjects_added, 1);
         assert_eq!(rep2.files_indexed, 1);
         assert!(lib.list_untracked_root_folders().unwrap().is_empty());
+    }
+
+    #[test]
+    fn storage_knowledge_graph_deduplicates_local_and_persists_edits() {
+        let tmp = tempdir().unwrap();
+        let lib = Library::open(tmp.path().to_path_buf()).unwrap();
+        let sem = lib.create_semester("2026.2").unwrap();
+        let fbd = lib
+            .create_subject(
+                &sem.id,
+                "FBD",
+                "#6B7F4E",
+                "folha",
+                vec!["normalização".into(), "meu_termo_exclusivo".into()],
+            )
+            .unwrap();
+
+        let graph = lib.get_knowledge_graph().unwrap();
+        assert!(graph.subjects.len() >= 146);
+        assert!(!graph.prereq_edges.is_empty());
+
+        let fbd_node = graph
+            .subjects
+            .iter()
+            .find(|s| s.code.as_deref() == Some("CK0443"))
+            .unwrap();
+        assert!(fbd_node.is_local);
+        assert!(fbd_node.local_subject_ids.contains(&fbd.id));
+
+        // "normalização" (local) já existe no default -> deve aparecer 1 única aresta com origin == "local_override" e peso >= 4.0
+        let norm_stem = tokenize("normalizacao", 1.0).terms.keys().next().unwrap().clone();
+        let norm_term_id = format!("term:{norm_stem}");
+        let norm_edges: Vec<_> = graph
+            .term_edges
+            .iter()
+            .filter(|e| e.target == fbd_node.id && e.source == norm_term_id)
+            .collect();
+        assert_eq!(norm_edges.len(), 1, "não deve duplicar stem entre local e default");
+        assert_eq!(norm_edges[0].origin, "local_override");
+        assert!(norm_edges[0].weight >= 4.0);
+
+        // Editar peso customizado e termo via upsert_catalog_subject
+        let mut weights = HashMap::new();
+        weights.insert("sql".to_string(), 5.5);
+        let summary = lib
+            .upsert_catalog_subject(&CatalogSubjectPatch {
+                code: fbd_node.code.clone(),
+                name: fbd_node.name.clone(),
+                aliases: fbd_node.aliases.clone(),
+                keywords: fbd_node.keywords.clone(),
+                keyword_weights: weights,
+                prerequisites: fbd_node.prerequisites.clone(),
+                local_subject_ids: vec![fbd.id.clone()],
+                local_keywords: Some(vec!["normalização".into(), "meu_termo_exclusivo".into(), "chave_extra".into()]),
+            })
+            .unwrap();
+        assert!(summary.custom);
+
+        let updated_sub = lib.get_subject(&fbd.id).unwrap().unwrap();
+        assert!(updated_sub.keywords.contains(&"chave_extra".to_string()));
+
+        let graph2 = lib.get_knowledge_graph().unwrap();
+        let sql_edge = graph2
+            .term_edges
+            .iter()
+            .find(|e| e.target == fbd_node.id && e.source == "term:sql")
+            .unwrap();
+        assert!((sql_edge.weight - 5.5).abs() < 0.01);
     }
 }

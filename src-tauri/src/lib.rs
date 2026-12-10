@@ -5,9 +5,9 @@ use std::sync::Mutex;
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager, State};
 use webfacul_core::{
-    AdoptFolderReport, BatchScanResult, BatchUndoReport, BatchUndoRequest, CatalogSummary,
-    FolderScanListing, Item, Library, ParseSuggestion, Semester, Subject, SyncReport,
-    UntrackedFolder,
+    AdoptFolderReport, BatchScanResult, BatchUndoReport, BatchUndoRequest, CatalogSubjectPatch,
+    CatalogSummary, FolderScanListing, Item, KnowledgeGraphData, Library, ParseSuggestion,
+    Semester, Subject, SyncReport, UntrackedFolder,
 };
 
 struct AppState {
@@ -430,6 +430,19 @@ async fn adopt_root_folder(
 }
 
 #[tauri::command]
+async fn get_knowledge_graph(state: State<'_, AppState>) -> Result<KnowledgeGraphData, String> {
+    with_lib(&state, |lib| lib.get_knowledge_graph())
+}
+
+#[tauri::command]
+async fn upsert_catalog_subject(
+    state: State<'_, AppState>,
+    patch: CatalogSubjectPatch,
+) -> Result<CatalogSummary, String> {
+    with_lib(&state, |lib| lib.upsert_catalog_subject(&patch))
+}
+
+#[tauri::command]
 fn get_catalog_summary(state: State<AppState>) -> Result<CatalogSummary, String> {
     with_lib(&state, |lib| Ok(lib.get_catalog_summary()))
 }
@@ -507,6 +520,8 @@ pub fn run() {
             analyze_folder,
             list_untracked_root_folders,
             adopt_root_folder,
+            get_knowledge_graph,
+            upsert_catalog_subject,
             get_catalog_summary,
             export_catalog_json,
             import_catalog_json,

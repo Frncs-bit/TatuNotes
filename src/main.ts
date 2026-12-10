@@ -12,18 +12,21 @@ import { adoptRootFoldersDialog } from './ui/forms';
 import { initSidebar, renderSidebar } from './ui/sidebar';
 import { disposeViewer } from './ui/viewer';
 import { ensureLibraryReady } from './ui/wizard';
+import { graphView } from './views/graph';
 import { homeView } from './views/home';
 import { itemView } from './views/item';
 import { subjectView } from './views/subject';
 
 type Route =
   | { name: 'home' }
+  | { name: 'graph' }
   | { name: 'subject'; id: string }
   | { name: 'item'; id: string };
 
 function parseRoute(): Route {
   const hash = location.hash.replace(/^#\/?/, '');
   const [seg, id] = hash.split('/');
+  if (seg === 'grafo') return { name: 'graph' };
   if (seg === 'm' && id) return { name: 'subject', id: decodeURIComponent(id) };
   if (seg === 'i' && id) return { name: 'item', id: decodeURIComponent(id) };
   return { name: 'home' };
@@ -62,7 +65,10 @@ async function render(withTransition: boolean) {
     disposeView = null;
     disposeViewer();
 
-    if (route.name === 'subject') {
+    if (route.name === 'graph') {
+      const cleanup = await graphView(view);
+      if (cleanup) disposeView = cleanup;
+    } else if (route.name === 'subject') {
       const cleanup = await subjectView(view, route.id);
       if (cleanup) disposeView = cleanup;
     } else if (route.name === 'item') {

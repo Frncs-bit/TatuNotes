@@ -43,15 +43,16 @@
 | `src/ui/sidebar.ts` | Collapsible desktop sidebar rail (`.app.is-collapsed`) / Mobile `popover="manual"` scroll-snap drawer; `initSidebar`, `renderSidebar`, `openDrawer`, `closeDrawer` |
 | `src/ui/breadcrumb.ts` | `trailFor`, `breadcrumbHTML`, `wireBreadcrumb` |
 | `src/ui/viewer.ts` | `<wf-thumb>`, `thumbHTML`, `nativePdf`, `renderViewer` (PDF/img/YT/Markdown preview+edit/Code w/ hljs), `disposeViewer` |
-| `src/views/home.ts` | `homeView`: greeting, quick semester pills, "Adicionar documento" + "Nova nota .md", minimized recent cards grid |
+| `src/views/home.ts` | `homeView`: greeting, quick semester pills, "Adicionar documento", "Organizar pasta", "Nova nota .md", minimized recent cards grid |
+| `src/views/graph.ts` | `graphView` (`#/grafo`): interactive global bipartite graph (`d3-force` + Canvas 2D), similarity-based colors, visual weight for local/override terms, side editor + JSON/PNG export |
 | `src/views/subject.ts` | `subjectView`: 1x/session folder sync (`syncSubjectFolder`), buttons ("Adicionar arquivo / vídeo", "Nova nota") above search, flicker-free fuzzy search, lang badges, card grid w/ `.md`/code thumb previews |
 | `src/views/item.ts` | `itemView`: seamless borderless note page (`.note-page`) for `.md`; `.viewer-card` + minimal integrated notes below for PDF/video/image/code |
 | `src/views/settings.ts` | `settingsView`: storage meter, persist, backup, flush (**INACTIVE** in MVP — unrouted) |
 | `Cargo.toml` | Rust workspace (`crates/webfacul-core`, `src-tauri`) |
 | `crates/webfacul-core/src/{lib,models,parser,storage,catalog}.rs` | OS-agnostic Rust core: SQLite WAL (`.tatunotes/index.db`), real disk folders, `sync_subject_folder`, `read_item_snippet`, `safe_move` SHA-256, `pdf-extract` + UTF-8 text + PT stemmer + TF-IDF, embedded default catalog (`catalog.rs`, enrichment + new-subject suggestion + JSON export/import/reset), markdown/code/json/latex/notes CRUD |
-| `crates/webfacul-core/data/default_catalog.json` | Embedded UFC Ciência da Computação default subject catalog (`tatunotes-catalog/v1`, 146 subjects: 32 obrigatórias + 114 optativas) |
+| `crates/webfacul-core/data/default_catalog.json` | Embedded UFC Ciência da Computação default subject catalog (`tatunotes-catalog/v1`, 146 subjects with >=20 keywords each + official prerequisites + optional `keywordWeights`) |
 | `crates/webfacul-core/src/bin/build_catalog.rs` | Dev-only offline batch CLI to generate/upgrade `default_catalog.json` from subject document folders via corpus-wide TF-IDF |
-| `src-tauri/src/{main,lib}.rs` | Tauri 2 shell, NVIDIA/Wayland `WEBKIT_DISABLE_DMABUF_RENDERER=1` guard, runtime tatu window icon (`set_icon`), `AppState` + `config.json`, 45 `invoke` commands (incl. `list_untracked_root_folders`, `adopt_root_folder`) |
+| `src-tauri/src/{main,lib}.rs` | Tauri 2 shell, NVIDIA/Wayland `WEBKIT_DISABLE_DMABUF_RENDERER=1` guard, runtime tatu window icon (`set_icon`), `AppState` + `config.json`, 47 `invoke` commands (incl. `get_knowledge_graph`, `upsert_catalog_subject`) |
 | `src-tauri/{tauri.conf.json,capabilities/default.json}` | Window (`TatuNotes`), `assetProtocol`, NSIS bundle, dialog permissions |
 | `packaging/arch/{PKGBUILD,tatunotes.desktop}` | Arch/CachyOS/Manjaro pacman & AUR (`tatunotes-bin`) recipe + desktop entry |
 

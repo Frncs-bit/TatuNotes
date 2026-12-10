@@ -6,7 +6,10 @@ use std::sync::OnceLock;
 use serde::{Deserialize, Serialize};
 use unicode_normalization::UnicodeNormalization;
 
-use crate::models::{CatalogSummary, CoreError, CoreResult};
+use crate::models::{
+    CatalogSummary, CoreError, CoreResult, GraphPrereqEdge, GraphSubjectNode, GraphTermEdge,
+    GraphTermNode, KnowledgeGraphData, Subject,
+};
 use crate::parser::{merge_terms, tokenize, SubjectProfile};
 
 pub const CATALOG_SCHEMA_VERSION: u32 = 1;
@@ -48,6 +51,10 @@ pub struct CatalogSubject {
     pub icon: String,
     #[serde(default)]
     pub keywords: Vec<String>,
+    #[serde(default)]
+    pub keyword_weights: HashMap<String, f64>,
+    #[serde(default)]
+    pub prerequisites: Vec<String>,
 }
 
 fn default_color() -> String {
@@ -297,6 +304,41 @@ pub fn match_existing_subjects_to_catalog_family<'a>(
     vec![]
 }
 
+/// Mescla termos de `prior_terms` (catálogo padrão) em `local_terms` SEM dupla contagem semântica:
+/// se um stem já existe localmente (ex.: usuário digitou "normalização" e o padrão tem "normalizacao"),
+/// prevalece `max(peso_local, peso_padrao * scale)` em vez de somar ambos.
+pub fn merge_terms_dedup(
+    local_terms: &mut HashMap<String, f64>,
+    prior_terms: &HashMap<String, f64>,
+    scale: f64,
+) {
+    for (stem, &pw) in prior_terms {
+        let scaled = pw * scale;
+        local_terms
+            .entry(stem.clone())
+            .and_modify(|existing| {
+                if scaled > *existing {
+                    *existing = scaled;
+                }
+            })
+            .or_insert(scaled);
+    }
+}
+
+/// Resolve o peso configurado para uma keyword específica (respeita `keyword_weights` se definido).
+pub fn keyword_weight_for(entry: &CatalogSubject, kw: &str, default_weight: f64) -> f64 {
+    if let Some(&w) = entry.keyword_weights.get(kw) {
+        return w.clamp(0.5, 8.0);
+    }
+    let norm_kw = normalize_lookup_key(kw);
+    for (k, &w) in &entry.keyword_weights {
+        if normalize_lookup_key(k) == norm_kw {
+            return w.clamp(0.5, 8.0);
+        }
+    }
+    default_weight
+}
+
 /// Constrói o mapa de termos TF ponderado para uma entrada do catálogo.
 pub fn catalog_entry_terms(entry: &CatalogSubject) -> HashMap<String, f64> {
     let mut terms = HashMap::new();
@@ -308,9 +350,9 @@ pub fn catalog_entry_terms(entry: &CatalogSubject) -> HashMap<String, f64> {
         let joined = entry.aliases.join(" ");
         merge_terms(&mut terms, &tokenize(&joined, 4.0).terms, 1.0);
     }
-    if !entry.keywords.is_empty() {
-        let joined = entry.keywords.join(" ");
-        merge_terms(&mut terms, &tokenize(&joined, 2.5).terms, 1.0);
+    for kw in &entry.keywords {
+        let w = keyword_weight_for(entry, kw, 2.5);
+        merge_terms(&mut terms, &tokenize(kw, w).terms, 1.0);
     }
     terms
 }
@@ -384,9 +426,12 @@ pub fn contains_normalized_phrase(haystack: &str, phrase: &str) -> bool {
     false
 }
 
-/// Pontua e ranqueia as matérias mais próximas do catálogo para um documento.
-/// Combina cosseno TF-IDF, cobertura ponderada do perfil (imune ao tamanho de PDFs longos)
-/// e bônus de match exato por código/nome/sigla no título do arquivo e nas 10 primeiras linhas.
+/// Motor em 2 passos sobre Grafo Bipartido `Termo <-> Matéria` (Alternativa 2):
+/// - Passo 1 (varredura completa sem dropout precoce): percorre o índice invertido para selecionar
+///   as Top-8 candidatas com maior interseção ponderada por IDF + sinais exatos.
+/// - Passo 2 (re-ranqueamento fino nas Top-8): aplica sinergia multiplicativa saturada por
+///   diversidade de termos distintos (`vetor + determinante`), bônus de desempate por termos
+///   exclusivos no Top-8 e suporte direcional de pré-requisitos (`A -> B` quando `B` já tem >= 2 termos próprios).
 pub fn rank_catalog_candidates(
     doc: &crate::parser::Tokenized,
     file_stem: &str,
@@ -396,6 +441,8 @@ pub fn rank_catalog_candidates(
     existing_subject_names: &[String],
     max_results: usize,
 ) -> Vec<crate::models::NewSubjectSuggestion> {
+    const TOP_K_STAGE1: usize = 8;
+
     if doc.terms.is_empty() || max_results == 0 {
         return vec![];
     }
@@ -438,39 +485,90 @@ pub fn rank_catalog_candidates(
         return vec![];
     }
 
+    // Mapeia quantos termos distintos de cada código do catálogo inteiro aparecem no documento
+    // (usado no Passo 2 para suporte direcional de pré-requisitos A -> B).
+    let mut code_hits: HashMap<String, usize> = HashMap::new();
+    for entry in &catalog.subjects {
+        if let Some(code) = &entry.code {
+            let terms = catalog_entry_terms(entry);
+            let hits = terms.keys().filter(|k| doc_vec.contains_key(*k)).count();
+            if hits > 0 {
+                code_hits.insert(normalize_lookup_key(code), hits);
+            }
+        }
+    }
+
+    // ---------- PASSO 1: Índice invertido (Grafo Bipartido Termo <-> Matéria) ----------
+    let mut inverted: HashMap<String, Vec<(usize, f64)>> = HashMap::new();
+    let mut p_norms: Vec<f64> = Vec::with_capacity(indexed.len());
+    let mut p_weight_sums: Vec<f64> = Vec::with_capacity(indexed.len());
+
+    for (pos, (_, p)) in indexed.iter().enumerate() {
+        let (p_vec, p_norm, p_w_sum) = tfidf_vec(&p.terms);
+        p_norms.push(p_norm);
+        p_weight_sums.push(p_w_sum);
+        if p_norm == 0.0 || p_w_sum == 0.0 {
+            continue;
+        }
+        for (stem, pw) in p_vec {
+            inverted.entry(stem).or_default().push((pos, pw));
+        }
+    }
+
+    struct Acc {
+        dot: f64,
+        matched_p_w: f64,
+        matched_stems: Vec<(String, f64, f64)>, // (stem, contrib, idf)
+    }
+
+    let mut accs: Vec<Acc> = (0..indexed.len())
+        .map(|_| Acc {
+            dot: 0.0,
+            matched_p_w: 0.0,
+            matched_stems: Vec::new(),
+        })
+        .collect();
+
+    for (stem, &dw) in &doc_vec {
+        if let Some(postings) = inverted.get(stem) {
+            let term_idf = idf(stem);
+            for &(pos, pw) in postings {
+                let c = dw * pw;
+                let acc = &mut accs[pos];
+                acc.dot += c;
+                acc.matched_p_w += pw;
+                acc.matched_stems.push((stem.clone(), c, term_idf));
+            }
+        }
+    }
+
     let norm_stem = normalize_lookup_key(file_stem);
     let norm_top10 = normalize_lookup_key(first_10_lines);
     let header_slice: String = raw_text.chars().take(2500).collect();
     let norm_header = normalize_lookup_key(&header_slice);
 
-    let mut ranked: Vec<(usize, f64, Vec<String>)> = Vec::new();
-    for (idx, p) in &indexed {
-        let entry = &catalog.subjects[*idx];
-        let (p_vec, p_norm, p_w_sum) = tfidf_vec(&p.terms);
+    struct Stage1Candidate {
+        pos: usize,
+        cat_idx: usize,
+        cosine: f64,
+        coverage: f64,
+        exact_bonus: f64,
+        exact_reason: Option<String>,
+        rough_score: f64,
+    }
+
+    let mut stage1: Vec<Stage1Candidate> = Vec::new();
+    for (pos, (cat_idx, _)) in indexed.iter().enumerate() {
+        let p_norm = p_norms[pos];
+        let p_w_sum = p_weight_sums[pos];
         if p_norm == 0.0 || p_w_sum == 0.0 {
             continue;
         }
+        let acc = &accs[pos];
+        let entry = &catalog.subjects[*cat_idx];
+        let cosine = acc.dot / (doc_norm * p_norm);
+        let coverage = acc.matched_p_w / p_w_sum;
 
-        let mut dot = 0.0;
-        let mut matched_p_w = 0.0;
-        let mut matched_terms = 0usize;
-        let mut contrib: Vec<(String, f64)> = Vec::new();
-        for (k, &pw) in &p_vec {
-            if let Some(&dw) = doc_vec.get(k) {
-                let c = dw * pw;
-                dot += c;
-                matched_p_w += pw;
-                matched_terms += 1;
-                contrib.push((k.clone(), c));
-            }
-        }
-
-        let cosine = dot / (doc_norm * p_norm);
-        let coverage = matched_p_w / p_w_sum;
-
-        // Bônus por correspondência exata:
-        // - Código ou nome específico nas 10 primeiras linhas -> peso triplicado (bônus máximo)
-        // - Nome/código/sigla no título do arquivo -> peso elevado
         let mut exact_bonus: f64 = 0.0;
         let mut exact_reason: Option<String> = None;
 
@@ -529,17 +627,104 @@ pub fn rank_catalog_candidates(
             }
         }
 
-        let score = (0.45 * cosine + 0.55 * coverage + exact_bonus).min(1.0);
-
-        // Guarda contra ruído (evita inventar matéria em boletos/arquivos sem relação)
-        let passes = exact_bonus > 0.0 || (matched_terms >= 2 && score >= 0.09);
+        let rough_score = 0.45 * cosine + 0.55 * coverage + exact_bonus;
+        let passes = exact_bonus > 0.0 || (acc.matched_stems.len() >= 2 && rough_score >= 0.08);
         if !passes {
             continue;
         }
+        stage1.push(Stage1Candidate {
+            pos,
+            cat_idx: *cat_idx,
+            cosine,
+            coverage,
+            exact_bonus,
+            exact_reason,
+            rough_score,
+        });
+    }
 
+    stage1.sort_by(|a, b| {
+        b.rough_score
+            .partial_cmp(&a.rough_score)
+            .unwrap_or(std::cmp::Ordering::Equal)
+    });
+    stage1.truncate(TOP_K_STAGE1);
+
+    if stage1.is_empty() {
+        return vec![];
+    }
+
+    // ---------- PASSO 2: Re-ranqueamento fino nas Top-8 candidatas ----------
+    // Conta em quantas candidatas do Top-8 cada stem aparece (para desempate por termos exclusivos).
+    let mut topk_stem_df: HashMap<&str, usize> = HashMap::new();
+    for cand in &stage1 {
+        for (stem, _, _) in &accs[cand.pos].matched_stems {
+            *topk_stem_df.entry(stem.as_str()).or_insert(0) += 1;
+        }
+    }
+
+    let mut ranked: Vec<(usize, f64, Vec<String>)> = Vec::with_capacity(stage1.len());
+    for cand in stage1 {
+        let acc = &accs[cand.pos];
+        let entry = &catalog.subjects[cand.cat_idx];
+
+        // 1) Sinergia multiplicativa saturada por diversidade de termos distintos de alto IDF
+        let strong_distinct = acc
+            .matched_stems
+            .iter()
+            .filter(|(_, _, tidf)| *tidf >= 2.2)
+            .count();
+        let synergy = 1.0 + 0.22 * (strong_distinct as f64).ln_1p();
+
+        // 2) Desempate por termos exclusivos dentro do Top-8 (df_in_top_k == 1)
+        let exclusive_hits = acc
+            .matched_stems
+            .iter()
+            .filter(|(s, _, tidf)| *tidf >= 2.0 && topk_stem_df.get(s.as_str()).copied().unwrap_or(0) == 1)
+            .count();
+        let exclusive_bonus = ((exclusive_hits as f64) * 0.032).min(0.16);
+
+        // 3) Suporte direcional de pré-requisitos (A -> B):
+        // Só aplica se B já possui >= 2 termos próprios no documento (nunca gera falso positivo sozinho).
+        let mut prereq_bonus = 0.0;
+        if acc.matched_stems.len() >= 2 && !entry.prerequisites.is_empty() {
+            let supported = entry
+                .prerequisites
+                .iter()
+                .filter(|pcode| {
+                    code_hits
+                        .get(&normalize_lookup_key(pcode))
+                        .copied()
+                        .unwrap_or(0)
+                        >= 2
+                })
+                .count();
+            prereq_bonus = ((supported as f64) * 0.04).min(0.08);
+        }
+
+        let base_combined = (0.40 * cand.cosine + 0.50 * cand.coverage) * synergy;
+        let score = (base_combined + exclusive_bonus + prereq_bonus + cand.exact_bonus).min(1.0);
+
+        if cand.exact_bonus == 0.0 && score < 0.09 {
+            continue;
+        }
+
+        let mut contrib: Vec<(String, f64)> = acc
+            .matched_stems
+            .iter()
+            .map(|(s, c, _)| {
+                let excl_mult = if topk_stem_df.get(s.as_str()).copied().unwrap_or(0) == 1 {
+                    1.35
+                } else {
+                    1.0
+                };
+                (s.clone(), c * excl_mult)
+            })
+            .collect();
         contrib.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap_or(std::cmp::Ordering::Equal));
+
         let mut reasons: Vec<String> = Vec::new();
-        if let Some(er) = exact_reason {
+        if let Some(er) = cand.exact_reason {
             reasons.push(er);
         }
         for (stem, _) in contrib.into_iter().take(5) {
@@ -552,7 +737,7 @@ pub fn rank_catalog_candidates(
             }
         }
 
-        ranked.push((*idx, score, reasons));
+        ranked.push((cand.cat_idx, score, reasons));
     }
 
     ranked.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap_or(std::cmp::Ordering::Equal));
@@ -583,6 +768,407 @@ pub fn rank_catalog_candidates(
             }
         })
         .collect()
+}
+
+fn hsl_to_hex(h: f64, s: f64, l: f64) -> String {
+    let h = ((h % 360.0) + 360.0) % 360.0;
+    let c = (1.0 - (2.0 * l - 1.0).abs()) * s;
+    let x = c * (1.0 - ((h / 60.0) % 2.0 - 1.0).abs());
+    let m = l - c / 2.0;
+    let (r1, g1, b1) = if h < 60.0 {
+        (c, x, 0.0)
+    } else if h < 120.0 {
+        (x, c, 0.0)
+    } else if h < 180.0 {
+        (0.0, c, x)
+    } else if h < 240.0 {
+        (0.0, x, c)
+    } else if h < 300.0 {
+        (x, 0.0, c)
+    } else {
+        (c, 0.0, x)
+    };
+    let r = ((r1 + m) * 255.0).round().clamp(0.0, 255.0) as u8;
+    let g = ((g1 + m) * 255.0).round().clamp(0.0, 255.0) as u8;
+    let b = ((b1 + m) * 255.0).round().clamp(0.0, 255.0) as u8;
+    format!("#{r:02X}{g:02X}{b:02X}")
+}
+
+/// Calcula cores automáticas por semelhança de termos entre matérias (seriação por vizinho mais próximo):
+/// matérias irmãs (que compartilham mais termos e/ou pré-requisitos) ficam adjacentes no círculo cromático
+/// e recebem tonalidades próximas e harmônicas para o tema Floresta.
+pub fn compute_similarity_colors(
+    stem_sets: &[HashSet<String>],
+    prereq_pairs: &[(usize, usize)],
+) -> Vec<(String, usize)> {
+    let n = stem_sets.len();
+    if n == 0 {
+        return vec![];
+    }
+
+    let mut prereq_adj: HashSet<(usize, usize)> = HashSet::new();
+    for &(a, b) in prereq_pairs {
+        prereq_adj.insert((a, b));
+        prereq_adj.insert((b, a));
+    }
+
+    let sim = |i: usize, j: usize| -> f64 {
+        if i == j {
+            return 0.0;
+        }
+        let a = &stem_sets[i];
+        let b = &stem_sets[j];
+        let shared = if a.len() <= b.len() {
+            a.iter().filter(|t| b.contains(*t)).count()
+        } else {
+            b.iter().filter(|t| a.contains(*t)).count()
+        };
+        let denom = (a.len() + b.len()) as f64;
+        let dice = if denom > 0.0 { (2.0 * shared as f64) / denom } else { 0.0 };
+        let prereq_boost = if prereq_adj.contains(&(i, j)) { 0.14 } else { 0.0 };
+        dice + prereq_boost
+    };
+
+    // Total de afinidade por matéria (para escolher hubs de partida)
+    let mut degree_sum = vec![0.0; n];
+    for i in 0..n {
+        for j in (i + 1)..n {
+            let s = sim(i, j);
+            if s > 0.0 {
+                degree_sum[i] += s;
+                degree_sum[j] += s;
+            }
+        }
+    }
+
+    let mut visited = vec![false; n];
+    let mut order: Vec<(usize, usize)> = Vec::with_capacity(n); // (node_idx, cluster_id)
+    let mut cluster_id = 0usize;
+
+    while order.len() < n {
+        // Inicia novo cluster pelo nó não visitado com maior conectividade
+        let start = (0..n)
+            .filter(|&i| !visited[i])
+            .max_by(|&a, &b| {
+                degree_sum[a]
+                    .partial_cmp(&degree_sum[b])
+                    .unwrap_or(std::cmp::Ordering::Equal)
+            })
+            .unwrap();
+        visited[start] = true;
+        order.push((start, cluster_id));
+        let mut current = start;
+
+        loop {
+            let mut best_next: Option<(usize, f64)> = None;
+            for cand in 0..n {
+                if visited[cand] {
+                    continue;
+                }
+                let s = sim(current, cand);
+                if s >= 0.06 {
+                    if best_next.is_none_or(|(_, best_s)| s > best_s) {
+                        best_next = Some((cand, s));
+                    }
+                }
+            }
+            if let Some((next_idx, _)) = best_next {
+                visited[next_idx] = true;
+                order.push((next_idx, cluster_id));
+                current = next_idx;
+            } else {
+                break;
+            }
+        }
+        cluster_id += 1;
+    }
+
+    let mut result = vec![("#6B7F4E".to_string(), 0usize); n];
+    for (rank, (idx, cl)) in order.into_iter().enumerate() {
+        let hue = (rank as f64 / n as f64) * 340.0 + 12.0;
+        let sat = 0.48;
+        let light = 0.41 + ((cl % 3) as f64) * 0.03;
+        result[idx] = (hsl_to_hex(hue, sat, light), cl);
+    }
+    result
+}
+
+/// Constrói a visualização global do grafo bipartido `Termo <-> Matéria` + `Pré-requisitos`,
+/// integrando matérias do catálogo ativo e identificações locais do usuário (sem separação por semestre),
+/// deduplicando termos semanticamente iguais (mesmo stem) e aplicando cores automáticas por semelhança.
+pub fn build_knowledge_graph(
+    catalog: &SubjectCatalog,
+    custom_catalog: bool,
+    all_local_subjects: &[Subject],
+) -> KnowledgeGraphData {
+    // 1) Lista unificada de matérias (catálogo + eventuais matérias puramente locais)
+    struct RawSub {
+        id: String,
+        code: Option<String>,
+        name: String,
+        aliases: Vec<String>,
+        keywords: Vec<String>,
+        keyword_weights: HashMap<String, f64>,
+        prerequisites: Vec<String>,
+        is_local: bool,
+        local_subject_ids: Vec<String>,
+        local_keywords: Vec<String>,
+    }
+
+    let mut raw_subs: Vec<RawSub> = catalog
+        .subjects
+        .iter()
+        .map(|entry| {
+            let id = entry
+                .code
+                .as_deref()
+                .map(|c| format!("sub:{}", normalize_lookup_key(c)))
+                .unwrap_or_else(|| format!("sub:{}", normalize_lookup_key(&entry.name)));
+            RawSub {
+                id,
+                code: entry.code.clone(),
+                name: entry.name.clone(),
+                aliases: entry.aliases.clone(),
+                keywords: entry.keywords.clone(),
+                keyword_weights: entry.keyword_weights.clone(),
+                prerequisites: entry.prerequisites.clone(),
+                is_local: false,
+                local_subject_ids: Vec::new(),
+                local_keywords: Vec::new(),
+            }
+        })
+        .collect();
+
+    // Associa matérias locais existentes (deduplicando com o catálogo quando houver match exato/família)
+    for local in all_local_subjects {
+        let matched_indices: Vec<usize> = {
+            if let Some(exact) = match_existing_subject_to_catalog(&local.name, catalog) {
+                catalog
+                    .subjects
+                    .iter()
+                    .position(|s| s.name == exact.name && s.code == exact.code)
+                    .into_iter()
+                    .collect()
+            } else {
+                let fam = match_existing_subjects_to_catalog_family(&local.name, catalog);
+                fam.into_iter()
+                    .filter_map(|m| {
+                        catalog
+                            .subjects
+                            .iter()
+                            .position(|s| s.name == m.name && s.code == m.code)
+                    })
+                    .collect()
+            }
+        };
+
+        if !matched_indices.is_empty() {
+            for idx in matched_indices {
+                let target = &mut raw_subs[idx];
+                target.is_local = true;
+                if !target.local_subject_ids.contains(&local.id) {
+                    target.local_subject_ids.push(local.id.clone());
+                }
+                for kw in &local.keywords {
+                    let clean = kw.trim();
+                    if !clean.is_empty()
+                        && !target.local_keywords.iter().any(|k| k.eq_ignore_ascii_case(clean))
+                    {
+                        target.local_keywords.push(clean.to_string());
+                    }
+                }
+            }
+        } else {
+            // Matéria puramente local (não existe no catálogo)
+            let norm_name = normalize_lookup_key(&local.name);
+            if let Some(existing) = raw_subs
+                .iter_mut()
+                .find(|s| normalize_lookup_key(&s.name) == norm_name)
+            {
+                existing.is_local = true;
+                existing.local_subject_ids.push(local.id.clone());
+                for kw in &local.keywords {
+                    let clean = kw.trim();
+                    if !clean.is_empty()
+                        && !existing.local_keywords.iter().any(|k| k.eq_ignore_ascii_case(clean))
+                    {
+                        existing.local_keywords.push(clean.to_string());
+                    }
+                }
+            } else {
+                raw_subs.push(RawSub {
+                    id: format!("local:{}", local.id),
+                    code: None,
+                    name: local.name.clone(),
+                    aliases: vec![],
+                    keywords: vec![],
+                    keyword_weights: HashMap::new(),
+                    prerequisites: vec![],
+                    is_local: true,
+                    local_subject_ids: vec![local.id.clone()],
+                    local_keywords: local.keywords.clone(),
+                });
+            }
+        }
+    }
+
+    // 2) Constrói arestas Termo <-> Matéria com deduplicação semântica por stem
+    let mut term_edges: Vec<GraphTermEdge> = Vec::new();
+    let mut term_meta: HashMap<String, (String, String, f64, usize)> = HashMap::new(); // stem -> (label, origin, max_weight, degree)
+    let mut stem_sets: Vec<HashSet<String>> = vec![HashSet::new(); raw_subs.len()];
+
+    for (sub_idx, sub) in raw_subs.iter().enumerate() {
+        // Primeiro coleta stems do catálogo padrão
+        let mut per_sub: HashMap<String, (String, f64, String)> = HashMap::new(); // stem -> (raw_term, weight, origin)
+        for kw in &sub.keywords {
+            let tok = tokenize(kw, 1.0);
+            let default_w = sub
+                .keyword_weights
+                .get(kw)
+                .copied()
+                .or_else(|| {
+                    let nk = normalize_lookup_key(kw);
+                    sub.keyword_weights
+                        .iter()
+                        .find(|(k, _)| normalize_lookup_key(k) == nk)
+                        .map(|(_, &v)| v)
+                })
+                .unwrap_or(2.5)
+                .clamp(0.5, 8.0);
+            for (stem, _) in tok.terms {
+                let surface = tok.surface.get(&stem).cloned().unwrap_or_else(|| kw.clone());
+                per_sub
+                    .entry(stem)
+                    .and_modify(|e| {
+                        if default_w > e.1 {
+                            e.1 = default_w;
+                        }
+                    })
+                    .or_insert((surface, default_w, "default".to_string()));
+            }
+        }
+
+        // Depois aplica identificações locais do usuário com peso maior (4.0) e deduplicação semântica
+        for lkw in &sub.local_keywords {
+            let tok = tokenize(lkw, 1.0);
+            let local_w = sub
+                .keyword_weights
+                .get(lkw)
+                .copied()
+                .unwrap_or(4.0)
+                .clamp(0.5, 8.0);
+            for (stem, _) in tok.terms {
+                let surface = tok.surface.get(&stem).cloned().unwrap_or_else(|| lkw.clone());
+                per_sub
+                    .entry(stem)
+                    .and_modify(|e| {
+                        // Já existia no default -> NÃO soma; usa max e marca local_override!
+                        e.1 = e.1.max(local_w);
+                        e.2 = "local_override".to_string();
+                        e.0 = surface.clone();
+                    })
+                    .or_insert((surface, local_w, "local".to_string()));
+            }
+        }
+
+        for (stem, (raw_term, weight, origin)) in per_sub {
+            stem_sets[sub_idx].insert(stem.clone());
+            let term_id = format!("term:{stem}");
+            term_edges.push(GraphTermEdge {
+                source: term_id,
+                target: sub.id.clone(),
+                weight,
+                origin: origin.clone(),
+                raw_term: raw_term.clone(),
+            });
+
+            term_meta
+                .entry(stem)
+                .and_modify(|(lbl, orig, max_w, deg)| {
+                    *deg += 1;
+                    if weight > *max_w {
+                        *max_w = weight;
+                    }
+                    if origin == "local" || origin == "local_override" {
+                        if *orig == "default" {
+                            *orig = origin.clone();
+                        }
+                        *lbl = raw_term.clone();
+                    }
+                })
+                .or_insert((raw_term, origin, weight, 1));
+        }
+    }
+
+    // 3) Constrói arestas de pré-requisitos (código -> índice)
+    let mut code_to_idx: HashMap<String, usize> = HashMap::new();
+    for (i, s) in raw_subs.iter().enumerate() {
+        if let Some(c) = &s.code {
+            code_to_idx.insert(normalize_lookup_key(c), i);
+        }
+    }
+    let mut prereq_pairs: Vec<(usize, usize)> = Vec::new();
+    let mut prereq_edges: Vec<GraphPrereqEdge> = Vec::new();
+    for (target_idx, sub) in raw_subs.iter().enumerate() {
+        for pcode in &sub.prerequisites {
+            if let Some(&src_idx) = code_to_idx.get(&normalize_lookup_key(pcode)) {
+                if src_idx != target_idx {
+                    prereq_pairs.push((src_idx, target_idx));
+                    prereq_edges.push(GraphPrereqEdge {
+                        source: raw_subs[src_idx].id.clone(),
+                        target: sub.id.clone(),
+                    });
+                }
+            }
+        }
+    }
+
+    // 4) Cores automáticas baseadas na semelhança de termos (matérias irmãs -> cores parecidas)
+    let sim_colors = compute_similarity_colors(&stem_sets, &prereq_pairs);
+
+    let subjects: Vec<GraphSubjectNode> = raw_subs
+        .into_iter()
+        .enumerate()
+        .map(|(i, s)| {
+            let (color, cluster_group) = sim_colors[i].clone();
+            GraphSubjectNode {
+                id: s.id,
+                code: s.code,
+                name: s.name,
+                aliases: s.aliases,
+                keywords: s.keywords,
+                keyword_weights: s.keyword_weights,
+                prerequisites: s.prerequisites,
+                color,
+                is_local: s.is_local,
+                local_subject_ids: s.local_subject_ids,
+                local_keywords: s.local_keywords,
+                term_count: stem_sets[i].len(),
+                cluster_group,
+            }
+        })
+        .collect();
+
+    let mut terms: Vec<GraphTermNode> = term_meta
+        .into_iter()
+        .map(|(stem, (label, origin, max_weight, degree))| GraphTermNode {
+            id: format!("term:{stem}"),
+            stem,
+            label,
+            origin,
+            max_weight,
+            degree,
+        })
+        .collect();
+    terms.sort_by(|a, b| b.degree.cmp(&a.degree).then_with(|| a.label.cmp(&b.label)));
+
+    KnowledgeGraphData {
+        subjects,
+        terms,
+        term_edges,
+        prereq_edges,
+        custom_catalog,
+    }
 }
 
 /// Pontua rapidamente a familiaridade de um título de arquivo (sem I/O) contra pastas existentes e o catálogo.
@@ -664,5 +1250,53 @@ mod tests {
     fn catalog_rejects_invalid_schema_version() {
         let bad = r#"{"schemaVersion": 99, "id": "x", "name": "X", "subjects": []}"#;
         assert!(validate_catalog_json(bad).is_err());
+    }
+
+    #[test]
+    fn catalog_every_subject_has_at_least_20_keywords_and_valid_prereqs() {
+        let cat = default_catalog();
+        assert_eq!(cat.subjects.len(), 146);
+        for sub in &cat.subjects {
+            assert!(
+                sub.keywords.len() >= 20,
+                "{} tem apenas {} keywords (mínimo 20)",
+                sub.name,
+                sub.keywords.len()
+            );
+            for p in &sub.prerequisites {
+                assert!(!p.trim().is_empty());
+            }
+        }
+        let ed = cat.subjects.iter().find(|s| s.code.as_deref() == Some("CK0209")).unwrap();
+        assert!(ed.prerequisites.contains(&"CB0661".to_string()));
+        assert!(ed.prerequisites.contains(&"CK0211".to_string()));
+    }
+
+    #[test]
+    fn catalog_two_stage_synergy_and_prereq_boost_work() {
+        let cat = default_catalog();
+        // Exemplo clássico: vetor + determinante -> Álgebra Linear vence CG / Métodos Numéricos
+        let doc = tokenize("Exercícios de vetor e determinante, matriz inversa e autovalor", 1.0);
+        let top = rank_catalog_candidates(&doc, "lista_exercicios", "", "", cat, &[], 3);
+        assert_eq!(top.first().map(|s| s.name.as_str()), Some("Álgebra Linear"));
+
+        // Disciplina avançada (CG I) com termos próprios + termos do pré-requisito (Álgebra Linear)
+        let cg_doc = tokenize(
+            "Revisão de vetor e matriz. Pipeline gráfico, rasterização, shader, glsl, opengl, ray tracing, z-buffer.",
+            1.0,
+        );
+        let top_cg = rank_catalog_candidates(&cg_doc, "aula_02", "", "", cat, &[], 3);
+        assert_eq!(top_cg.first().map(|s| s.name.as_str()), Some("Computação Gráfica I"));
+    }
+
+    #[test]
+    fn catalog_dedup_prevents_double_counting_same_stem() {
+        let mut local = tokenize("normalização sql", 4.0).terms;
+        let prior = tokenize("normalizacao sql bcnf", 2.5).terms;
+        let norm_stem = tokenize("normalizacao", 1.0).terms.keys().next().unwrap().clone();
+        let before_norm = local[&norm_stem];
+        merge_terms_dedup(&mut local, &prior, 0.65);
+        assert_eq!(local[&norm_stem], before_norm, "não deve somar termo já presente localmente");
+        assert!(local.contains_key("bcnf"), "termo exclusivo do catálogo deve ser incluído");
     }
 }

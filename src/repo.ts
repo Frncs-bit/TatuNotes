@@ -13,15 +13,23 @@ import {
   type BatchScanResult,
   type BatchUndoReport,
   type BatchUndoRequest,
+  type CatalogSubjectPatch,
+  type CatalogSummary,
+  exportCatalogJson as tauriExportCatalogJson,
   type FolderScanListing,
+  getKnowledgeGraph as tauriGetKnowledgeGraph,
+  importCatalogJson as tauriImportCatalogJson,
   invoke,
   isTauri,
+  type KnowledgeGraphData,
   listUntrackedRootFolders as tauriListUntrackedRootFolders,
   type ParseSuggestion,
+  resetCatalog as tauriResetCatalog,
   scanFolder as tauriScanFolder,
   type SyncReport,
   undoBatchAction as tauriUndoBatchAction,
   type UntrackedFolder,
+  upsertCatalogSubject as tauriUpsertCatalogSubject,
 } from './tauri';
 import { ytTitle } from './youtube';
 
@@ -188,6 +196,26 @@ export async function listUntrackedRootFolders(): Promise<UntrackedFolder[]> {
 
 export async function adoptRootFolder(folderName: string, semesterId: string | null): Promise<AdoptFolderReport> {
   return tauriAdoptRootFolder(folderName, semesterId);
+}
+
+export async function getKnowledgeGraph(): Promise<KnowledgeGraphData> {
+  return tauriGetKnowledgeGraph();
+}
+
+export async function upsertCatalogSubject(patch: CatalogSubjectPatch): Promise<CatalogSummary> {
+  return tauriUpsertCatalogSubject(patch);
+}
+
+export async function exportCatalogJson(): Promise<string> {
+  return tauriExportCatalogJson();
+}
+
+export async function importCatalogJson(rawJson: string): Promise<CatalogSummary> {
+  return tauriImportCatalogJson(rawJson);
+}
+
+export async function resetCatalog(): Promise<CatalogSummary> {
+  return tauriResetCatalog();
 }
 
 export async function analyzeFolder(semesterId: string, folderPath: string, recursive = false): Promise<BatchScanResult> {
