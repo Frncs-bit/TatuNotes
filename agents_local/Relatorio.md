@@ -12,6 +12,13 @@
 
 ## LOG
 
+### 2026-12-10 | Sprint 3a — Encerramento & Merge na `main` | `main`
+- commits: `3fd483d` `Chore: merge sprint/3-grafo-catalogo (catalogo 20+ keywords, grafo bipartido 2-passos e visualizacao #/grafo) na main`
+- delta:
+  - Merged `sprint/3-grafo-catalogo` (18 arquivos) na `main` após aprovação do usuário.
+  - `agents_local/Sprints.md`: status da Sprint `3a` atualizado para `DONE`.
+- tests: `cargo test -p webfacul-core` (20/20 PASS), `cargo check --workspace` (PASS), `npx.cmd tsc --noEmit` (PASS), `npm run build` (PASS)
+
 ### 2026-12-10 | Sprint 3a — Catálogo 20+ keywords + pré-requisitos, Grafo Bipartido 2-passos e Visualização `#/grafo` | `sprint/3-grafo-catalogo`
 - commits: `4346373` `Feature: catalogo UFC 20+ keywords e pre-requisitos, motor 2-passos em grafo bipartido com deduplicacao e visualizacao interativa #/grafo em webfacul-core, src-tauri e src`
 - delta:
