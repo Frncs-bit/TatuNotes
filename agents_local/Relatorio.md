@@ -12,6 +12,14 @@
 
 ## LOG
 
+### 2026-12-10 | Sprint 2a — Mesclagem local+padrão e score assimétrico (Top-3) | `sprint/2-banco-padrao`
+- commits: `1570178` `Fix: mesclar catalogo local sobre o padrao e sugerir top-3 materias mais proximas com score assimetrico em catalog.rs, storage.rs e forms.ts`
+- delta:
+  - `crates/webfacul-core/src/catalog.rs`: `load_active_catalog` agora sempre mescla `.tatunotes/catalog.json` sobre o padrão embutido (prioridade local sem nunca descartar o padrão); novo `rank_catalog_candidates` com score híbrido (cosseno + cobertura ponderada do perfil + bônus de código/nome/sigla) imune a PDFs longos, retornando até 3 opções mais próximas.
+  - `crates/webfacul-core/src/models.rs`, `storage.rs`: adicionado `suggested_new_subjects` (`Vec<NewSubjectSuggestion>`) e `confident` em `NewSubjectSuggestion`; catálogo padrão só é ignorado quando há convergência garantida (`cls.confident`) em diretório existente.
+  - `src/tauri.ts`, `src/ui/forms.ts`: `suggestAddDialog` exibe as top-3 opções do banco padrão em `<optgroup label="Criar nova matéria (Banco padrão)">`, pré-selecionando a criação automática quando o match é forte ou superior ao match fraco local.
+- tests: `cargo test -p webfacul-core` (13/13 PASS), `cargo check --workspace` (PASS), `npx.cmd tsc --noEmit` (PASS), `npm run build` (PASS)
+
 ### 2026-12-10 | Sprint 2a — Banco Padrão (Catálogo UFC CC em JSON) | `sprint/2-banco-padrao`
 - commits: `02f661b` `Feature: banco padrao UFC em JSON, enriquecimento de materias e sugestao de criacao no parser em webfacul-core, src-tauri e src`
 - delta:
