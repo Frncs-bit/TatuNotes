@@ -1,5 +1,14 @@
 import '@fontsource-variable/fraunces/soft.css';
 import '@fontsource-variable/nunito-sans';
+import '@fontsource/cinzel/600.css';
+import '@fontsource/cinzel/700.css';
+import '@fontsource/cormorant-garamond/600.css';
+import '@fontsource/cormorant-garamond/700.css';
+import '@fontsource/plus-jakarta-sans/400.css';
+import '@fontsource/plus-jakarta-sans/600.css';
+import '@fontsource/plus-jakarta-sans/700.css';
+import '@fontsource/jetbrains-mono/400.css';
+import '@fontsource/jetbrains-mono/600.css';
 import './styles.css';
 
 import { registerSW } from 'virtual:pwa-register';
@@ -9,17 +18,21 @@ import { loadState, notifyChanged, setCurrentSemester, state } from './state';
 import { isTauri } from './tauri';
 import { $, toast } from './ui/dom';
 import { adoptRootFoldersDialog } from './ui/forms';
+import { mountThemeOrnaments } from './ui/ornaments';
 import { initSidebar, renderSidebar } from './ui/sidebar';
+import { initTheme } from './ui/theme';
 import { disposeViewer } from './ui/viewer';
 import { ensureLibraryReady } from './ui/wizard';
 import { graphView } from './views/graph';
 import { homeView } from './views/home';
 import { itemView } from './views/item';
+import { settingsView } from './views/settings';
 import { subjectView } from './views/subject';
 
 type Route =
   | { name: 'home' }
   | { name: 'graph' }
+  | { name: 'settings' }
   | { name: 'subject'; id: string }
   | { name: 'item'; id: string };
 
@@ -27,6 +40,7 @@ function parseRoute(): Route {
   const hash = location.hash.replace(/^#\/?/, '');
   const [seg, id] = hash.split('/');
   if (seg === 'grafo') return { name: 'graph' };
+  if (seg === 'configuracoes') return { name: 'settings' };
   if (seg === 'm' && id) return { name: 'subject', id: decodeURIComponent(id) };
   if (seg === 'i' && id) return { name: 'item', id: decodeURIComponent(id) };
   return { name: 'home' };
@@ -68,6 +82,8 @@ async function render(withTransition: boolean) {
     if (route.name === 'graph') {
       const cleanup = await graphView(view);
       if (cleanup) disposeView = cleanup;
+    } else if (route.name === 'settings') {
+      await settingsView(view);
     } else if (route.name === 'subject') {
       const cleanup = await subjectView(view, route.id);
       if (cleanup) disposeView = cleanup;
@@ -98,6 +114,9 @@ async function render(withTransition: boolean) {
 }
 
 async function boot() {
+  initTheme();
+  const ornHost = document.getElementById('theme-ornaments');
+  if (ornHost) mountThemeOrnaments(ornHost);
   await ensureLibraryReady();
   initSidebar();
 

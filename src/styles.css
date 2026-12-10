@@ -1,12 +1,16 @@
 /* ==========================================================================
-   Webfacul — Tema claro "Floresta" (tons terrosos, papel quente, natureza)
+   TatuNotes — Sistema Multi-Tema: Floresta (padrão), Lazuli & Grimório
    ========================================================================== */
 
 :root {
+  color-scheme: light dark;
   --c-bg: #f5f0e6;
+  --c-sidebar: #fcf9f3;
   --c-surface: #fcf9f3;
   --c-surface-2: #efe8da;
   --c-surface-hover: #f3ece0;
+  --c-glass: rgba(252, 249, 243, 0.88);
+  --c-glow: transparent;
   --c-border: #e2d8c5;
   --c-border-strong: #cfc1a8;
 
@@ -18,6 +22,7 @@
   --c-moss-hover: #445731;
   --c-moss-soft: #e6edd9;
   --c-sage: #8fa382;
+  --c-teal: #2d7b84;
   --c-terracotta: #c2703d;
   --c-terracotta-soft: #f5e2d5;
   --c-ochre: #c9a04a;
@@ -27,6 +32,8 @@
 
   --font-display: 'Fraunces Variable', Georgia, 'Times New Roman', serif;
   --font-body: 'Nunito Sans Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --editor-font-size: 16px;
 
   --r-sm: 6px;
   --r-md: 10px;
@@ -39,6 +46,89 @@
 
   --sidebar-w: 276px;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  accent-color: var(--c-moss);
+  scrollbar-color: var(--c-border-strong) var(--c-bg);
+}
+
+:root:has(> head > meta[name='color-scheme'][content='light']) {
+  color-scheme: light;
+}
+
+:root:has(> head > meta[name='color-scheme'][content='dark']) {
+  color-scheme: dark;
+}
+
+/* ---------- Tema Lazuli (Cripta Espectral / Fantasma & Lanterna) ---------- */
+:root[data-theme='lazuli'] {
+  color-scheme: dark;
+  --c-bg: #181e1b;
+  --c-sidebar: #121715;
+  --c-surface: #1f2623;
+  --c-surface-2: #161d1a;
+  --c-surface-hover: #27322e;
+  --c-glass: rgba(25, 32, 29, 0.85);
+  --c-glow: rgba(130, 174, 190, 0.22);
+  --c-border: rgba(130, 174, 190, 0.24);
+  --c-border-strong: rgba(130, 174, 190, 0.36);
+
+  --c-ink: #d2e7ea;
+  --c-ink-soft: #c0dde1;
+  --c-ink-muted: #7e9ca1;
+
+  --c-moss: #547183;
+  --c-moss-hover: #66879b;
+  --c-moss-soft: rgba(84, 113, 131, 0.28);
+  --c-sage: #648f7e;
+  --c-teal: #2d7b84;
+  --c-terracotta: #82aebe;
+  --c-terracotta-soft: rgba(130, 174, 190, 0.18);
+  --c-ochre: #82aebe;
+  --c-bark: #4c6469;
+  --c-danger: #c24a42;
+  --c-danger-soft: rgba(194, 74, 66, 0.22);
+
+  --shadow-sm: 0 2px 10px rgb(0 0 0 / 0.28), 0 0 0 1px rgba(130, 174, 190, 0.08);
+  --shadow-md: 0 12px 30px rgb(0 0 0 / 0.42), 0 0 18px var(--c-glow);
+  --shadow-lg: 0 22px 54px rgb(0 0 0 / 0.56), 0 0 26px var(--c-glow);
+}
+
+/* ---------- Tema Grimório (Editorial RPG Quente / Carvalho & Ouro) ---------- */
+:root[data-theme='grimorio'] {
+  color-scheme: dark;
+  --c-bg: #1a1410;
+  --c-sidebar: #140f0c;
+  --c-surface: #251d17;
+  --c-surface-2: #1d1611;
+  --c-surface-hover: #30261f;
+  --c-glass: rgba(34, 26, 20, 0.84);
+  --c-glow: rgba(201, 164, 92, 0.18);
+  --c-border: rgba(201, 164, 92, 0.22);
+  --c-border-strong: rgba(201, 164, 92, 0.34);
+
+  --c-ink: #f3e8d2;
+  --c-ink-soft: #d8c19b;
+  --c-ink-muted: #a79173;
+
+  --c-moss: #7c5836;
+  --c-moss-hover: #946b43;
+  --c-moss-soft: rgba(201, 164, 92, 0.18);
+  --c-sage: #6e9472;
+  --c-teal: #287a75;
+  --c-terracotta: #c9a45c;
+  --c-terracotta-soft: rgba(201, 164, 92, 0.16);
+  --c-ochre: #c9a45c;
+  --c-bark: #8c6b48;
+  --c-danger: #b53b34;
+  --c-danger-soft: rgba(181, 59, 52, 0.24);
+
+  --font-display: 'Cinzel', 'Cormorant Garamond', Georgia, serif;
+  --font-body: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --shadow-sm: 0 2px 10px rgb(0 0 0 / 0.32), 0 0 0 1px rgba(201, 164, 92, 0.08);
+  --shadow-md: 0 12px 30px rgb(0 0 0 / 0.45), 0 0 18px var(--c-glow);
+  --shadow-lg: 0 22px 54px rgb(0 0 0 / 0.58), 0 0 26px var(--c-glow);
 }
 
 *,
@@ -47,8 +137,12 @@
   box-sizing: border-box;
 }
 
+::selection {
+  background: var(--c-moss-soft);
+  color: var(--c-ink);
+}
+
 html {
-  color-scheme: light;
   background: var(--c-bg);
   color: var(--c-ink);
   font-family: var(--font-body);
@@ -60,12 +154,42 @@ body {
   margin: 0;
   min-height: 100svh;
   background-color: var(--c-bg);
-  /* Textura sutil de papel + brilho quente natural */
+  /* Textura sutil de papel + brilho quente natural (Floresta) */
   background-image:
     radial-gradient(ellipse 80% 50% at 100% 0%, rgb(143 163 130 / 0.14), transparent 60%),
     radial-gradient(ellipse 60% 40% at 0% 100%, rgb(194 112 61 / 0.08), transparent 60%),
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
   background-attachment: fixed;
+}
+
+:root[data-theme='lazuli'] body {
+  background-image:
+    radial-gradient(ellipse 55% 45% at 88% 8%, rgba(130, 174, 190, 0.18), transparent 62%),
+    radial-gradient(ellipse 60% 50% at 12% 95%, rgba(45, 123, 132, 0.14), transparent 65%),
+    radial-gradient(ellipse 40% 35% at 50% 45%, rgba(100, 143, 126, 0.06), transparent 70%);
+}
+
+:root[data-theme='grimorio'] body {
+  background-image:
+    radial-gradient(ellipse 65% 48% at 85% 6%, rgba(201, 164, 92, 0.14), transparent 60%),
+    radial-gradient(ellipse 55% 45% at 15% 96%, rgba(124, 88, 54, 0.18), transparent 65%);
+}
+
+:root[data-theme='grimorio'][data-grimoire-bg='full'] body {
+  background-image:
+    linear-gradient(rgba(26, 20, 16, 0.78), rgba(20, 15, 12, 0.86)),
+    url('/themes/grimoire-desk.jpg');
+  background-size: cover;
+  background-position: center;
+}
+
+:root[data-theme='grimorio'][data-grimoire-bg='blend'] body {
+  background-image:
+    linear-gradient(180deg, rgba(26, 20, 16, 0.38) 0%, rgba(26, 20, 16, 0.82) 34%, #1a1410 56%),
+    url('/themes/grimoire-horizon.jpg');
+  background-size: 100% auto, 100% 58vh;
+  background-position: top center, top center;
+  background-repeat: no-repeat;
 }
 
 img,
@@ -2064,6 +2188,281 @@ dialog::backdrop {
     min-height: 420px;
   }
 }
+
+/* ---------- Camada de Ornamentos Temáticos (Lazuli & Grimório) ---------- */
+.theme-ornaments {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.app {
+  position: relative;
+  z-index: 1;
+}
+
+.orn-layer {
+  display: none;
+}
+
+:root[data-theme='lazuli'][data-ornaments='1'] .orn-lazuli,
+:root[data-theme='grimorio'][data-ornaments='1'] .orn-grimorio {
+  display: block;
+}
+
+.orn-pos {
+  position: fixed;
+  pointer-events: none;
+}
+
+.orn-lazuli .orn-pos.is-bl {
+  left: calc(var(--sidebar-w) + 6px);
+  bottom: 0;
+  width: 170px;
+  color: #648f7e;
+  opacity: 0.42;
+}
+
+.orn-lazuli .orn-pos.is-tr {
+  top: -6px;
+  right: 26px;
+  width: 82px;
+  color: #82aebe;
+  transform-origin: top center;
+  animation: lantern-sway 7s ease-in-out infinite;
+}
+
+.orn-lazuli .orn-pos.is-ghost-a {
+  right: 118px;
+  top: 72px;
+  width: 44px;
+  opacity: 0.52;
+  animation: ghost-float 6.2s ease-in-out infinite;
+}
+
+.orn-lazuli .orn-pos.is-ghost-b {
+  right: 34px;
+  bottom: 28px;
+  width: 38px;
+  opacity: 0.38;
+  animation: ghost-float 7.8s ease-in-out infinite reverse;
+}
+
+.orn-grimorio .orn-pos.is-tl {
+  top: 10px;
+  left: calc(var(--sidebar-w) + 12px);
+  width: 96px;
+  color: #c9a45c;
+  opacity: 0.34;
+}
+
+.orn-grimorio .orn-pos.is-br {
+  bottom: 10px;
+  right: 12px;
+  width: 96px;
+  color: #c9a45c;
+  opacity: 0.34;
+  transform: rotate(180deg);
+}
+
+.app.is-collapsed ~ #theme-ornaments .orn-pos.is-bl,
+.app.is-collapsed ~ #theme-ornaments .orn-pos.is-tl {
+  left: 74px;
+}
+
+@media (max-width: 899.98px) {
+  .orn-pos.is-bl,
+  .orn-pos.is-tl {
+    left: 6px !important;
+  }
+}
+
+@keyframes lantern-sway {
+  0%, 100% { transform: rotate(-2.4deg); }
+  50% { transform: rotate(2.4deg); }
+}
+
+@keyframes ghost-float {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-9px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orn-pos {
+    animation: none !important;
+  }
+}
+
+/* Superfícies translúcidas + filigrana sutil nos temas escuros */
+:root[data-theme='lazuli'] .sidebar-sheet,
+:root[data-theme='grimorio'] .sidebar-sheet,
+:root[data-theme='lazuli'] .topbar,
+:root[data-theme='grimorio'] .topbar {
+  background: var(--c-sidebar);
+}
+
+:root[data-theme='lazuli'] .card,
+:root[data-theme='lazuli'] .subject-card,
+:root[data-theme='lazuli'] .panel,
+:root[data-theme='lazuli'] .viewer-card,
+:root[data-theme='lazuli'] .dialog,
+:root[data-theme='grimorio'] .card,
+:root[data-theme='grimorio'] .subject-card,
+:root[data-theme='grimorio'] .panel,
+:root[data-theme='grimorio'] .viewer-card,
+:root[data-theme='grimorio'] .dialog {
+  background: var(--c-glass);
+  backdrop-filter: blur(10px);
+  border-color: var(--c-border-strong);
+}
+
+:root[data-theme='lazuli'] .card:hover,
+:root[data-theme='lazuli'] .subject-card:hover,
+:root[data-theme='grimorio'] .card:hover,
+:root[data-theme='grimorio'] .subject-card:hover {
+  box-shadow: var(--shadow-md);
+}
+
+:root[data-theme='grimorio'] .count,
+:root[data-theme='grimorio'] .card-meta,
+:root[data-theme='grimorio'] .num-tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.num-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Tela de Configurações (#/configuracoes) ---------- */
+.settings-grid {
+  display: grid;
+  gap: 1.15rem;
+  max-width: 860px;
+}
+
+.theme-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+
+.theme-card {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0.85rem;
+  border-radius: var(--r-md);
+  border: 1.5px solid var(--c-border);
+  background: var(--c-surface-2);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 140ms var(--ease), box-shadow 140ms var(--ease), transform 140ms var(--ease);
+}
+
+.theme-card:hover {
+  border-color: var(--c-border-strong);
+  transform: translateY(-1px);
+}
+
+.theme-card[aria-pressed='true'] {
+  border-color: var(--c-moss);
+  box-shadow: 0 0 0 2px var(--c-moss-soft), var(--shadow-sm);
+  background: var(--c-surface);
+}
+
+.theme-swatches {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  height: 28px;
+  border-radius: var(--r-sm);
+  overflow: hidden;
+  border: 1px solid var(--c-border);
+}
+
+.theme-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.theme-card-body p {
+  margin: 0.25rem 0 0;
+}
+
+.settings-subrow {
+  display: grid;
+  gap: 0.45rem;
+  margin-top: 1rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--c-border);
+}
+
+.switch-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
+  margin-top: 0.9rem;
+  cursor: pointer;
+}
+
+.switch-row input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+  margin-top: 0.15rem;
+  flex-shrink: 0;
+}
+
+.switch-row span {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.switch-row small {
+  color: var(--c-ink-soft);
+  font-size: 0.84rem;
+}
+
+.settings-range-row {
+  display: grid;
+  gap: 0.35rem;
+  max-width: 340px;
+}
+
+.lib-path-box {
+  margin: 0.4rem 0 0.75rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: var(--r-sm);
+  background: var(--c-surface-2);
+  border: 1px solid var(--c-border);
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 0.84rem;
+}
+
+/* Syntax highlight tokens adaptados aos temas escuros (Lazuli & Grimório) */
+:root[data-theme='lazuli'] .hljs-keyword,
+:root[data-theme='lazuli'] .hljs-selector-tag { color: #82aebe; font-weight: 600; }
+:root[data-theme='lazuli'] .hljs-string,
+:root[data-theme='lazuli'] .hljs-attr { color: #8ec9b0; }
+:root[data-theme='lazuli'] .hljs-number,
+:root[data-theme='lazuli'] .hljs-literal { color: #e2b87b; }
+:root[data-theme='lazuli'] .hljs-title,
+:root[data-theme='lazuli'] .hljs-function { color: #c0dde1; font-weight: 600; }
+:root[data-theme='lazuli'] .hljs-comment { color: #7e9ca1; font-style: italic; }
+
+:root[data-theme='grimorio'] .hljs-keyword,
+:root[data-theme='grimorio'] .hljs-selector-tag { color: #c9a45c; font-weight: 600; }
+:root[data-theme='grimorio'] .hljs-string,
+:root[data-theme='grimorio'] .hljs-attr { color: #8db891; }
+:root[data-theme='grimorio'] .hljs-number,
+:root[data-theme='grimorio'] .hljs-literal { color: #e08d6c; }
+:root[data-theme='grimorio'] .hljs-title,
+:root[data-theme='grimorio'] .hljs-function { color: #f3e8d2; font-weight: 600; }
+:root[data-theme='grimorio'] .hljs-comment { color: #a79173; font-style: italic; }
 
 .suggest-reasons {
   margin: 0;
