@@ -16,6 +16,7 @@
 ## MAP [CURRENT]
 | Path | Exports / Responsibility |
 |---|---|
+| `README.md` | Portfolio README: system architecture, local-first disk truth, 2-stage hybrid classification algorithm & catalog JSON |
 | `index.html` | Shell: `#sidebar` (sidebar/drawer), `.topbar`, `main#view`, `#drop-overlay`, `#toast` |
 | `package.json` | Scripts `dev|build|preview`; deps `pdfjs-dist`, `fflate`, `@fontsource-variable/*`, `vite-plugin-pwa` |
 | `vite.config.ts` | `base: './'`, PWA manifest + Workbox (6 MB max precache) |
