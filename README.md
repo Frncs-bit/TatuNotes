@@ -101,6 +101,14 @@ cargo run -p webfacul-core --bin build_catalog -- `
   --max-terms 45
 ```
 
+### 5. Organização em Lote com Fila Deslizante (Janela de 8 Documentos)
+Para organizar pastas grandes (como `Downloads` com centenas de PDFs) sem travar a interface nem estourar memória, o fluxo **Organizar pasta** adota um padrão produtor-consumidor limitado:
+
+- **Listagem instantânea (`scan_folder`):** percorre a pasta listando apenas os caminhos suportados (< 10 ms), sem extrair texto nem calcular SHA-256 antecipadamente.
+- **Janela deslizante limitada a 8 arquivos (`BATCH_QUEUE_LIMIT = 8`):** um worker assíncrono em segundo plano (`analyze_file` como comando `async` no Tauri) pré-calcula no máximo **8 documentos prontos** por vez, mantendo o restante apenas como lista de caminhos em espera. O primeiro card aparece assim que o 1º arquivo termina, e cada **Aceitar e próximo** ou **Pular** libera 1 vaga e dispara o cálculo do próximo item da fila.
+- **Interface em pilha (*Stacked Popups*) + "Aceitar todos":** exibe os cards empilhados visualmente com pré-seleção da matéria existente ou criação automática pelo banco padrão (deduplicando novas matérias no lote). A ação **Aceitar todos** processa os itens restantes em *streaming* 1-por-1 com progresso ao vivo, preservando apenas duplicatas ou arquivos sem destino automático para revisão manual.
+- **Proteção contra PDFs gigantes:** arquivos PDF acima de **25 MB** (ex.: livros escaneados) pulam a extração de texto no `pdf-extract` para evitar picos de RAM/OOM, continuando classificáveis pelo nome do arquivo.
+
 ---
 
 ## Como Executar Localmente
