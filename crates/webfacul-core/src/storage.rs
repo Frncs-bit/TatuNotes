@@ -8,8 +8,18 @@ use rusqlite::{params, Connection, OptionalExtension};
 use sha2::{Digest, Sha256};
 use uuid::Uuid;
 
-use crate::models::{CoreError, CoreResult, DuplicateInfo, Item, ItemKind, ParseSuggestion, Semester, Subject, SyncReport};
-use crate::parser::{classify, extract_pdf_text, merge_terms, tokenize, SubjectProfile};
+use crate::catalog::{
+    build_catalog_profiles, catalog_entry_terms, custom_catalog_path, load_active_catalog,
+    match_existing_subject_to_catalog, validate_catalog_json,
+};
+use crate::models::{
+    CatalogSummary, CoreError, CoreResult, DuplicateInfo, Item, ItemKind, NewSubjectSuggestion,
+    ParseSuggestion, Semester, Subject, SyncReport,
+};
+use crate::parser::{
+    classify, classify_with_thresholds, extract_pdf_text, merge_terms, tokenize, SubjectProfile,
+    CATALOG_MIN_MARGIN, CATALOG_MIN_SCORE,
+};
 
 const RECENT_MAX: usize = 7;
 
@@ -1219,14 +1229,15 @@ impl Library {
         Ok(row)
     }
 
-    fn build_subject_profiles(&self, semester_id: &str) -> CoreResult<Vec<SubjectProfile>> {
+    fn build_subject_profiles(&self, semester_id: &str) -> CoreResult<(Vec<Subject>, Vec<SubjectProfile>)> {
         let subjects = self.list_subjects(semester_id)?;
+        let (catalog, _) = load_active_catalog(&self.root);
         let mut profiles = Vec::with_capacity(subjects.len());
         let mut stmt = self.conn.prepare(
             "SELECT t.terms FROM item_text t JOIN items i ON i.id = t.item_id WHERE i.subject_id = ?1",
         )?;
 
-        for sub in subjects {
+        for sub in &subjects {
             let mut terms: HashMap<String, f64> = HashMap::new();
             merge_terms(&mut terms, &tokenize(&sub.name, 3.0).terms, 1.0);
             if !sub.keywords.is_empty() {
@@ -1234,18 +1245,30 @@ impl Library {
                 merge_terms(&mut terms, &tokenize(&kw_joined, 4.0).terms, 1.0);
             }
             let doc_rows = stmt.query_map(params![sub.id], |r| r.get::<_, String>(0))?;
+            let mut doc_count = 0usize;
             for row in doc_rows.flatten() {
                 if let Ok(doc_terms) = serde_json::from_str::<HashMap<String, f64>>(&row) {
-                    merge_terms(&mut terms, &doc_terms, 1.0);
+                    if !doc_terms.is_empty() {
+                        doc_count += 1;
+                        merge_terms(&mut terms, &doc_terms, 1.0);
+                    }
+                }
+            }
+            // Se a matéria criada ainda tem poucas informações (poucos docs e poucas keywords),
+            // enriquece silenciosamente com o prior do Catálogo Padrão (peso moderado).
+            if doc_count < 2 && sub.keywords.len() < 5 {
+                if let Some(cat_entry) = match_existing_subject_to_catalog(&sub.name, &catalog) {
+                    let cat_terms = catalog_entry_terms(cat_entry);
+                    merge_terms(&mut terms, &cat_terms, 0.45);
                 }
             }
             profiles.push(SubjectProfile {
-                id: sub.id,
-                name: sub.name,
+                id: sub.id.clone(),
+                name: sub.name.clone(),
                 terms,
             });
         }
-        Ok(profiles)
+        Ok((subjects, profiles))
     }
 
     pub fn analyze_file(&self, semester_id: &str, file_path: &Path) -> CoreResult<ParseSuggestion> {
@@ -1278,8 +1301,46 @@ impl Library {
             doc_tok.surface.entry(k).or_insert(v);
         }
 
-        let profiles = self.build_subject_profiles(semester_id)?;
+        let (subjects, profiles) = self.build_subject_profiles(semester_id)?;
         let cls = classify(&doc_tok, &profiles);
+
+        // Estágio 2: se não houve match confiante com matérias já criadas (ou semestre vazio),
+        // consulta o Catálogo Padrão para sugerir a criação de uma nova matéria.
+        let mut suggested_new_subject = None;
+        if !cls.confident && !doc_tok.terms.is_empty() {
+            let (catalog, _) = load_active_catalog(&self.root);
+            let existing_names: Vec<String> = subjects.iter().map(|s| s.name.clone()).collect();
+            let cat_indexed = build_catalog_profiles(&catalog, &existing_names);
+            let cat_profiles: Vec<SubjectProfile> = cat_indexed.iter().map(|(_, p)| SubjectProfile {
+                id: p.id.clone(),
+                name: p.name.clone(),
+                terms: p.terms.clone(),
+            }).collect();
+            let cat_cls = classify_with_thresholds(
+                &doc_tok,
+                &cat_profiles,
+                CATALOG_MIN_SCORE,
+                CATALOG_MIN_MARGIN,
+            );
+            if cat_cls.confident {
+                if let Some(idx_str) = cat_cls.subject_id {
+                    if let Ok(idx) = idx_str.parse::<usize>() {
+                        if let Some(entry) = catalog.subjects.get(idx) {
+                            suggested_new_subject = Some(NewSubjectSuggestion {
+                                code: entry.code.clone(),
+                                name: entry.name.clone(),
+                                aliases: entry.aliases.clone(),
+                                keywords: entry.keywords.clone(),
+                                color: entry.color.clone(),
+                                icon: entry.icon.clone(),
+                                score: cat_cls.score,
+                                reasons: cat_cls.reasons,
+                            });
+                        }
+                    }
+                }
+            }
+        }
 
         Ok(ParseSuggestion {
             file_path: file_path.to_string_lossy().to_string(),
@@ -1295,7 +1356,38 @@ impl Library {
             confident: cls.confident,
             reasons: cls.reasons,
             duplicate,
+            suggested_new_subject,
         })
+    }
+
+    // ---------- Catálogo Padrão (Export / Import / Reset) ----------
+    pub fn get_catalog_summary(&self) -> CatalogSummary {
+        let (cat, custom) = load_active_catalog(&self.root);
+        cat.summary(custom)
+    }
+
+    pub fn export_catalog_json(&self) -> CoreResult<String> {
+        let (cat, _) = load_active_catalog(&self.root);
+        Ok(serde_json::to_string_pretty(&cat)?)
+    }
+
+    pub fn import_catalog_json(&self, raw_json: &str) -> CoreResult<CatalogSummary> {
+        let cat = validate_catalog_json(raw_json)?;
+        let path = custom_catalog_path(&self.root);
+        if let Some(parent) = path.parent() {
+            fs::create_dir_all(parent)?;
+        }
+        let pretty = serde_json::to_string_pretty(&cat)?;
+        fs::write(&path, pretty.as_bytes())?;
+        Ok(cat.summary(true))
+    }
+
+    pub fn reset_catalog(&self) -> CoreResult<CatalogSummary> {
+        let path = custom_catalog_path(&self.root);
+        if path.exists() {
+            fs::remove_file(&path)?;
+        }
+        Ok(self.get_catalog_summary())
     }
 }
 
@@ -1466,5 +1558,92 @@ mod tests {
         let json_item = items.iter().find(|i| i.name == "gramatica").unwrap();
         assert_eq!(json_item.kind, ItemKind::Code);
         assert!(lib.read_item_snippet(&json_item.id, 128).unwrap().contains("tokens"));
+    }
+
+    #[test]
+    fn storage_catalog_enriches_empty_subject_and_suggests_new_subject() {
+        let tmp = tempdir().unwrap();
+        let lib = Library::open(tmp.path().to_path_buf()).unwrap();
+        let sem = lib.create_semester("2026.2").unwrap();
+
+        // 1) Semestre vazio -> analisa arquivo de Banco de Dados -> sugere criar "Fundamentos de Bancos de Dados"
+        let src_dir = tempdir().unwrap();
+        let sql_doc = src_dir.path().join("lista_fbd.md");
+        fs::write(
+            &sql_doc,
+            "# CK0443 Fundamentos de Bancos de Dados\nModelo entidade relacionamento, normalização 1fn 2fn 3fn bcnf, álgebra relacional, chave primária, chave estrangeira, sql join.\n",
+        )
+        .unwrap();
+        let sug_empty = lib.analyze_file(&sem.id, &sql_doc).unwrap();
+        assert!(sug_empty.suggested_subject_id.is_none());
+        let new_sub = sug_empty
+            .suggested_new_subject
+            .expect("esperava sugestão de nova matéria do catálogo padrão");
+        assert_eq!(new_sub.name, "Fundamentos de Bancos de Dados");
+        assert!(!new_sub.keywords.is_empty());
+
+        // 2) Arquivo genérico sem relação -> não inventa matéria
+        let generic_doc = src_dir.path().join("boleto_luz.txt");
+        fs::write(&generic_doc, "Fatura mensal de energia elétrica vencimento código de barras pagamento").unwrap();
+        let sug_gen = lib.analyze_file(&sem.id, &generic_doc).unwrap();
+        assert!(sug_gen.suggested_new_subject.is_none());
+
+        // 3) Matéria criada apenas com sigla ("FBD"), sem keywords e sem arquivos -> enriquecida pelo catálogo
+        let fbd = lib
+            .create_subject(&sem.id, "FBD", "#6B7F4E", "folha", vec![])
+            .unwrap();
+        let _fis = lib
+            .create_subject(&sem.id, "Física I", "#C2703D", "sol", vec![])
+            .unwrap();
+        let sug_enriched = lib.analyze_file(&sem.id, &sql_doc).unwrap();
+        assert_eq!(sug_enriched.suggested_subject_id.as_deref(), Some(fbd.id.as_str()));
+        assert!(sug_enriched.confident);
+        assert!(sug_enriched.suggested_new_subject.is_none());
+    }
+
+    #[test]
+    fn storage_catalog_import_export_reset_roundtrip() {
+        let tmp = tempdir().unwrap();
+        let lib = Library::open(tmp.path().to_path_buf()).unwrap();
+        let summary_default = lib.get_catalog_summary();
+        assert!(!summary_default.custom);
+        assert!(summary_default.subject_count >= 100);
+
+        let exported = lib.export_catalog_json().unwrap();
+        assert!(exported.contains("Fundamentos de Bancos de Dados"));
+
+        let custom_json = r#"{
+            "schemaVersion": 1,
+            "id": "custom-med",
+            "name": "Medicina Custom",
+            "institution": "Teste",
+            "course": "Medicina",
+            "language": "pt-BR",
+            "subjects": [
+                {
+                    "code": "MED01",
+                    "name": "Anatomia Humana",
+                    "aliases": ["ANAT", "MED01"],
+                    "keywords": ["osteologia", "miologia", "sistema nervoso", "anatomia", "músculo", "osso"]
+                }
+            ]
+        }"#;
+        let summary_custom = lib.import_catalog_json(custom_json).unwrap();
+        assert!(summary_custom.custom);
+        assert_eq!(summary_custom.subject_count, 1);
+
+        let sem = lib.create_semester("2026.2").unwrap();
+        let src_dir = tempdir().unwrap();
+        let doc = src_dir.path().join("resumo_anatomia.md");
+        fs::write(&doc, "Resumo de Anatomia Humana: osteologia, miologia, osso e músculo.").unwrap();
+        let sug = lib.analyze_file(&sem.id, &doc).unwrap();
+        assert_eq!(
+            sug.suggested_new_subject.as_ref().map(|s| s.name.as_str()),
+            Some("Anatomia Humana")
+        );
+
+        let reset = lib.reset_catalog().unwrap();
+        assert!(!reset.custom);
+        assert!(reset.subject_count >= 100);
     }
 }

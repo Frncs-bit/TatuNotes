@@ -101,6 +101,30 @@ pub struct DuplicateInfo {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub struct NewSubjectSuggestion {
+    pub code: Option<String>,
+    pub name: String,
+    pub aliases: Vec<String>,
+    pub keywords: Vec<String>,
+    pub color: String,
+    pub icon: String,
+    pub score: f64,
+    pub reasons: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CatalogSummary {
+    pub id: String,
+    pub name: String,
+    pub institution: String,
+    pub course: String,
+    pub subject_count: usize,
+    pub custom: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct ParseSuggestion {
     pub file_path: String,
     pub file_name: String,
@@ -115,6 +139,7 @@ pub struct ParseSuggestion {
     pub confident: bool,
     pub reasons: Vec<String>,
     pub duplicate: Option<DuplicateInfo>,
+    pub suggested_new_subject: Option<NewSubjectSuggestion>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

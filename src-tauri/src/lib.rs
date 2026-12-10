@@ -4,7 +4,7 @@ use std::sync::Mutex;
 
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager, State};
-use webfacul_core::{Item, Library, ParseSuggestion, Semester, Subject, SyncReport};
+use webfacul_core::{CatalogSummary, Item, Library, ParseSuggestion, Semester, Subject, SyncReport};
 
 struct AppState {
     library: Mutex<Option<Library>>,
@@ -360,7 +360,7 @@ fn get_recent(state: State<AppState>) -> Result<Vec<Item>, String> {
     with_lib(&state, |lib| lib.get_recent())
 }
 
-// ---------- Parser (F6) ----------
+// ---------- Parser (F6) & Catálogo Padrão ----------
 #[tauri::command]
 fn analyze_file(
     state: State<AppState>,
@@ -368,6 +368,26 @@ fn analyze_file(
     file_path: String,
 ) -> Result<ParseSuggestion, String> {
     with_lib(&state, |lib| lib.analyze_file(&semester_id, Path::new(&file_path)))
+}
+
+#[tauri::command]
+fn get_catalog_summary(state: State<AppState>) -> Result<CatalogSummary, String> {
+    with_lib(&state, |lib| Ok(lib.get_catalog_summary()))
+}
+
+#[tauri::command]
+fn export_catalog_json(state: State<AppState>) -> Result<String, String> {
+    with_lib(&state, |lib| lib.export_catalog_json())
+}
+
+#[tauri::command]
+fn import_catalog_json(state: State<AppState>, raw_json: String) -> Result<CatalogSummary, String> {
+    with_lib(&state, |lib| lib.import_catalog_json(&raw_json))
+}
+
+#[tauri::command]
+fn reset_catalog(state: State<AppState>) -> Result<CatalogSummary, String> {
+    with_lib(&state, |lib| lib.reset_catalog())
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -414,6 +434,10 @@ pub fn run() {
             push_recent,
             get_recent,
             analyze_file,
+            get_catalog_summary,
+            export_catalog_json,
+            import_catalog_json,
+            reset_catalog,
         ])
         .run(tauri::generate_context!())
         .expect("erro ao iniciar Webfacul");

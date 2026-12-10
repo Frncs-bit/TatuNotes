@@ -1,0 +1,4285 @@
+{
+  "schemaVersion": 1,
+  "id": "ufc-cc-default",
+  "name": "UFC — Ciência da Computação (Padrão)",
+  "institution": "UFC",
+  "course": "Ciência da Computação",
+  "language": "pt-BR",
+  "subjects": [
+    {
+      "code": "CB0534",
+      "name": "Cálculo Diferencial e Integral I",
+      "aliases": [
+        "CB0534",
+        "Cálculo I",
+        "Cálculo 1",
+        "Calc I",
+        "Calc 1",
+        "CDI I"
+      ],
+      "semesterHint": 1,
+      "color": "#6B7F4E",
+      "icon": "folha",
+      "keywords": [
+        "limite",
+        "continuidade",
+        "derivada",
+        "regra da cadeia",
+        "l'hospital",
+        "máximos e mínimos",
+        "otimização",
+        "concavidade",
+        "assíntota",
+        "integral definida",
+        "integral indefinida",
+        "teorema fundamental do cálculo",
+        "substituição",
+        "integração por partes",
+        "soma de riemann",
+        "taxa de variação",
+        "função real",
+        "primitiva",
+        "antiderivada"
+      ]
+    },
+    {
+      "code": "CK0253",
+      "name": "Seminários em Computação",
+      "aliases": [
+        "CK0253",
+        "Seminários",
+        "SemComp",
+        "Introdução à Computação"
+      ],
+      "semesterHint": 1,
+      "color": "#8FA382",
+      "icon": "broto",
+      "keywords": [
+        "pesquisa científica",
+        "metodologia científica",
+        "carreira em computação",
+        "áreas da computação",
+        "artigo científico",
+        "seminário",
+        "extensão universitária",
+        "sbc",
+        "ética profissional",
+        "história da computação",
+        "iniciação científica",
+        "graduação em computação"
+      ]
+    },
+    {
+      "code": "CB0661",
+      "name": "Matemática Discreta",
+      "aliases": [
+        "CB0661",
+        "Mat Discreta",
+        "MD",
+        "Discreta"
+      ],
+      "semesterHint": 1,
+      "color": "#C2703D",
+      "icon": "cogumelo",
+      "keywords": [
+        "teoria dos conjuntos",
+        "relação de equivalência",
+        "ordem parcial",
+        "função bijetora",
+        "indução matemática",
+        "indução forte",
+        "princípio da casa dos pombos",
+        "combinatória",
+        "permutação",
+        "combinação",
+        "recorrência",
+        "divisibilidade",
+        "aritmética modular",
+        "congruência",
+        "números primos",
+        "algoritmo de euclides",
+        "cardinalidade",
+        "enumerabilidade",
+        "demonstração",
+        "prova por contradição"
+      ]
+    },
+    {
+      "code": "CK0211",
+      "name": "Fundamentos de Programação",
+      "aliases": [
+        "CK0211",
+        "FUP",
+        "Fundamentos de Prog",
+        "CK0108",
+        "CK0087",
+        "CK0030"
+      ],
+      "semesterHint": 1,
+      "color": "#A65E46",
+      "icon": "montanha",
+      "keywords": [
+        "algoritmo",
+        "variável",
+        "condicional",
+        "if else",
+        "laço de repetição",
+        "while",
+        "for",
+        "função",
+        "procedimento",
+        "vetor",
+        "array",
+        "matriz",
+        "string",
+        "recursão básica",
+        "entrada e saída",
+        "python",
+        "linguagem c",
+        "fluxograma",
+        "pseudocódigo",
+        "lógica de programação"
+      ]
+    },
+    {
+      "code": "CK0169",
+      "name": "Circuitos Digitais",
+      "aliases": [
+        "CK0169",
+        "CD",
+        "Sistemas Digitais",
+        "Eletrônica Digital",
+        "CK0106",
+        "CK0009"
+      ],
+      "semesterHint": 1,
+      "color": "#C9A04A",
+      "icon": "flor",
+      "keywords": [
+        "porta lógica",
+        "álgebra booleana",
+        "tabela verdade",
+        "mapa de karnaugh",
+        "circuito combinacional",
+        "multiplexador",
+        "demultiplexador",
+        "decodificador",
+        "somador",
+        "flip-flop",
+        "latch",
+        "circuito sequencial",
+        "máquina de estados",
+        "mealy",
+        "moore",
+        "registrador",
+        "contador",
+        "sistema binário",
+        "complemento de dois",
+        "verilog",
+        "vhdl",
+        "clock"
+      ]
+    },
+    {
+      "code": "CB0535",
+      "name": "Cálculo Diferencial e Integral II",
+      "aliases": [
+        "CB0535",
+        "Cálculo II",
+        "Cálculo 2",
+        "Calc II",
+        "Calc 2",
+        "CDI II"
+      ],
+      "semesterHint": 2,
+      "color": "#B79E78",
+      "icon": "pinheiro",
+      "keywords": [
+        "função de várias variáveis",
+        "derivada parcial",
+        "gradiente",
+        "derivada direcional",
+        "plano tangente",
+        "regra da cadeia multivariável",
+        "multiplicadores de lagrange",
+        "integral dupla",
+        "integral tripla",
+        "coordenadas polares",
+        "coordenadas cilíndricas",
+        "coordenadas esféricas",
+        "jacobiano",
+        "série de taylor",
+        "série numérica",
+        "convergência",
+        "sequência infinita",
+        "matriz hessiana"
+      ]
+    },
+    {
+      "code": "CB0589",
+      "name": "Álgebra Linear",
+      "aliases": [
+        "CB0589",
+        "AlgLin",
+        "AL",
+        "Álgebra",
+        "CB0537",
+        "CB0582"
+      ],
+      "semesterHint": 2,
+      "color": "#7A5638",
+      "icon": "gota",
+      "keywords": [
+        "espaço vetorial",
+        "subespaço",
+        "combinação linear",
+        "dependência linear",
+        "base e dimensão",
+        "transformação linear",
+        "núcleo",
+        "imagem",
+        "matriz",
+        "determinante",
+        "sistema linear",
+        "eliminação gaussiana",
+        "autovalor",
+        "autovetor",
+        "diagonalização",
+        "produto interno",
+        "ortogonalidade",
+        "gram-schmidt",
+        "decomposição svd",
+        "posto da matriz"
+      ]
+    },
+    {
+      "code": "CK0209",
+      "name": "Estruturas de Dados",
+      "aliases": [
+        "CK0209",
+        "ED",
+        "EDA",
+        "Estrutura de Dados",
+        "CK0109",
+        "CK0029"
+      ],
+      "semesterHint": 2,
+      "color": "#5E7275",
+      "icon": "sol",
+      "keywords": [
+        "lista encadeada",
+        "lista duplamente encadeada",
+        "pilha",
+        "fila",
+        "deque",
+        "árvore binária",
+        "árvore de busca",
+        "bst",
+        "árvore avl",
+        "árvore rubro-negra",
+        "heap",
+        "fila de prioridade",
+        "tabela hash",
+        "colisão",
+        "encadeamento",
+        "endereçamento aberto",
+        "ordenação",
+        "quicksort",
+        "mergesort",
+        "heapsort",
+        "ponteiro",
+        "alocação dinâmica",
+        "complexidade assintótica"
+      ]
+    },
+    {
+      "code": "CK0226",
+      "name": "Programação",
+      "aliases": [
+        "CK0226",
+        "Prog",
+        "Programação C",
+        "CK0110"
+      ],
+      "semesterHint": 2,
+      "color": "#7D5A6B",
+      "icon": "pena",
+      "keywords": [
+        "ponteiro",
+        "alocação dinâmica",
+        "malloc",
+        "free",
+        "struct",
+        "arquivo binário",
+        "arquivo texto",
+        "modularização",
+        "cabeçalho",
+        "makefile",
+        "compilação separada",
+        "recursividade",
+        "passagem por referência",
+        "pilha de chamadas",
+        "depuração",
+        "valgrind",
+        "linguagem c",
+        "tipos abstratos de dados",
+        "tad"
+      ]
+    },
+    {
+      "code": "CK0170",
+      "name": "Transmissão de Dados",
+      "aliases": [
+        "CK0170",
+        "TD",
+        "Comunicação de Dados",
+        "CK0106",
+        "CK0009"
+      ],
+      "semesterHint": 2,
+      "color": "#8A8A4A",
+      "icon": "bolota",
+      "keywords": [
+        "sinal analógico",
+        "sinal digital",
+        "série de fourier",
+        "largura de banda",
+        "modulação",
+        "amplitude",
+        "frequência",
+        "fase",
+        "amostragem",
+        "teorema de nyquist",
+        "capacidade de shannon",
+        "ruído",
+        "atenuação",
+        "multiplexação",
+        "fdm",
+        "tdm",
+        "meio de transmissão",
+        "fibra óptica",
+        "par trançado",
+        "codificação de linha",
+        "manchester",
+        "detecção de erro",
+        "crc",
+        "paridade"
+      ]
+    },
+    {
+      "code": "CK0220",
+      "name": "Lógica para Ciência da Computação",
+      "aliases": [
+        "CK0220",
+        "Lógica",
+        "LCC",
+        "Lógica Matemática",
+        "CB0515"
+      ],
+      "semesterHint": 3,
+      "color": "#6B7F4E",
+      "icon": "lua",
+      "keywords": [
+        "lógica proposicional",
+        "lógica de primeira ordem",
+        "predicados",
+        "quantificador",
+        "tabela verdade",
+        "tautologia",
+        "satisfatibilidade",
+        "forma normal conjuntiva",
+        "fnc",
+        "dedução natural",
+        "tableaux semânticos",
+        "resolução",
+        "unificação",
+        "cláusula de horn",
+        "correção e completude",
+        "teorema da compacidade",
+        "interpretação",
+        "modelo semântico",
+        "prolog"
+      ]
+    },
+    {
+      "code": "CC0261",
+      "name": "Introdução à Probabilidade e à Estatística",
+      "aliases": [
+        "CC0261",
+        "Probabilidade",
+        "Estatística",
+        "IPE",
+        "ProbEst",
+        "CC0051",
+        "CC0265",
+        "AB0076"
+      ],
+      "semesterHint": 3,
+      "color": "#8FA382",
+      "icon": "onda",
+      "keywords": [
+        "espaço amostral",
+        "probabilidade condicional",
+        "teorema de bayes",
+        "variável aleatória",
+        "distribuição binomial",
+        "distribuição de poisson",
+        "distribuição normal",
+        "gaussiana",
+        "distribuição exponencial",
+        "esperança matemática",
+        "variância",
+        "desvio padrão",
+        "covariância",
+        "correlação",
+        "teorema do limite central",
+        "intervalo de confiança",
+        "teste de hipótese",
+        "p-valor",
+        "regressão linear",
+        "estimador"
+      ]
+    },
+    {
+      "code": "CK0111",
+      "name": "Algoritmos em Grafos",
+      "aliases": [
+        "CK0111",
+        "Grafos",
+        "AlgGrafos",
+        "AG"
+      ],
+      "semesterHint": 3,
+      "color": "#C2703D",
+      "icon": "folha",
+      "keywords": [
+        "grafo",
+        "vértice",
+        "aresta",
+        "grafo direcionado",
+        "digrafo",
+        "busca em largura",
+        "bfs",
+        "busca em profundidade",
+        "dfs",
+        "ordenação topológica",
+        "componentes fortemente conexas",
+        "caminho mínimo",
+        "dijkstra",
+        "bellman-ford",
+        "floyd-warshall",
+        "árvore geradora mínima",
+        "kruskal",
+        "prim",
+        "fluxo máximo",
+        "ford-fulkerson",
+        "emparelhamento",
+        "coloração",
+        "grafo bipartido",
+        "ciclo euleriano",
+        "ciclo hamiltoniano"
+      ]
+    },
+    {
+      "code": "CK0235",
+      "name": "Técnicas de Programação I",
+      "aliases": [
+        "CK0235",
+        "TP1",
+        "TP I",
+        "POO",
+        "Orientação a Objetos",
+        "CK0112"
+      ],
+      "semesterHint": 3,
+      "color": "#A65E46",
+      "icon": "broto",
+      "keywords": [
+        "programação orientada a objetos",
+        "classe",
+        "objeto",
+        "encapsulamento",
+        "herança",
+        "polimorfismo",
+        "interface",
+        "classe abstrata",
+        "exceção",
+        "tratamento de erros",
+        "generics",
+        "coleções",
+        "java",
+        "c++",
+        "uml",
+        "diagrama de classes",
+        "solid",
+        "refatoração",
+        "teste unitário",
+        "junit",
+        "gui",
+        "eventos"
+      ]
+    },
+    {
+      "code": "CK0195",
+      "name": "Arquitetura de Computadores",
+      "aliases": [
+        "CK0195",
+        "ArqComp",
+        "Arquitetura",
+        "AC",
+        "CK0113"
+      ],
+      "semesterHint": 3,
+      "color": "#C9A04A",
+      "icon": "cogumelo",
+      "keywords": [
+        "arquitetura von neumann",
+        "conjunto de instruções",
+        "isa",
+        "mips",
+        "risc-v",
+        "assembly",
+        "ula",
+        "unidade de controle",
+        "caminho de dados",
+        "pipeline",
+        "hazard",
+        "forwarding",
+        "predição de desvio",
+        "hierarquia de memória",
+        "memória cache",
+        "mapeamento direto",
+        "associatividade",
+        "memória virtual",
+        "tlb",
+        "barramento",
+        "interrupção",
+        "dma",
+        "entrada e saída"
+      ]
+    },
+    {
+      "code": "CK0203",
+      "name": "Construção e Análise de Algoritmos",
+      "aliases": [
+        "CK0203",
+        "CAA",
+        "PAA",
+        "Análise de Algoritmos",
+        "CK0019",
+        "CK0183"
+      ],
+      "semesterHint": 4,
+      "color": "#B79E78",
+      "icon": "montanha",
+      "keywords": [
+        "análise assintótica",
+        "notação big-o",
+        "teorema mestre",
+        "relação de recorrência",
+        "divisão e conquista",
+        "programação dinâmica",
+        "memoização",
+        "algoritmo guloso",
+        "greedy",
+        "backtracking",
+        "branch and bound",
+        "análise amortizada",
+        "np-completo",
+        "np-difícil",
+        "redução polinomial",
+        "problema da mochila",
+        "subsequência comum máxima",
+        "huffman",
+        "corretude",
+        "invariante de laço"
+      ]
+    },
+    {
+      "code": "CK0047",
+      "name": "Métodos Numéricos I",
+      "aliases": [
+        "CK0047",
+        "MN1",
+        "MN I",
+        "Cálculo Numérico I",
+        "Numérico I"
+      ],
+      "semesterHint": 4,
+      "color": "#7A5638",
+      "icon": "flor",
+      "keywords": [
+        "erro de arredondamento",
+        "ponto flutuante",
+        "ieee 754",
+        "raízes de equações",
+        "bisseção",
+        "newton-raphson",
+        "secante",
+        "ponto fixo",
+        "eliminação de gauss",
+        "pivoteamento",
+        "decomposição lu",
+        "cholesky",
+        "gauss-seidel",
+        "jacobi",
+        "condicionamento",
+        "interpolação",
+        "lagrange",
+        "polinômio de newton",
+        "spline cúbica",
+        "mínimos quadrados"
+      ]
+    },
+    {
+      "code": "CK0245",
+      "name": "Computação Gráfica I",
+      "aliases": [
+        "CK0245",
+        "CG1",
+        "CG I",
+        "CompGráfica",
+        "CK0090"
+      ],
+      "semesterHint": 4,
+      "color": "#5E7275",
+      "icon": "pinheiro",
+      "keywords": [
+        "rasterização",
+        "bresenham",
+        "transformação geométrica",
+        "matriz homogênea",
+        "projeção perspectiva",
+        "projeção ortográfica",
+        "pipeline gráfico",
+        "recorte",
+        "clipping",
+        "z-buffer",
+        "ray tracing",
+        "iluminação",
+        "modelo de phong",
+        "gouraud",
+        "shader",
+        "glsl",
+        "opengl",
+        "textura",
+        "malha poligonal",
+        "curva de bézier",
+        "b-spline",
+        "modelo de cor rgb"
+      ]
+    },
+    {
+      "code": "CK0443",
+      "name": "Fundamentos de Bancos de Dados",
+      "aliases": [
+        "CK0443",
+        "FBD",
+        "Banco de Dados",
+        "BD",
+        "BD1",
+        "CK0114",
+        "CK0105"
+      ],
+      "semesterHint": 4,
+      "color": "#7D5A6B",
+      "icon": "gota",
+      "keywords": [
+        "modelo entidade relacionamento",
+        "mer",
+        "diagrama er",
+        "modelo relacional",
+        "chave primária",
+        "chave estrangeira",
+        "integridade referencial",
+        "álgebra relacional",
+        "cálculo relacional",
+        "sql",
+        "select",
+        "join",
+        "group by",
+        "subconsulta",
+        "visão",
+        "view",
+        "dependência funcional",
+        "normalização",
+        "1fn",
+        "2fn",
+        "3fn",
+        "bcnf",
+        "decomposição sem perdas",
+        "postgresql"
+      ]
+    },
+    {
+      "code": "CK0115",
+      "name": "Linguagens de Programação I",
+      "aliases": [
+        "CK0115",
+        "LP1",
+        "LP I",
+        "Paradigmas",
+        "CK0043"
+      ],
+      "semesterHint": 4,
+      "color": "#8A8A4A",
+      "icon": "sol",
+      "keywords": [
+        "paradigma de programação",
+        "programação funcional",
+        "haskell",
+        "lambda",
+        "função de alta ordem",
+        "avaliação preguiçosa",
+        "lazy evaluation",
+        "imutabilidade",
+        "programação lógica",
+        "prolog",
+        "sistema de tipos",
+        "tipagem estática",
+        "tipagem dinâmica",
+        "inferência de tipos",
+        "escopo léxico",
+        "closure",
+        "passagem de parâmetros",
+        "semântica",
+        "sintaxe",
+        "bnf"
+      ]
+    },
+    {
+      "code": "CK0247",
+      "name": "Engenharia de Software I",
+      "aliases": [
+        "CK0247",
+        "ES1",
+        "ES I",
+        "EngSoftware",
+        "CK0119"
+      ],
+      "semesterHint": 5,
+      "color": "#6B7F4E",
+      "icon": "pena",
+      "keywords": [
+        "processo de software",
+        "ciclo de vida",
+        "cascata",
+        "metodologia ágil",
+        "scrum",
+        "kanban",
+        "engenharia de requisitos",
+        "requisito funcional",
+        "requisito não funcional",
+        "caso de uso",
+        "história de usuário",
+        "uml",
+        "arquitetura de software",
+        "verificação e validação",
+        "teste de software",
+        "gerência de configuração",
+        "git",
+        "estimativa",
+        "manutenção de software"
+      ]
+    },
+    {
+      "code": "CK0048",
+      "name": "Métodos Numéricos II",
+      "aliases": [
+        "CK0048",
+        "MN2",
+        "MN II",
+        "Cálculo Numérico II",
+        "Numérico II"
+      ],
+      "semesterHint": 5,
+      "color": "#8FA382",
+      "icon": "bolota",
+      "keywords": [
+        "integração numérica",
+        "regra dos trapézios",
+        "regra de simpson",
+        "quadratura gaussiana",
+        "diferenciação numérica",
+        "diferenças finitas",
+        "equação diferencial ordinária",
+        "edo",
+        "método de euler",
+        "runge-kutta",
+        "preditor-corretor",
+        "problema de valor inicial",
+        "problema de valor de contorno",
+        "autovalores numéricos",
+        "método das potências",
+        "qr",
+        "equação diferencial parcial",
+        "edp"
+      ]
+    },
+    {
+      "code": "CK0249",
+      "name": "Redes de Computadores I",
+      "aliases": [
+        "CK0249",
+        "Redes I",
+        "Redes 1",
+        "RC1",
+        "CK0184",
+        "CK0061"
+      ],
+      "semesterHint": 5,
+      "color": "#C2703D",
+      "icon": "lua",
+      "keywords": [
+        "modelo osi",
+        "arquitetura tcp/ip",
+        "camada de aplicação",
+        "http",
+        "dns",
+        "smtp",
+        "camada de transporte",
+        "tcp",
+        "udp",
+        "controle de congestionamento",
+        "controle de fluxo",
+        "camada de rede",
+        "ip",
+        "ipv4",
+        "ipv6",
+        "sub-rede",
+        "cidr",
+        "roteamento",
+        "ospf",
+        "bgp",
+        "nat",
+        "camada de enlace",
+        "ethernet",
+        "arp",
+        "switch",
+        "socket",
+        "wireshark"
+      ]
+    },
+    {
+      "code": "CK0095",
+      "name": "Sistemas de Gerenciamento de Bancos de Dados",
+      "aliases": [
+        "CK0095",
+        "SGBD",
+        "BD2",
+        "Banco de Dados II",
+        "CK0117"
+      ],
+      "semesterHint": 5,
+      "color": "#A65E46",
+      "icon": "onda",
+      "keywords": [
+        "armazenamento em disco",
+        "buffer manager",
+        "organização de arquivos",
+        "índice",
+        "árvore b+",
+        "b-tree",
+        "hashing extensível",
+        "processamento de consultas",
+        "otimização de consultas",
+        "plano de execução",
+        "nested loop join",
+        "hash join",
+        "sort-merge join",
+        "transação",
+        "acid",
+        "controle de concorrência",
+        "bloqueio em duas fases",
+        "2pl",
+        "serializabilidade",
+        "deadlock",
+        "recuperação de falhas",
+        "log",
+        "aries",
+        "checkpoint",
+        "wal"
+      ]
+    },
+    {
+      "code": "CK0248",
+      "name": "Inteligência Artificial",
+      "aliases": [
+        "CK0248",
+        "IA",
+        "AI",
+        "CK0031"
+      ],
+      "semesterHint": 6,
+      "color": "#C9A04A",
+      "icon": "folha",
+      "keywords": [
+        "agente inteligente",
+        "busca heurística",
+        "a*",
+        "busca gulosa",
+        "busca local",
+        "hill climbing",
+        "simulated annealing",
+        "algoritmo genético",
+        "busca competitiva",
+        "minimax",
+        "poda alfa-beta",
+        "satisfação de restrições",
+        "csp",
+        "representação de conhecimento",
+        "inferência probabilística",
+        "rede bayesiana",
+        "cadeia de markov",
+        "planejamento",
+        "aprendizado de máquina",
+        "árvore de decisão"
+      ]
+    },
+    {
+      "code": "CK0234",
+      "name": "Sistemas Operacionais",
+      "aliases": [
+        "CK0234",
+        "SO",
+        "SistOp",
+        "OS",
+        "CK0069"
+      ],
+      "semesterHint": 6,
+      "color": "#B79E78",
+      "icon": "broto",
+      "keywords": [
+        "kernel",
+        "chamada de sistema",
+        "syscall",
+        "processo",
+        "thread",
+        "escalonamento de cpu",
+        "round-robin",
+        "sjf",
+        "sincronização",
+        "seção crítica",
+        "mutex",
+        "semáforo",
+        "monitor",
+        "deadlock",
+        "algoritmo do banqueiro",
+        "gerência de memória",
+        "paginação",
+        "segmentação",
+        "memória virtual",
+        "substituição de páginas",
+        "lru",
+        "sistema de arquivos",
+        "inode",
+        "linux"
+      ]
+    },
+    {
+      "code": "CK0192",
+      "name": "Análise e Projeto de Sistemas I",
+      "aliases": [
+        "CK0192",
+        "APS",
+        "APS1",
+        "APS I",
+        "CK0116"
+      ],
+      "semesterHint": 6,
+      "color": "#7A5638",
+      "icon": "cogumelo",
+      "keywords": [
+        "análise orientada a objetos",
+        "projeto orientado a objetos",
+        "uml",
+        "diagrama de sequência",
+        "diagrama de classes",
+        "diagrama de atividades",
+        "diagrama de estados",
+        "modelo de domínio",
+        "grasp",
+        "padrões de projeto",
+        "design patterns",
+        "mvc",
+        "camadas",
+        "acoplamento",
+        "coesão",
+        "especificação de casos de uso",
+        "arquitetura de software",
+        "contrato de operação"
+      ]
+    },
+    {
+      "code": "CK0118",
+      "name": "Autômatos e Linguagens Formais",
+      "aliases": [
+        "CK0118",
+        "ALF",
+        "LFA",
+        "Linguagens Formais",
+        "Autômatos"
+      ],
+      "semesterHint": 6,
+      "color": "#5E7275",
+      "icon": "montanha",
+      "keywords": [
+        "alfabeto",
+        "linguagem regular",
+        "expressão regular",
+        "autômato finito determinístico",
+        "afd",
+        "autômato finito não determinístico",
+        "afn",
+        "minimização de autômatos",
+        "lema do bombeamento",
+        "gramática livre de contexto",
+        "glc",
+        "árvore de derivação",
+        "forma normal de chomsky",
+        "autômato com pilha",
+        "ap",
+        "hierarquia de chomsky",
+        "linguagem sensível ao contexto"
+      ]
+    },
+    {
+      "code": "CK0202",
+      "name": "Construção de Compiladores",
+      "aliases": [
+        "CK0202",
+        "Compiladores",
+        "CC",
+        "CK0017"
+      ],
+      "semesterHint": 7,
+      "color": "#7D5A6B",
+      "icon": "flor",
+      "keywords": [
+        "análise léxica",
+        "token",
+        "flex",
+        "lex",
+        "análise sintática",
+        "parser",
+        "ll(1)",
+        "lr",
+        "lalr",
+        "bison",
+        "yacc",
+        "árvore sintática abstrata",
+        "ast",
+        "análise semântica",
+        "tabela de símbolos",
+        "verificação de tipos",
+        "código intermediário",
+        "código de três endereços",
+        "otimização de código",
+        "geração de código",
+        "alocação de registradores",
+        "llvm"
+      ]
+    },
+    {
+      "code": "CK0096",
+      "name": "Teoria da Computação",
+      "aliases": [
+        "CK0096",
+        "TC",
+        "TeoComp",
+        "Computabilidade",
+        "CK0101"
+      ],
+      "semesterHint": 7,
+      "color": "#8A8A4A",
+      "icon": "pinheiro",
+      "keywords": [
+        "máquina de turing",
+        "tese de church-turing",
+        "decidibilidade",
+        "linguagem recursiva",
+        "recursivamente enumerável",
+        "problema da parada",
+        "halting problem",
+        "redutibilidade",
+        "teorema de rice",
+        "complexidade de tempo",
+        "classe p",
+        "classe np",
+        "np-completude",
+        "teorema de cook-levin",
+        "sat",
+        "pspace",
+        "hierarquia polinomial",
+        "diagonalização"
+      ]
+    },
+    {
+      "code": "CK0212",
+      "name": "Informática e Sociedade",
+      "aliases": [
+        "CK0212",
+        "InfoSoc",
+        "IS",
+        "Ética em Computação",
+        "CK0120"
+      ],
+      "semesterHint": 7,
+      "color": "#6B7F4E",
+      "icon": "gota",
+      "keywords": [
+        "impacto social da tecnologia",
+        "ética em computação",
+        "privacidade",
+        "lgpd",
+        "propriedade intelectual",
+        "software livre",
+        "inclusão digital",
+        "viés algorítmico",
+        "direitos digitais",
+        "marco civil",
+        "sustentabilidade",
+        "mercado de trabalho em ti",
+        "cidadania digital",
+        "desinformação"
+      ]
+    },
+    {
+      "code": "CCP0001",
+      "name": "Atividades Complementares",
+      "aliases": [
+        "CCP0001",
+        "AC",
+        "Horas Complementares"
+      ],
+      "semesterHint": 8,
+      "color": "#8FA382",
+      "icon": "sol",
+      "keywords": [
+        "atividades complementares",
+        "certificado",
+        "carga horária complementar",
+        "extensão",
+        "monitoria",
+        "iniciação científica",
+        "evento acadêmico",
+        "relatório de atividades"
+      ]
+    },
+    {
+      "code": "CK0243",
+      "name": "Abstrações de Software",
+      "aliases": [
+        "CK0243",
+        "Abstrações",
+        "Alloy"
+      ],
+      "semesterHint": null,
+      "color": "#C2703D",
+      "icon": "pena",
+      "keywords": [
+        "modelagem formal",
+        "especificação formal",
+        "alloy",
+        "lógica relacional",
+        "invariante",
+        "verificação de modelo",
+        "model checking",
+        "abstração",
+        "refinamento",
+        "propriedade de segurança"
+      ]
+    },
+    {
+      "code": "CK0190",
+      "name": "Administração de Bancos de Dados",
+      "aliases": [
+        "CK0190",
+        "DBA",
+        "Admin BD"
+      ],
+      "semesterHint": null,
+      "color": "#A65E46",
+      "icon": "bolota",
+      "keywords": [
+        "dba",
+        "backup e recovery",
+        "tuning",
+        "planos de execução",
+        "particionamento",
+        "replicação",
+        "alta disponibilidade",
+        "segurança de banco de dados",
+        "auditoria",
+        "controle de acesso",
+        "tablespace",
+        "monitoramento",
+        "postgresql",
+        "oracle"
+      ]
+    },
+    {
+      "code": "ED0049",
+      "name": "Administração de Empresas",
+      "aliases": [
+        "ED0049",
+        "Adm Empresas",
+        "ED0056"
+      ],
+      "semesterHint": null,
+      "color": "#C9A04A",
+      "icon": "lua",
+      "keywords": [
+        "gestão empresarial",
+        "planejamento estratégico",
+        "organograma",
+        "liderança",
+        "teoria das organizações",
+        "marketing",
+        "recursos humanos",
+        "finanças corporativas",
+        "processo decisório",
+        "cultura organizacional"
+      ]
+    },
+    {
+      "code": "CC0325",
+      "name": "Álgebra Linear Computacional",
+      "aliases": [
+        "CC0325",
+        "ALC",
+        "AlgLin Computacional"
+      ],
+      "semesterHint": null,
+      "color": "#B79E78",
+      "icon": "onda",
+      "keywords": [
+        "decomposição qr",
+        "svd",
+        "valores singulares",
+        "matriz esparsa",
+        "método iterativo",
+        "gradiente conjugado",
+        "gmres",
+        "condicionamento numérico",
+        "estabilidade numérica",
+        "fatoração de cholesky",
+        "householder",
+        "givens",
+        "autovalores em larga escala"
+      ]
+    },
+    {
+      "code": "CK0132",
+      "name": "Algoritmos Aproximativos",
+      "aliases": [
+        "CK0132",
+        "Aproximativos",
+        "AlgAprox"
+      ],
+      "semesterHint": null,
+      "color": "#7A5638",
+      "icon": "folha",
+      "keywords": [
+        "algoritmo de aproximação",
+        "razão de aproximação",
+        "ptas",
+        "fptas",
+        "cobertura de vértices",
+        "caixeiro viajante",
+        "tsp",
+        "set cover",
+        "arredondamento de programação linear",
+        "primal-dual",
+        "inaproximabilidade",
+        "max-cut",
+        "escalonamento"
+      ]
+    },
+    {
+      "code": "CK0133",
+      "name": "Algoritmos Distribuídos",
+      "aliases": [
+        "CK0133",
+        "AlgDist"
+      ],
+      "semesterHint": null,
+      "color": "#5E7275",
+      "icon": "broto",
+      "keywords": [
+        "sistema distribuído",
+        "passagem de mensagens",
+        "relógio lógico",
+        "lamport",
+        "relógio vetorial",
+        "exclusão mútua distribuída",
+        "eleição de líder",
+        "consenso",
+        "paxos",
+        "raft",
+        "tolerância a falhas",
+        "falha bizantina",
+        "snapshot global",
+        "chandy-lamport",
+        "impossibilidade flp"
+      ]
+    },
+    {
+      "code": "CK0134",
+      "name": "Algoritmos Paralelos",
+      "aliases": [
+        "CK0134",
+        "AlgPar"
+      ],
+      "semesterHint": null,
+      "color": "#7D5A6B",
+      "icon": "cogumelo",
+      "keywords": [
+        "pram",
+        "paralelismo",
+        "speedup",
+        "lei de amdahl",
+        "eficiência paralela",
+        "soma de prefixos",
+        "scan paralelo",
+        "ordenação paralela",
+        "bitonic sort",
+        "openmp",
+        "mpi",
+        "cuda",
+        "gpu",
+        "balanceamento de carga",
+        "trabalho e profundidade",
+        "work-span"
+      ]
+    },
+    {
+      "code": "CK0191",
+      "name": "Algoritmos Probabilísticos",
+      "aliases": [
+        "CK0191",
+        "AlgProb",
+        "Randomizados"
+      ],
+      "semesterHint": null,
+      "color": "#8A8A4A",
+      "icon": "montanha",
+      "keywords": [
+        "algoritmo randomizado",
+        "las vegas",
+        "monte carlo",
+        "desigualdade de markov",
+        "chebyshev",
+        "limitante de chernoff",
+        "quicksort randomizado",
+        "karger",
+        "corte mínimo",
+        "hashing universal",
+        "teste de primalidade",
+        "miller-rabin",
+        "passeio aleatório",
+        "cadeia de markov",
+        "método probabilístico"
+      ]
+    },
+    {
+      "code": "CK0171",
+      "name": "Animação por Computador",
+      "aliases": [
+        "CK0171",
+        "Animação",
+        "Computer Animation"
+      ],
+      "semesterHint": null,
+      "color": "#6B7F4E",
+      "icon": "flor",
+      "keywords": [
+        "keyframe",
+        "interpolação",
+        "quatérnio",
+        "slerp",
+        "cinemática direta",
+        "cinemática inversa",
+        "rigging",
+        "skinning",
+        "esqueleto",
+        "motion capture",
+        "simulação física",
+        "sistema de partículas",
+        "corpo rígido",
+        "detecção de colisão",
+        "tecido",
+        "fluido"
+      ]
+    },
+    {
+      "code": "CK0193",
+      "name": "Aprendizagem de Máquina",
+      "aliases": [
+        "CK0193",
+        "AM",
+        "ML",
+        "Machine Learning",
+        "CK0138"
+      ],
+      "semesterHint": null,
+      "color": "#8FA382",
+      "icon": "pinheiro",
+      "keywords": [
+        "aprendizado supervisionado",
+        "aprendizado não supervisionado",
+        "regressão linear",
+        "regressão logística",
+        "árvore de decisão",
+        "random forest",
+        "svm",
+        "máquina de vetores de suporte",
+        "knn",
+        "k-means",
+        "clusterização",
+        "pca",
+        "redução de dimensionalidade",
+        "validação cruzada",
+        "overfitting",
+        "regularização",
+        "gradiente descendente",
+        "precisão e revocação",
+        "roc",
+        "scikit-learn"
+      ]
+    },
+    {
+      "code": "CK0475",
+      "name": "Aprendizagem de Máquina Probabilística",
+      "aliases": [
+        "CK0475",
+        "AMP",
+        "Probabilistic ML"
+      ],
+      "semesterHint": null,
+      "color": "#C2703D",
+      "icon": "gota",
+      "keywords": [
+        "inferência bayesiana",
+        "máxima verossimilhança",
+        "mle",
+        "map",
+        "distribuição a priori",
+        "distribuição a posteriori",
+        "modelo generativo",
+        "naive bayes",
+        "mistura de gaussianas",
+        "gmm",
+        "algoritmo em",
+        "expectation maximization",
+        "processo gaussiano",
+        "inferência variacional",
+        "mcmc",
+        "gibbs sampling",
+        "modelos gráficos probabilísticos"
+      ]
+    },
+    {
+      "code": "CK0097",
+      "name": "Automatização do Raciocínio",
+      "aliases": [
+        "CK0097",
+        "AutoRac",
+        "SAT/SMT"
+      ],
+      "semesterHint": null,
+      "color": "#A65E46",
+      "icon": "sol",
+      "keywords": [
+        "sat solver",
+        "dpll",
+        "cdcl",
+        "smt",
+        "z3",
+        "provador automático de teoremas",
+        "resolução",
+        "unificação",
+        "paramodulação",
+        "lógica de primeira ordem",
+        "satisfatibilidade",
+        "teorias decidíveis",
+        "verificação formal"
+      ]
+    },
+    {
+      "code": "CK0196",
+      "name": "Bancos de Dados Distribuídos",
+      "aliases": [
+        "CK0196",
+        "BDD"
+      ],
+      "semesterHint": null,
+      "color": "#C9A04A",
+      "icon": "pena",
+      "keywords": [
+        "fragmentação horizontal",
+        "fragmentação vertical",
+        "alocação de dados",
+        "replicação",
+        "processamento distribuído de consultas",
+        "semijoin",
+        "transação distribuída",
+        "two-phase commit",
+        "2pc",
+        "teorema cap",
+        "consistência eventual",
+        "sharding",
+        "controle de concorrência distribuído"
+      ]
+    },
+    {
+      "code": "CK0139",
+      "name": "Bancos de Dados Não-Convencionais",
+      "aliases": [
+        "CK0139",
+        "BDNC",
+        "NoSQL"
+      ],
+      "semesterHint": null,
+      "color": "#B79E78",
+      "icon": "bolota",
+      "keywords": [
+        "nosql",
+        "chave-valor",
+        "banco orientado a documentos",
+        "mongodb",
+        "banco colunar",
+        "cassandra",
+        "banco de grafos",
+        "neo4j",
+        "banco espacial",
+        "gis",
+        "banco temporal",
+        "séries temporais",
+        "banco multimídia",
+        "json",
+        "esquema flexível",
+        "base"
+      ]
+    },
+    {
+      "code": "CK0197",
+      "name": "Busca e Recuperação da Informação",
+      "aliases": [
+        "CK0197",
+        "RI",
+        "BRI",
+        "Information Retrieval"
+      ],
+      "semesterHint": null,
+      "color": "#7A5638",
+      "icon": "lua",
+      "keywords": [
+        "índice invertido",
+        "modelo booleano",
+        "modelo vetorial",
+        "tf-idf",
+        "bm25",
+        "similaridade de cosseno",
+        "tokenização",
+        "stemming",
+        "stopwords",
+        "pagerank",
+        "crawling",
+        "motor de busca",
+        "precisão",
+        "revocação",
+        "map",
+        "ndcg",
+        "expansão de consulta",
+        "feedback de relevância"
+      ]
+    },
+    {
+      "code": "CB0536",
+      "name": "Cálculo Diferencial e Integral III",
+      "aliases": [
+        "CB0536",
+        "Cálculo III",
+        "Cálculo 3",
+        "Calc III",
+        "CDI III"
+      ],
+      "semesterHint": null,
+      "color": "#5E7275",
+      "icon": "onda",
+      "keywords": [
+        "campo vetorial",
+        "integral de linha",
+        "integral de superfície",
+        "teorema de green",
+        "teorema de stokes",
+        "teorema da divergência",
+        "gauss",
+        "rotacional",
+        "divergente",
+        "campo conservativo",
+        "função potencial",
+        "parametrização de curvas",
+        "parametrização de superfícies"
+      ]
+    },
+    {
+      "code": "CK0098",
+      "name": "Ciência de Dados em Larga Escala",
+      "aliases": [
+        "CK0098",
+        "CDLE",
+        "Data Science Escala"
+      ],
+      "semesterHint": null,
+      "color": "#7D5A6B",
+      "icon": "folha",
+      "keywords": [
+        "big data",
+        "mapreduce",
+        "spark",
+        "streaming de dados",
+        "minhash",
+        "lsh",
+        "locality sensitive hashing",
+        "bloom filter",
+        "recomendação",
+        "filtragem colaborativa",
+        "svd",
+        "análise de grafos em larga escala",
+        "pagerank",
+        "detecção de comunidades",
+        "amostragem de fluxo"
+      ]
+    },
+    {
+      "code": "CK0214",
+      "name": "Colaboração em Projetos de Software Livre",
+      "aliases": [
+        "CK0214",
+        "Software Livre",
+        "FOSS",
+        "Open Source"
+      ],
+      "semesterHint": null,
+      "color": "#8A8A4A",
+      "icon": "broto",
+      "keywords": [
+        "software livre",
+        "open source",
+        "licença gpl",
+        "mit",
+        "apache",
+        "pull request",
+        "issue",
+        "code review",
+        "git",
+        "github",
+        "comunidade",
+        "governança open source",
+        "contribuição"
+      ]
+    },
+    {
+      "code": "CC0343",
+      "name": "Combinatória Poliédrica",
+      "aliases": [
+        "CC0343",
+        "CombPol",
+        "Poliedros"
+      ],
+      "semesterHint": null,
+      "color": "#6B7F4E",
+      "icon": "cogumelo",
+      "keywords": [
+        "poliedro",
+        "politopo",
+        "envoltória convexa",
+        "faceta",
+        "desigualdade válida",
+        "plano de corte",
+        "corte de gomory",
+        "total unimodularidade",
+        "matroide",
+        "poliedro de emparelhamento",
+        "otimização combinatória",
+        "programação linear inteira"
+      ]
+    },
+    {
+      "code": "CK0198",
+      "name": "Complexidade Computacional",
+      "aliases": [
+        "CK0198",
+        "Complexidade",
+        "CompComp"
+      ],
+      "semesterHint": null,
+      "color": "#8FA382",
+      "icon": "montanha",
+      "keywords": [
+        "hierarquia de tempo",
+        "hierarquia de espaço",
+        "teorema de savitch",
+        "immerman-szelepcsenyi",
+        "classe l",
+        "nl",
+        "pspace",
+        "exptime",
+        "hierarquia polinomial",
+        "bpp",
+        "rp",
+        "circuitos booleanos",
+        "provas interativas",
+        "ip",
+        "teorema pcp",
+        "oráculos",
+        "relativização"
+      ]
+    },
+    {
+      "code": "CK0199",
+      "name": "Complexidade Descritiva I",
+      "aliases": [
+        "CK0199",
+        "CompDesc"
+      ],
+      "semesterHint": null,
+      "color": "#C2703D",
+      "icon": "flor",
+      "keywords": [
+        "complexidade descritiva",
+        "teorema de fagin",
+        "lógica de segunda ordem",
+        "so",
+        "lógica de ponto fixo",
+        "lfp",
+        "ifp",
+        "estruturas finitas",
+        "expressividade lógica",
+        "teorema de immerman-vardi",
+        "p e np"
+      ]
+    },
+    {
+      "code": "CK0148",
+      "name": "Computação de Alto Desempenho",
+      "aliases": [
+        "CK0148",
+        "CAD",
+        "HPC"
+      ],
+      "semesterHint": null,
+      "color": "#A65E46",
+      "icon": "pinheiro",
+      "keywords": [
+        "hpc",
+        "cluster",
+        "supercomputação",
+        "mpi",
+        "openmp",
+        "cuda",
+        "gpu",
+        "vetorização",
+        "simd",
+        "localidade de cache",
+        "profiling",
+        "escalabilidade forte",
+        "escalabilidade fraca",
+        "balanceamento de carga"
+      ]
+    },
+    {
+      "code": "CK0246",
+      "name": "Computação Gráfica II",
+      "aliases": [
+        "CK0246",
+        "CG2",
+        "CG II",
+        "CK0091"
+      ],
+      "semesterHint": null,
+      "color": "#C9A04A",
+      "icon": "gota",
+      "keywords": [
+        "iluminação global",
+        "path tracing",
+        "radiosidade",
+        "mapeamento de sombras",
+        "shadow map",
+        "bump mapping",
+        "normal mapping",
+        "pbr",
+        "brdf",
+        "renderização em tempo real",
+        "deferred shading",
+        "volume rendering",
+        "malhas de subdivisão",
+        "aceleração bvh",
+        "kd-tree"
+      ]
+    },
+    {
+      "code": "CK0410",
+      "name": "Comunicação com Dados",
+      "aliases": [
+        "CK0410",
+        "Data Storytelling"
+      ],
+      "semesterHint": null,
+      "color": "#B79E78",
+      "icon": "sol",
+      "keywords": [
+        "storytelling com dados",
+        "narrativa visual",
+        "jornalismo de dados",
+        "infográfico",
+        "dashboard",
+        "apresentação de resultados",
+        "comunicação científica",
+        "público-alvo",
+        "visualização"
+      ]
+    },
+    {
+      "code": "EH0316",
+      "name": "Contabilidade Geral",
+      "aliases": [
+        "EH0316",
+        "Contabilidade",
+        "EH0306"
+      ],
+      "semesterHint": null,
+      "color": "#7A5638",
+      "icon": "pena",
+      "keywords": [
+        "balanço patrimonial",
+        "ativo",
+        "passivo",
+        "patrimônio líquido",
+        "dre",
+        "demonstração de resultado",
+        "débito e crédito",
+        "partidas dobradas",
+        "fluxo de caixa",
+        "depreciação",
+        "regime de competência"
+      ]
+    },
+    {
+      "code": "PD0075",
+      "name": "Cosmovisão Africana e Cultura dos Afrodescendentes no Brasil",
+      "aliases": [
+        "PD0075",
+        "Cosmovisão Africana",
+        "PRG0002"
+      ],
+      "semesterHint": null,
+      "color": "#5E7275",
+      "icon": "bolota",
+      "keywords": [
+        "cultura afro-brasileira",
+        "história da áfrica",
+        "cosmovisão africana",
+        "diáspora africana",
+        "relações étnico-raciais",
+        "ancestralidade",
+        "identidade",
+        "quilombo",
+        "lei 10639"
+      ]
+    },
+    {
+      "code": "CK0204",
+      "name": "Decomposição de Grafos",
+      "aliases": [
+        "CK0204",
+        "DecompGrafos",
+        "Treewidth"
+      ],
+      "semesterHint": null,
+      "color": "#7D5A6B",
+      "icon": "lua",
+      "keywords": [
+        "largura em árvore",
+        "treewidth",
+        "decomposição em árvore",
+        "decomposição modular",
+        "menor de grafo",
+        "teorema de robertson-seymour",
+        "teorema de courcelle",
+        "cliquewidth",
+        "separador",
+        "grafo cordal"
+      ]
+    },
+    {
+      "code": "CK0205",
+      "name": "Desenvolvimento de Software para Nuvem",
+      "aliases": [
+        "CK0205",
+        "Cloud",
+        "Nuvem",
+        "CK0107"
+      ],
+      "semesterHint": null,
+      "color": "#8A8A4A",
+      "icon": "onda",
+      "keywords": [
+        "computação em nuvem",
+        "aws",
+        "gcp",
+        "azure",
+        "docker",
+        "contêiner",
+        "kubernetes",
+        "microsserviços",
+        "serverless",
+        "iaas",
+        "paas",
+        "saas",
+        "ci/cd",
+        "devops",
+        "escalabilidade",
+        "load balancer",
+        "infraestrutura como código",
+        "terraform",
+        "api gateway"
+      ]
+    },
+    {
+      "code": "CK0206",
+      "name": "Desenvolvimento de Software para Plataformas Móveis",
+      "aliases": [
+        "CK0206",
+        "Mobile",
+        "Dispositivos Móveis",
+        "CK0147",
+        "SMD0122"
+      ],
+      "semesterHint": null,
+      "color": "#6B7F4E",
+      "icon": "folha",
+      "keywords": [
+        "android",
+        "ios",
+        "kotlin",
+        "swift",
+        "flutter",
+        "react native",
+        "ciclo de vida de activity",
+        "interface responsiva",
+        "armazenamento local",
+        "sqlite mobile",
+        "sensores",
+        "gps",
+        "notificação push",
+        "consumo de api rest",
+        "permissões móveis"
+      ]
+    },
+    {
+      "code": "CK0207",
+      "name": "Desenvolvimento de Software para Web",
+      "aliases": [
+        "CK0207",
+        "Web",
+        "DevWeb",
+        "WEB1"
+      ],
+      "semesterHint": null,
+      "color": "#8FA382",
+      "icon": "broto",
+      "keywords": [
+        "html",
+        "css",
+        "javascript",
+        "typescript",
+        "dom",
+        "http",
+        "rest",
+        "api",
+        "frontend",
+        "backend",
+        "react",
+        "vue",
+        "node.js",
+        "autenticação",
+        "jwt",
+        "cookies",
+        "sessão",
+        "cors",
+        "spa",
+        "responsividade"
+      ]
+    },
+    {
+      "code": "CK0445",
+      "name": "Distribuição de Processos e Dados",
+      "aliases": [
+        "CK0445",
+        "DPD"
+      ],
+      "semesterHint": null,
+      "color": "#C2703D",
+      "icon": "cogumelo",
+      "keywords": [
+        "particionamento de dados",
+        "replicação",
+        "comunicação entre processos",
+        "mensageria",
+        "kafka",
+        "rabbitmq",
+        "rpc",
+        "grpc",
+        "consistência",
+        "balanceamento de carga",
+        "orquestração de processos"
+      ]
+    },
+    {
+      "code": "CK0099",
+      "name": "Economia Solidária Digital",
+      "aliases": [
+        "CK0099",
+        "ESD"
+      ],
+      "semesterHint": null,
+      "color": "#A65E46",
+      "icon": "montanha",
+      "keywords": [
+        "economia solidária",
+        "cooperativismo de plataforma",
+        "tecnologia social",
+        "autogestão",
+        "comércio justo",
+        "inclusão produtiva",
+        "plataformas digitais",
+        "moeda social"
+      ]
+    },
+    {
+      "code": "LAB0026",
+      "name": "Educação Ambiental",
+      "aliases": [
+        "LAB0026",
+        "EdAmbiental",
+        "PRG0003"
+      ],
+      "semesterHint": null,
+      "color": "#C9A04A",
+      "icon": "flor",
+      "keywords": [
+        "sustentabilidade",
+        "meio ambiente",
+        "ecologia",
+        "mudanças climáticas",
+        "resíduos sólidos",
+        "lixo eletrônico",
+        "recursos naturais",
+        "desenvolvimento sustentável",
+        "política ambiental"
+      ]
+    },
+    {
+      "code": "PC0353",
+      "name": "Educação em Direitos Humanos",
+      "aliases": [
+        "PC0353",
+        "Direitos Humanos",
+        "EDH",
+        "PRG0004"
+      ],
+      "semesterHint": null,
+      "color": "#B79E78",
+      "icon": "pinheiro",
+      "keywords": [
+        "direitos humanos",
+        "cidadania",
+        "declaração universal",
+        "igualdade",
+        "diversidade",
+        "dignidade humana",
+        "justiça social",
+        "democracia",
+        "políticas públicas"
+      ]
+    },
+    {
+      "code": "CK0271",
+      "name": "Educação Midiática",
+      "aliases": [
+        "CK0271",
+        "EdMidiática"
+      ],
+      "semesterHint": null,
+      "color": "#7A5638",
+      "icon": "gota",
+      "keywords": [
+        "letramento midiático",
+        "desinformação",
+        "fake news",
+        "checagem de fatos",
+        "mídias digitais",
+        "redes sociais",
+        "pensamento crítico",
+        "comunicação digital",
+        "curadoria de informação"
+      ]
+    },
+    {
+      "code": "CK0102",
+      "name": "Empreendedor em Informática",
+      "aliases": [
+        "CK0102",
+        "Empreendedorismo",
+        "Startup"
+      ],
+      "semesterHint": null,
+      "color": "#5E7275",
+      "icon": "sol",
+      "keywords": [
+        "startup",
+        "modelo de negócios",
+        "canvas",
+        "mvp",
+        "pitch",
+        "plano de negócios",
+        "inovação",
+        "propriedade intelectual",
+        "investimento anjo",
+        "venture capital",
+        "validação de mercado",
+        "lean startup"
+      ]
+    },
+    {
+      "code": "CK0208",
+      "name": "Engenharia de Software II",
+      "aliases": [
+        "CK0208",
+        "ES2",
+        "ES II"
+      ],
+      "semesterHint": null,
+      "color": "#7D5A6B",
+      "icon": "pena",
+      "keywords": [
+        "arquitetura de software",
+        "qualidade de software",
+        "métricas de software",
+        "gestão de projetos",
+        "gerência de riscos",
+        "devops",
+        "integração contínua",
+        "entrega contínua",
+        "refatoração",
+        "dívida técnica",
+        "manutenção",
+        "linha de produto de software",
+        "processo unificado"
+      ]
+    },
+    {
+      "code": "CB0507",
+      "name": "Estruturas Algébricas",
+      "aliases": [
+        "CB0507",
+        "EstAlg",
+        "Álgebra Moderna"
+      ],
+      "semesterHint": null,
+      "color": "#8A8A4A",
+      "icon": "bolota",
+      "keywords": [
+        "grupo",
+        "subgrupo",
+        "homomorfismo",
+        "isomorfismo",
+        "grupo cíclico",
+        "grupo abeliano",
+        "teorema de lagrange",
+        "subgrupo normal",
+        "grupo quociente",
+        "anel",
+        "ideal",
+        "corpo",
+        "corpo finito",
+        "polinômio irredutível",
+        "domínio de integridade"
+      ]
+    },
+    {
+      "code": "CK0126",
+      "name": "Estruturas de Dados Avançadas",
+      "aliases": [
+        "CK0126",
+        "EDA2",
+        "ED Avançadas",
+        "CK0051"
+      ],
+      "semesterHint": null,
+      "color": "#6B7F4E",
+      "icon": "lua",
+      "keywords": [
+        "árvore de segmentos",
+        "segment tree",
+        "fenwick tree",
+        "bit",
+        "trie",
+        "árvore de sufixos",
+        "suffix array",
+        "union-find",
+        "dsu",
+        "treap",
+        "splay tree",
+        "skip list",
+        "árvore b",
+        "estrutura persistente",
+        "lca",
+        "heavy-light decomposition",
+        "fibonacci heap"
+      ]
+    },
+    {
+      "code": "SMD0025",
+      "name": "Ética e Política Autoral",
+      "aliases": [
+        "SMD0025",
+        "Política Autoral",
+        "Direito Autoral"
+      ],
+      "semesterHint": null,
+      "color": "#8FA382",
+      "icon": "onda",
+      "keywords": [
+        "direito autoral",
+        "copyright",
+        "creative commons",
+        "domínio público",
+        "licenciamento",
+        "propriedade intelectual",
+        "patente de software",
+        "plágio",
+        "ética digital"
+      ]
+    },
+    {
+      "code": "CK0272",
+      "name": "Extensão em Desenvolvimento de Software para Instituições Públicas",
+      "aliases": [
+        "CK0272",
+        "Extensão Gov",
+        "Software Público"
+      ],
+      "semesterHint": null,
+      "color": "#C2703D",
+      "icon": "folha",
+      "keywords": [
+        "extensão universitária",
+        "governo digital",
+        "software público",
+        "requisitos com cliente real",
+        "acessibilidade",
+        "transparência pública",
+        "entrega em produção",
+        "setor público"
+      ]
+    },
+    {
+      "code": "ED0070",
+      "name": "Fundamentos da Administração",
+      "aliases": [
+        "ED0070",
+        "FundAdm",
+        "ED0049",
+        "ED0056"
+      ],
+      "semesterHint": null,
+      "color": "#A65E46",
+      "icon": "broto",
+      "keywords": [
+        "teoria geral da administração",
+        "taylor",
+        "fayol",
+        "planejamento",
+        "organização",
+        "direção",
+        "controle",
+        "eficiência",
+        "eficácia",
+        "gestão organizacional",
+        "tomada de decisão"
+      ]
+    },
+    {
+      "code": "CD0381",
+      "name": "Fundamentos de Física I",
+      "aliases": [
+        "CD0381",
+        "Física I",
+        "Física 1",
+        "FF1",
+        "CD0201"
+      ],
+      "semesterHint": null,
+      "color": "#C9A04A",
+      "icon": "cogumelo",
+      "keywords": [
+        "cinemática",
+        "leis de newton",
+        "dinâmica",
+        "atrito",
+        "trabalho e energia",
+        "conservação de energia",
+        "momento linear",
+        "impulso",
+        "colisão",
+        "rotação",
+        "torque",
+        "momento angular",
+        "gravitação"
+      ]
+    },
+    {
+      "code": "CD0382",
+      "name": "Fundamentos de Física II",
+      "aliases": [
+        "CD0382",
+        "Física II",
+        "Física 2",
+        "FF2"
+      ],
+      "semesterHint": null,
+      "color": "#B79E78",
+      "icon": "montanha",
+      "keywords": [
+        "oscilação",
+        "movimento harmônico simples",
+        "onda mecânica",
+        "som",
+        "efeito doppler",
+        "hidrostática",
+        "mecânica dos fluidos",
+        "bernoulli",
+        "temperatura",
+        "calor",
+        "termodinâmica",
+        "entropia",
+        "ciclo de carnot",
+        "gases ideais"
+      ]
+    },
+    {
+      "code": "CD0383",
+      "name": "Fundamentos de Física III",
+      "aliases": [
+        "CD0383",
+        "Física III",
+        "Física 3",
+        "FF3"
+      ],
+      "semesterHint": null,
+      "color": "#7A5638",
+      "icon": "flor",
+      "keywords": [
+        "eletrostática",
+        "lei de coulomb",
+        "campo elétrico",
+        "lei de gauss",
+        "potencial elétrico",
+        "capacitância",
+        "corrente elétrica",
+        "lei de ohm",
+        "circuitos elétricos",
+        "kirchhoff",
+        "campo magnético",
+        "lei de ampère",
+        "lei de faraday",
+        "indutância",
+        "equações de maxwell"
+      ]
+    },
+    {
+      "code": "CD0480",
+      "name": "Fundamentos de Física IV",
+      "aliases": [
+        "CD0480",
+        "Física IV",
+        "Física 4",
+        "FF4"
+      ],
+      "semesterHint": null,
+      "color": "#5E7275",
+      "icon": "pinheiro",
+      "keywords": [
+        "onda eletromagnética",
+        "óptica geométrica",
+        "interferência",
+        "difração",
+        "polarização",
+        "relatividade restrita",
+        "efeito fotoelétrico",
+        "física quântica",
+        "equação de schrödinger",
+        "modelo atômico",
+        "física nuclear"
+      ]
+    },
+    {
+      "code": "CK0150",
+      "name": "Gerenciamento de Redes",
+      "aliases": [
+        "CK0150",
+        "GerRedes"
+      ],
+      "semesterHint": null,
+      "color": "#7D5A6B",
+      "icon": "gota",
+      "keywords": [
+        "snmp",
+        "mib",
+        "monitoramento de rede",
+        "fcaps",
+        "sla",
+        "syslog",
+        "netflow",
+        "sdn",
+        "gerência de falhas",
+        "gerência de desempenho",
+        "gerência de configuração",
+        "nagios",
+        "zabbix",
+        "prometheus"
+      ]
+    },
+    {
+      "code": "CK0273",
+      "name": "Informática para a Comunidade",
+      "aliases": [
+        "CK0273",
+        "InfoCom"
+      ],
+      "semesterHint": null,
+      "color": "#8A8A4A",
+      "icon": "sol",
+      "keywords": [
+        "inclusão digital",
+        "extensão comunitária",
+        "oficina de informática",
+        "cidadania",
+        "alfabetização digital",
+        "tecnologia social",
+        "acesso à tecnologia"
+      ]
+    },
+    {
+      "code": "CK0469",
+      "name": "Integração de Dados",
+      "aliases": [
+        "CK0469",
+        "IntDados",
+        "ETL"
+      ],
+      "semesterHint": null,
+      "color": "#6B7F4E",
+      "icon": "pena",
+      "keywords": [
+        "etl",
+        "elt",
+        "data warehouse",
+        "esquema mediado",
+        "mapeamento de esquemas",
+        "schema matching",
+        "entity resolution",
+        "deduplicação",
+        "dados heterogêneos",
+        "federação de bancos",
+        "data lake"
+      ]
+    },
+    {
+      "code": "SMD0108",
+      "name": "Interação Humano-Computador I",
+      "aliases": [
+        "SMD0108",
+        "IHC",
+        "HCI",
+        "UX",
+        "CK0151"
+      ],
+      "semesterHint": null,
+      "color": "#8FA382",
+      "icon": "bolota",
+      "keywords": [
+        "usabilidade",
+        "experiência do usuário",
+        "ux",
+        "heurísticas de nielsen",
+        "prototipação",
+        "wireframe",
+        "figma",
+        "avaliação heurística",
+        "teste com usuários",
+        "acessibilidade",
+        "wcag",
+        "affordance",
+        "arquitetura da informação",
+        "design centrado no usuário",
+        "persona"
+      ]
+    },
+    {
+      "code": "CB0519",
+      "name": "Introdução às Equações Diferenciais Ordinárias",
+      "aliases": [
+        "CB0519",
+        "EDO",
+        "Equações Diferenciais"
+      ],
+      "semesterHint": null,
+      "color": "#C2703D",
+      "icon": "lua",
+      "keywords": [
+        "equação diferencial ordinária",
+        "equação separável",
+        "equação linear",
+        "fator integrante",
+        "equação exata",
+        "segunda ordem",
+        "coeficientes constantes",
+        "variação dos parâmetros",
+        "transformada de laplace",
+        "sistema de edos",
+        "plano de fase",
+        "estabilidade",
+        "série de potências"
+      ]
+    },
+    {
+      "code": "CK0284",
+      "name": "Introdução à Ciência de Dados",
+      "aliases": [
+        "CK0284",
+        "ICD",
+        "Ciência de Dados",
+        "Data Science",
+        "CK0268"
+      ],
+      "semesterHint": null,
+      "color": "#A65E46",
+      "icon": "onda",
+      "keywords": [
+        "análise exploratória de dados",
+        "eda",
+        "pandas",
+        "numpy",
+        "limpeza de dados",
+        "visualização",
+        "estatística descritiva",
+        "correlação",
+        "hipótese",
+        "modelagem preditiva",
+        "jupyter",
+        "feature engineering",
+        "pipeline de dados",
+        "python"
+      ]
+    },
+    {
+      "code": "CK0411",
+      "name": "Introdução à Divulgação Científica",
+      "aliases": [
+        "CK0411",
+        "Divulgação Científica"
+      ],
+      "semesterHint": null,
+      "color": "#C9A04A",
+      "icon": "folha",
+      "keywords": [
+        "divulgação científica",
+        "comunicação da ciência",
+        "popularização da ciência",
+        "texto jornalístico",
+        "podcast científico",
+        "combate à desinformação",
+        "alfabetização científica"
+      ]
+    },
+    {
+      "code": "TI0091",
+      "name": "Introdução à Robótica",
+      "aliases": [
+        "TI0091",
+        "Robótica"
+      ],
+      "semesterHint": null,
+      "color": "#B79E78",
+      "icon": "broto",
+      "keywords": [
+        "cinemática direta",
+        "cinemática inversa",
+        "matriz de transformação",
+        "denavit-hartenberg",
+        "manipulador robótico",
+        "robô móvel",
+        "sensor",
+        "atuador",
+        "controle pid",
+        "slam",
+        "planejamento de trajetória",
+        "ros",
+        "odometria"
+      ]
+    },
+    {
+      "code": "CK0264",
+      "name": "Introdução à Computação Móvel e Ubíqua",
+      "aliases": [
+        "CK0264",
+        "Ubíqua",
+        "CompMóvel"
+      ],
+      "semesterHint": null,
+      "color": "#7A5638",
+      "icon": "cogumelo",
+      "keywords": [
+        "computação ubíqua",
+        "computação pervasiva",
+        "sensibilidade ao contexto",
+        "context-aware",
+        "iot",
+        "internet das coisas",
+        "bluetooth",
+        "nfc",
+        "localização indoor",
+        "wearables",
+        "edge computing"
+      ]
+    },
+    {
+      "code": "CC0297",
+      "name": "Introdução aos Processos Estocásticos",
+      "aliases": [
+        "CC0297",
+        "Estocásticos",
+        "Processos Estocásticos"
+      ],
+      "semesterHint": null,
+      "color": "#5E7275",
+      "icon": "montanha",
+      "keywords": [
+        "cadeia de markov",
+        "matriz de transição",
+        "distribuição estacionária",
+        "processo de poisson",
+        "teoria das filas",
+        "m/m/1",
+        "movimento browniano",
+        "martingale",
+        "processo de renovação",
+        "tempo contínuo",
+        "tempo discreto",
+        "ergodicidade"
+      ]
+    },
+    {
+      "code": "CK0215",
+      "name": "Laboratório de Programação",
+      "aliases": [
+        "CK0215",
+        "LabProg",
+        "Maratona",
+        "Programação Competitiva",
+        "CK0038"
+      ],
+      "semesterHint": null,
+      "color": "#7D5A6B",
+      "icon": "flor",
+      "keywords": [
+        "programação competitiva",
+        "maratona de programação",
+        "icpc",
+        "juiz online",
+        "codeforces",
+        "algoritmo guloso",
+        "programação dinâmica",
+        "busca binária",
+        "grafos",
+        "teoria dos números",
+        "stl",
+        "c++",
+        "resolução de problemas",
+        "otimização de tempo"
+      ]
+    },
+    {
+      "code": "HLL0077",
+      "name": "Língua Brasileira de Sinais",
+      "aliases": [
+        "HLL0077",
+        "LIBRAS"
+      ],
+      "semesterHint": null,
+      "color": "#8A8A4A",
+      "icon": "pinheiro",
+      "keywords": [
+        "libras",
+        "língua de sinais",
+        "comunidade surda",
+        "cultura surda",
+        "datilologia",
+        "parâmetros da libras",
+        "inclusão",
+        "bilinguismo",
+        "acessibilidade comunicacional"
+      ]
+    },
+    {
+      "code": "SMD0045",
+      "name": "Linguagem de Programação Script",
+      "aliases": [
+        "SMD0045",
+        "Script",
+        "LP Script"
+      ],
+      "semesterHint": null,
+      "color": "#6B7F4E",
+      "icon": "gota",
+      "keywords": [
+        "linguagem de script",
+        "python",
+        "javascript",
+        "bash",
+        "shell script",
+        "expressão regular",
+        "automação",
+        "tipagem dinâmica",
+        "manipulação de texto",
+        "json",
+        "scraping",
+        "api"
+      ]
+    },
+    {
+      "code": "CK0216",
+      "name": "Linguagens de Programação II",
+      "aliases": [
+        "CK0216",
+        "LP2",
+        "LP II"
+      ],
+      "semesterHint": null,
+      "color": "#8FA382",
+      "icon": "sol",
+      "keywords": [
+        "semântica operacional",
+        "semântica denotacional",
+        "semântica axiomática",
+        "cálculo lambda",
+        "sistema de tipos avançado",
+        "polimorfismo paramétrico",
+        "hindley-milner",
+        "mônada",
+        "functor",
+        "concorrência em linguagens",
+        "coleta de lixo",
+        "garbage collection",
+        "interpretador"
+      ]
+    },
+    {
+      "code": "CK0218",
+      "name": "Lógica Modal I",
+      "aliases": [
+        "CK0218",
+        "LogMod1",
+        "Lógica Modal"
+      ],
+      "semesterHint": null,
+      "color": "#C2703D",
+      "icon": "pena",
+      "keywords": [
+        "lógica modal",
+        "semântica de kripke",
+        "mundos possíveis",
+        "relação de acessibilidade",
+        "necessidade",
+        "possibilidade",
+        "sistema k",
+        "sistema t",
+        "s4",
+        "s5",
+        "lógica epistêmica",
+        "lógica temporal",
+        "bissimulação",
+        "completude modal"
+      ]
+    },
+    {
+      "code": "CK0219",
+      "name": "Lógica Modal II",
+      "aliases": [
+        "CK0219",
+        "LogMod2"
+      ],
+      "semesterHint": null,
+      "color": "#A65E46",
+      "icon": "bolota",
+      "keywords": [
+        "lógica modal avançada",
+        "lógica dinâmica",
+        "pdl",
+        "lógica temporal linear",
+        "ltl",
+        "ctl",
+        "mu-cálculo",
+        "lógica híbrida",
+        "correspondência modal",
+        "teorema de sahlqvist",
+        "decidibilidade"
+      ]
+    },
+    {
+      "code": "CK0221",
+      "name": "Manutenção e Evolução de Software",
+      "aliases": [
+        "CK0221",
+        "Manutenção",
+        "Evolução de Software"
+      ],
+      "semesterHint": null,
+      "color": "#C9A04A",
+      "icon": "lua",
+      "keywords": [
+        "manutenção corretiva",
+        "manutenção evolutiva",
+        "manutenção adaptativa",
+        "leis de lehman",
+        "refatoração",
+        "code smell",
+        "dívida técnica",
+        "engenharia reversa",
+        "reengenharia",
+        "análise de impacto",
+        "software legado",
+        "mineração de repositórios"
+      ]
+    },
+    {
+      "code": "SMD0035",
+      "name": "Matemática e Física para Jogos",
+      "aliases": [
+        "SMD0035",
+        "MatFís Jogos",
+        "Game Math"
+      ],
+      "semesterHint": null,
+      "color": "#B79E78",
+      "icon": "onda",
+      "keywords": [
+        "vetor 2d",
+        "vetor 3d",
+        "produto escalar",
+        "produto vetorial",
+        "matriz de rotação",
+        "quatérnio",
+        "detecção de colisão",
+        "aabb",
+        "raycast",
+        "cinemática em jogos",
+        "gravidade",
+        "atrito",
+        "impulso",
+        "engine de física",
+        "unity",
+        "godot"
+      ]
+    },
+    {
+      "code": "TI0165",
+      "name": "Microprocessadores",
+      "aliases": [
+        "TI0165",
+        "Micro",
+        "Microcontroladores",
+        "TI0170"
+      ],
+      "semesterHint": null,
+      "color": "#7A5638",
+      "icon": "folha",
+      "keywords": [
+        "microprocessador",
+        "microcontrolador",
+        "arm",
+        "avr",
+        "arduino",
+        "esp32",
+        "assembly",
+        "registrador",
+        "interrupção",
+        "timer",
+        "pwm",
+        "conversor ad",
+        "uart",
+        "spi",
+        "i2c",
+        "gpio"
+      ]
+    },
+    {
+      "code": "CK0223",
+      "name": "Mineração de Dados",
+      "aliases": [
+        "CK0223",
+        "Mineração",
+        "Data Mining",
+        "CK0149"
+      ],
+      "semesterHint": null,
+      "color": "#5E7275",
+      "icon": "broto",
+      "keywords": [
+        "kdd",
+        "pré-processamento",
+        "regras de associação",
+        "apriori",
+        "fp-growth",
+        "suporte e confiança",
+        "classificação",
+        "agrupamento",
+        "clustering",
+        "dbscan",
+        "k-means",
+        "detecção de anomalias",
+        "outliers",
+        "seleção de atributos",
+        "descoberta de padrões"
+      ]
+    },
+    {
+      "code": "CK0152",
+      "name": "Modelagem Analítica e Avaliação de Desempenho de Sistemas de Computação",
+      "aliases": [
+        "CK0152",
+        "Avaliação de Desempenho",
+        "MAAD"
+      ],
+      "semesterHint": null,
+      "color": "#7D5A6B",
+      "icon": "cogumelo",
+      "keywords": [
+        "avaliação de desempenho",
+        "benchmark",
+        "vazão",
+        "throughput",
+        "latência",
+        "tempo de resposta",
+        "lei de little",
+        "teoria das filas",
+        "rede de filas",
+        "análise operacional",
+        "simulação discreta",
+        "planejamento de experimentos",
+        "gargalo",
+        "capacidade"
+      ]
+    },
+    {
+      "code": "CK0172",
+      "name": "Modelagem em Computação Gráfica I",
+      "aliases": [
+        "CK0172",
+        "Modelagem CG1"
+      ],
+      "semesterHint": null,
+      "color": "#8A8A4A",
+      "icon": "montanha",
+      "keywords": [
+        "modelagem geométrica",
+        "malha poligonal",
+        "half-edge",
+        "curva paramétrica",
+        "bézier",
+        "b-spline",
+        "nurbs",
+        "superfície paramétrica",
+        "csg",
+        "geometria sólida construtiva",
+        "superfície implícita",
+        "triangulação",
+        "blender"
+      ]
+    },
+    {
+      "code": "CK0173",
+      "name": "Modelagem em Computação Gráfica II",
+      "aliases": [
+        "CK0173",
+        "Modelagem CG2"
+      ],
+      "semesterHint": null,
+      "color": "#6B7F4E",
+      "icon": "flor",
+      "keywords": [
+        "processamento de geometria",
+        "malha de subdivisão",
+        "catmull-clark",
+        "loop",
+        "simplificação de malhas",
+        "parametrização de superfícies",
+        "reconstrução de superfícies",
+        "marching cubes",
+        "nuvem de pontos",
+        "curvatura discreta",
+        "laplaciano de malha"
+      ]
+    },
+    {
+      "code": "CC0321",
+      "name": "Otimização Combinatória e Metaheurística",
+      "aliases": [
+        "CC0321",
+        "Metaheurística",
+        "OtimComb"
+      ],
+      "semesterHint": null,
+      "color": "#8FA382",
+      "icon": "pinheiro",
+      "keywords": [
+        "metaheurística",
+        "busca local",
+        "busca tabu",
+        "grasp",
+        "simulated annealing",
+        "algoritmo genético",
+        "colônia de formigas",
+        "aco",
+        "vns",
+        "ils",
+        "heurística construtiva",
+        "roteamento de veículos",
+        "escalonamento",
+        "otimização combinatória"
+      ]
+    },
+    {
+      "code": "CK0224",
+      "name": "Padrões de Projeto de Software",
+      "aliases": [
+        "CK0224",
+        "Design Patterns",
+        "Padrões de Projeto",
+        "GoF"
+      ],
+      "semesterHint": null,
+      "color": "#C2703D",
+      "icon": "gota",
+      "keywords": [
+        "gof",
+        "padrões criacionais",
+        "singleton",
+        "factory method",
+        "abstract factory",
+        "builder",
+        "padrões estruturais",
+        "adapter",
+        "decorator",
+        "facade",
+        "proxy",
+        "composite",
+        "padrões comportamentais",
+        "observer",
+        "strategy",
+        "command",
+        "state",
+        "template method",
+        "solid"
+      ]
+    },
+    {
+      "code": "CK0274",
+      "name": "Pensamento Computacional na Educação Popular",
+      "aliases": [
+        "CK0274",
+        "Pensamento Computacional"
+      ],
+      "semesterHint": null,
+      "color": "#A65E46",
+      "icon": "sol",
+      "keywords": [
+        "pensamento computacional",
+        "decomposição",
+        "reconhecimento de padrões",
+        "abstração",
+        "algoritmo",
+        "computação desplugada",
+        "scratch",
+        "educação popular",
+        "ensino de computação",
+        "oficina"
+      ]
+    },
+    {
+      "code": "CK0269",
+      "name": "Privacidade de Dados",
+      "aliases": [
+        "CK0269",
+        "Privacidade",
+        "LGPD"
+      ],
+      "semesterHint": null,
+      "color": "#C9A04A",
+      "icon": "pena",
+      "keywords": [
+        "privacidade diferencial",
+        "differential privacy",
+        "k-anonimato",
+        "l-diversidade",
+        "t-closeness",
+        "anonimização",
+        "pseudonimização",
+        "lgpd",
+        "gdpr",
+        "ataque de reidentificação",
+        "vazamento de dados",
+        "privacidade em aprendizado de máquina"
+      ]
+    },
+    {
+      "code": "CK0276",
+      "name": "Processamento de Dados em Big Data",
+      "aliases": [
+        "CK0276",
+        "Big Data"
+      ],
+      "semesterHint": null,
+      "color": "#B79E78",
+      "icon": "bolota",
+      "keywords": [
+        "hadoop",
+        "hdfs",
+        "mapreduce",
+        "apache spark",
+        "rdd",
+        "dataframe",
+        "hive",
+        "kafka",
+        "flink",
+        "processamento distribuído",
+        "streaming",
+        "particionamento",
+        "parquet",
+        "data lake",
+        "escalabilidade"
+      ]
+    },
+    {
+      "code": "CK0277",
+      "name": "Processamento Digital de Imagens e Visão Computacional",
+      "aliases": [
+        "CK0277",
+        "PDI",
+        "Visão Computacional",
+        "CV"
+      ],
+      "semesterHint": null,
+      "color": "#7A5638",
+      "icon": "lua",
+      "keywords": [
+        "processamento de imagens",
+        "pixel",
+        "histograma",
+        "convolução",
+        "filtro espacial",
+        "sobel",
+        "canny",
+        "detecção de bordas",
+        "transformada de fourier",
+        "morfologia matemática",
+        "segmentação",
+        "limiarização",
+        "sift",
+        "orb",
+        "detecção de objetos",
+        "cnn",
+        "opencv",
+        "calibração de câmera"
+      ]
+    },
+    {
+      "code": "CK0227",
+      "name": "Programação Concorrente",
+      "aliases": [
+        "CK0227",
+        "ProgConc",
+        "Concorrência"
+      ],
+      "semesterHint": null,
+      "color": "#5E7275",
+      "icon": "onda",
+      "keywords": [
+        "thread",
+        "concorrência",
+        "condição de corrida",
+        "race condition",
+        "exclusão mútua",
+        "lock",
+        "mutex",
+        "semáforo",
+        "variável de condição",
+        "monitor",
+        "barreira",
+        "produtor consumidor",
+        "deadlock",
+        "livelock",
+        "starvation",
+        "memória transacional",
+        "atores",
+        "async await",
+        "go",
+        "rust"
+      ]
+    },
+    {
+      "code": "CK0228",
+      "name": "Programação em Bancos de Dados",
+      "aliases": [
+        "CK0228",
+        "ProgBD",
+        "PL/SQL"
+      ],
+      "semesterHint": null,
+      "color": "#7D5A6B",
+      "icon": "folha",
+      "keywords": [
+        "pl/pgsql",
+        "pl/sql",
+        "stored procedure",
+        "função armazenada",
+        "trigger",
+        "gatilho",
+        "cursor",
+        "exceção sql",
+        "view materializada",
+        "orm",
+        "jdbc",
+        "transação",
+        "otimização sql",
+        "postgresql"
+      ]
+    },
+    {
+      "code": "CK0278",
+      "name": "Programação em C++: Abstração com Eficiência",
+      "aliases": [
+        "CK0278",
+        "C++",
+        "CPP Moderno"
+      ],
+      "semesterHint": null,
+      "color": "#8A8A4A",
+      "icon": "broto",
+      "keywords": [
+        "c++",
+        "raii",
+        "smart pointer",
+        "unique_ptr",
+        "shared_ptr",
+        "move semantics",
+        "rvalue",
+        "template",
+        "metaprogramação",
+        "stl",
+        "iterador",
+        "constexpr",
+        "lambda",
+        "herança múltipla",
+        "gerência de memória",
+        "zero-cost abstraction"
+      ]
+    },
+    {
+      "code": "CC0399",
+      "name": "Programação Inteira",
+      "aliases": [
+        "CC0399",
+        "PI",
+        "PLI",
+        "ILP"
+      ],
+      "semesterHint": null,
+      "color": "#6B7F4E",
+      "icon": "cogumelo",
+      "keywords": [
+        "programação linear inteira",
+        "pli",
+        "variável binária",
+        "relaxação linear",
+        "branch and bound",
+        "planos de corte",
+        "branch and cut",
+        "modelagem matemática",
+        "formulação forte",
+        "gurobi",
+        "cplex",
+        "cbc"
+      ]
+    },
+    {
+      "code": "CC0263",
+      "name": "Programação Linear",
+      "aliases": [
+        "CC0263",
+        "PL",
+        "LP",
+        "Pesquisa Operacional"
+      ],
+      "semesterHint": null,
+      "color": "#8FA382",
+      "icon": "montanha",
+      "keywords": [
+        "programação linear",
+        "função objetivo",
+        "restrição linear",
+        "região viável",
+        "método simplex",
+        "variável de folga",
+        "dualidade",
+        "teorema da dualidade",
+        "folgas complementares",
+        "análise de sensibilidade",
+        "problema de transporte",
+        "ponto interior",
+        "pesquisa operacional"
+      ]
+    },
+    {
+      "code": "CC0323",
+      "name": "Programação Não-Linear",
+      "aliases": [
+        "CC0323",
+        "PNL",
+        "Otimização Não-Linear"
+      ],
+      "semesterHint": null,
+      "color": "#C2703D",
+      "icon": "flor",
+      "keywords": [
+        "otimização não-linear",
+        "função convexa",
+        "gradiente",
+        "hessiana",
+        "condições kkt",
+        "karush-kuhn-tucker",
+        "multiplicadores de lagrange",
+        "busca linear",
+        "método de newton",
+        "quase-newton",
+        "bfgs",
+        "gradiente descendente",
+        "penalidade",
+        "barreira"
+      ]
+    },
+    {
+      "code": "CK0279",
+      "name": "Projeto Social",
+      "aliases": [
+        "CK0279",
+        "ProjSocial"
+      ],
+      "semesterHint": null,
+      "color": "#A65E46",
+      "icon": "pinheiro",
+      "keywords": [
+        "projeto social",
+        "extensão universitária",
+        "impacto comunitário",
+        "tecnologia social",
+        "inclusão",
+        "diagnóstico participativo",
+        "avaliação de impacto"
+      ]
+    },
+    {
+      "code": "CK0230",
+      "name": "Prova Assistida por Computador",
+      "aliases": [
+        "CK0230",
+        "Coq",
+        "Lean",
+        "Prova Assistida"
+      ],
+      "semesterHint": null,
+      "color": "#C9A04A",
+      "icon": "gota",
+      "keywords": [
+        "assistente de provas",
+        "coq",
+        "lean",
+        "isabelle",
+        "teoria de tipos",
+        "correspondência curry-howard",
+        "tática de prova",
+        "indução estrutural",
+        "verificação formal",
+        "extração de programas"
+      ]
+    },
+    {
+      "code": "CK0472",
+      "name": "Qualidade de Dados",
+      "aliases": [
+        "CK0472",
+        "QualDados",
+        "Data Quality"
+      ],
+      "semesterHint": null,
+      "color": "#B79E78",
+      "icon": "sol",
+      "keywords": [
+        "dimensões de qualidade",
+        "completude",
+        "consistência",
+        "acurácia",
+        "unicidade",
+        "atualidade",
+        "limpeza de dados",
+        "data cleaning",
+        "detecção de duplicatas",
+        "perfilamento de dados",
+        "governança de dados",
+        "regras de qualidade"
+      ]
+    },
+    {
+      "code": "CK0231",
+      "name": "Qualidade de Software",
+      "aliases": [
+        "CK0231",
+        "QualSoft",
+        "QA"
+      ],
+      "semesterHint": null,
+      "color": "#7A5638",
+      "icon": "pena",
+      "keywords": [
+        "iso 25010",
+        "garantia de qualidade",
+        "qa",
+        "cmmi",
+        "mps.br",
+        "métricas de qualidade",
+        "inspeção de código",
+        "revisão por pares",
+        "teste automatizado",
+        "cobertura de código",
+        "análise estática",
+        "sonarqube",
+        "defeito",
+        "confiabilidade"
+      ]
+    },
+    {
+      "code": "CK0232",
+      "name": "Redes Complexas em Computação",
+      "aliases": [
+        "CK0232",
+        "Redes Complexas",
+        "Network Science"
+      ],
+      "semesterHint": null,
+      "color": "#5E7275",
+      "icon": "bolota",
+      "keywords": [
+        "rede complexa",
+        "rede livre de escala",
+        "lei de potência",
+        "mundo pequeno",
+        "small-world",
+        "erdos-renyi",
+        "barabasi-albert",
+        "centralidade",
+        "betweenness",
+        "closeness",
+        "pagerank",
+        "coeficiente de agrupamento",
+        "detecção de comunidades",
+        "modularidade",
+        "difusão em redes"
+      ]
+    },
+    {
+      "code": "CK0250",
+      "name": "Redes de Computadores II",
+      "aliases": [
+        "CK0250",
+        "Redes II",
+        "Redes 2",
+        "RC2"
+      ],
+      "semesterHint": null,
+      "color": "#7D5A6B",
+      "icon": "lua",
+      "keywords": [
+        "roteamento avançado",
+        "bgp",
+        "mpls",
+        "qualidade de serviço",
+        "qos",
+        "multicast",
+        "ipv6",
+        "sdn",
+        "openflow",
+        "nfv",
+        "redes multimídia",
+        "voip",
+        "streaming",
+        "datacenter",
+        "segurança de rede"
+      ]
+    },
+    {
+      "code": "CK0233",
+      "name": "Redes Móveis e sem Fio",
+      "aliases": [
+        "CK0233",
+        "Redes Sem Fio",
+        "Wireless"
+      ],
+      "semesterHint": null,
+      "color": "#8A8A4A",
+      "icon": "onda",
+      "keywords": [
+        "wi-fi",
+        "ieee 802.11",
+        "csma/ca",
+        "terminal oculto",
+        "rede celular",
+        "4g",
+        "lte",
+        "5g",
+        "handoff",
+        "handover",
+        "rede ad hoc",
+        "manet",
+        "rede de sensores sem fio",
+        "wsn",
+        "bluetooth",
+        "zigbee",
+        "lorawan",
+        "propagação de sinal"
+      ]
+    },
+    {
+      "code": "CK0474",
+      "name": "Redes Neurais e Aprendizado Profundo",
+      "aliases": [
+        "CK0474",
+        "Deep Learning",
+        "DL",
+        "Redes Neurais",
+        "RNA"
+      ],
+      "semesterHint": null,
+      "color": "#6B7F4E",
+      "icon": "folha",
+      "keywords": [
+        "rede neural",
+        "perceptron",
+        "mlp",
+        "backpropagation",
+        "função de ativação",
+        "relu",
+        "softmax",
+        "rede convolucional",
+        "cnn",
+        "rede recorrente",
+        "rnn",
+        "lstm",
+        "transformer",
+        "atenção",
+        "self-attention",
+        "autoencoder",
+        "gan",
+        "dropout",
+        "batch normalization",
+        "pytorch",
+        "tensorflow"
+      ]
+    },
+    {
+      "code": "CK0280",
+      "name": "Segurança Cibernética",
+      "aliases": [
+        "CK0280",
+        "Cybersecurity",
+        "SegCiber",
+        "InfoSec"
+      ],
+      "semesterHint": null,
+      "color": "#8FA382",
+      "icon": "broto",
+      "keywords": [
+        "segurança da informação",
+        "confidencialidade",
+        "integridade",
+        "disponibilidade",
+        "vulnerabilidade",
+        "exploit",
+        "pentest",
+        "owasp",
+        "sql injection",
+        "xss",
+        "malware",
+        "ransomware",
+        "engenharia social",
+        "gestão de riscos",
+        "resposta a incidentes",
+        "siem",
+        "criptografia"
+      ]
+    },
+    {
+      "code": "CK0252",
+      "name": "Segurança em Redes",
+      "aliases": [
+        "CK0252",
+        "SegRedes",
+        "Criptografia"
+      ],
+      "semesterHint": null,
+      "color": "#C2703D",
+      "icon": "cogumelo",
+      "keywords": [
+        "criptografia simétrica",
+        "aes",
+        "criptografia assimétrica",
+        "rsa",
+        "diffie-hellman",
+        "hash criptográfico",
+        "sha-256",
+        "assinatura digital",
+        "certificado digital",
+        "pki",
+        "tls",
+        "ssl",
+        "ipsec",
+        "vpn",
+        "firewall",
+        "ids",
+        "ips",
+        "ataque ddos",
+        "kerberos",
+        "autenticação"
+      ]
+    },
+    {
+      "code": "TI0076",
+      "name": "Sistemas de Tempo Real",
+      "aliases": [
+        "TI0076",
+        "STR",
+        "Real-Time"
+      ],
+      "semesterHint": null,
+      "color": "#A65E46",
+      "icon": "montanha",
+      "keywords": [
+        "tempo real",
+        "hard real-time",
+        "soft real-time",
+        "deadline",
+        "escalonamento de tempo real",
+        "rate monotonic",
+        "edf",
+        "earliest deadline first",
+        "inversão de prioridade",
+        "herança de prioridade",
+        "rtos",
+        "freertos",
+        "latência determinística",
+        "wcet"
+      ]
+    },
+    {
+      "code": "CK0154",
+      "name": "Sistemas Distribuídos",
+      "aliases": [
+        "CK0154",
+        "SD",
+        "SistDist",
+        "TI0151"
+      ],
+      "semesterHint": null,
+      "color": "#C9A04A",
+      "icon": "flor",
+      "keywords": [
+        "sistema distribuído",
+        "rpc",
+        "rest",
+        "sincronização de relógios",
+        "lamport",
+        "exclusão mútua",
+        "consenso",
+        "raft",
+        "paxos",
+        "replicação",
+        "consistência",
+        "tolerância a falhas",
+        "teorema cap",
+        "dht",
+        "sistema de arquivos distribuído",
+        "microsserviços",
+        "middleware"
+      ]
+    },
+    {
+      "code": "TI0158",
+      "name": "Sistemas Eletrônicos Digitais Reconfiguráveis",
+      "aliases": [
+        "TI0158",
+        "FPGA",
+        "Reconfiguráveis"
+      ],
+      "semesterHint": null,
+      "color": "#B79E78",
+      "icon": "pinheiro",
+      "keywords": [
+        "fpga",
+        "vhdl",
+        "verilog",
+        "síntese lógica",
+        "lut",
+        "rtl",
+        "fsm",
+        "testbench",
+        "simulação",
+        "hardware reconfigurável",
+        "quartus",
+        "vivado",
+        "timing",
+        "pipeline em hardware"
+      ]
+    },
+    {
+      "code": "TI0148",
+      "name": "Sistemas Embarcados",
+      "aliases": [
+        "TI0148",
+        "Embarcados",
+        "Embedded"
+      ],
+      "semesterHint": null,
+      "color": "#7A5638",
+      "icon": "gota",
+      "keywords": [
+        "sistema embarcado",
+        "microcontrolador",
+        "firmware",
+        "rtos",
+        "barramento",
+        "i2c",
+        "spi",
+        "uart",
+        "can",
+        "consumo de energia",
+        "baixo consumo",
+        "watchdog",
+        "dma",
+        "cross-compilation",
+        "linux embarcado"
+      ]
+    },
+    {
+      "code": "CK0236",
+      "name": "Técnicas de Programação II",
+      "aliases": [
+        "CK0236",
+        "TP2",
+        "TP II",
+        "CK0129"
+      ],
+      "semesterHint": null,
+      "color": "#5E7275",
+      "icon": "sol",
+      "keywords": [
+        "programação avançada",
+        "padrões de projeto",
+        "testes automatizados",
+        "tdd",
+        "programação concorrente",
+        "reflexão",
+        "anotações",
+        "streams",
+        "arquitetura limpa",
+        "injeção de dependência",
+        "boas práticas"
+      ]
+    },
+    {
+      "code": "CK0237",
+      "name": "Teoria de Matroides",
+      "aliases": [
+        "CK0237",
+        "Matroides"
+      ],
+      "semesterHint": null,
+      "color": "#7D5A6B",
+      "icon": "pena",
+      "keywords": [
+        "matroide",
+        "conjunto independente",
+        "base",
+        "circuito",
+        "função posto",
+        "matroide gráfico",
+        "matroide linear",
+        "matroide dual",
+        "algoritmo guloso em matroides",
+        "interseção de matroides",
+        "polimatroide",
+        "combinatória"
+      ]
+    },
+    {
+      "code": "CK0125",
+      "name": "Teoria dos Grafos",
+      "aliases": [
+        "CK0125",
+        "TeoGrafos",
+        "TG"
+      ],
+      "semesterHint": null,
+      "color": "#8A8A4A",
+      "icon": "bolota",
+      "keywords": [
+        "grafo",
+        "conectividade",
+        "teorema de menger",
+        "grafo planar",
+        "fórmula de euler",
+        "kuratowski",
+        "coloração de vértices",
+        "número cromático",
+        "teorema das quatro cores",
+        "emparelhamento",
+        "teorema de hall",
+        "tutte",
+        "teoria extremal",
+        "teorema de turán",
+        "teoria de ramsey",
+        "grafo perfeito"
+      ]
+    },
+    {
+      "code": "CK0238",
+      "name": "Teoria dos Modelos Finitos I",
+      "aliases": [
+        "CK0238",
+        "Modelos Finitos",
+        "FMT"
+      ],
+      "semesterHint": null,
+      "color": "#6B7F4E",
+      "icon": "lua",
+      "keywords": [
+        "teoria dos modelos finitos",
+        "jogo de ehrenfeucht-fraisse",
+        "localidade de hanf",
+        "gaifman",
+        "lei zero-um",
+        "expressividade de primeira ordem",
+        "lógica de ponto fixo",
+        "datalog",
+        "banco de dados relacional",
+        "homomorfismo"
+      ]
+    },
+    {
+      "code": "CB0802",
+      "name": "Teoria dos Números",
+      "aliases": [
+        "CB0802",
+        "TeoNum",
+        "TN",
+        "CB0676",
+        "CB0508"
+      ],
+      "semesterHint": null,
+      "color": "#8FA382",
+      "icon": "onda",
+      "keywords": [
+        "divisibilidade",
+        "números primos",
+        "teorema fundamental da aritmética",
+        "algoritmo de euclides",
+        "equação diofantina",
+        "congruência",
+        "teorema chinês do resto",
+        "pequeno teorema de fermat",
+        "função totiente de euler",
+        "teorema de wilson",
+        "resíduo quadrático",
+        "lei da reciprocidade quadrática",
+        "criptografia rsa"
+      ]
+    },
+    {
+      "code": "CK0254",
+      "name": "Tópicos Avançados em Algoritmos",
+      "aliases": [
+        "CK0254",
+        "TAA",
+        "Tópicos Algoritmos",
+        "CK0137"
+      ],
+      "semesterHint": null,
+      "color": "#C2703D",
+      "icon": "folha",
+      "keywords": [
+        "algoritmos parametrizados",
+        "fpt",
+        "kernelização",
+        "algoritmos online",
+        "análise competitiva",
+        "algoritmos de streaming",
+        "fluxo em redes",
+        "geometria computacional",
+        "algoritmos em strings",
+        "kmp",
+        "aho-corasick"
+      ]
+    },
+    {
+      "code": "CK0255",
+      "name": "Tópicos Avançados em Aprendizagem de Máquina",
+      "aliases": [
+        "CK0255",
+        "TAAM",
+        "Tópicos ML"
+      ],
+      "semesterHint": null,
+      "color": "#A65E46",
+      "icon": "broto",
+      "keywords": [
+        "aprendizado por reforço",
+        "reinforcement learning",
+        "q-learning",
+        "aprendizado autossupervisionado",
+        "transfer learning",
+        "graph neural networks",
+        "gnn",
+        "modelos generativos",
+        "difusão",
+        "explicabilidade",
+        "xai",
+        "aprendizado federado",
+        "llm"
+      ]
+    },
+    {
+      "code": "CK0256",
+      "name": "Tópicos Avançados em Bancos de Dados",
+      "aliases": [
+        "CK0256",
+        "TABD",
+        "Tópicos BD",
+        "CK0144"
+      ],
+      "semesterHint": null,
+      "color": "#C9A04A",
+      "icon": "cogumelo",
+      "keywords": [
+        "banco de dados em memória",
+        "newsql",
+        "banco de grafos",
+        "processamento analítico",
+        "olap",
+        "htap",
+        "consulta espacial",
+        "consulta por similaridade",
+        "índice métrico",
+        "otimização adaptativa"
+      ]
+    },
+    {
+      "code": "CK0257",
+      "name": "Tópicos Avançados em Combinatória",
+      "aliases": [
+        "CK0257",
+        "TAComb",
+        "CK0145"
+      ],
+      "semesterHint": null,
+      "color": "#B79E78",
+      "icon": "montanha",
+      "keywords": [
+        "combinatória extremal",
+        "teoria de ramsey",
+        "função geradora",
+        "método probabilístico",
+        "hipergrafo",
+        "partição de inteiros",
+        "design combinatório",
+        "contagem dupla",
+        "polinômio cromático"
+      ]
+    },
+    {
+      "code": "CK0258",
+      "name": "Tópicos Avançados em Complexidade",
+      "aliases": [
+        "CK0258",
+        "TAComp"
+      ],
+      "semesterHint": null,
+      "color": "#7A5638",
+      "icon": "flor",
+      "keywords": [
+        "complexidade parametrizada",
+        "w-hierarquia",
+        "eth",
+        "seth",
+        "complexidade de comunicação",
+        "complexidade de circuitos",
+        "complexidade de provas",
+        "complexidade média",
+        "pcp"
+      ]
+    },
+    {
+      "code": "CK0259",
+      "name": "Tópicos Avançados em Computação Gráfica",
+      "aliases": [
+        "CK0259",
+        "TACG",
+        "CK0155"
+      ],
+      "semesterHint": null,
+      "color": "#5E7275",
+      "icon": "pinheiro",
+      "keywords": [
+        "renderização neural",
+        "nerf",
+        "gaussian splatting",
+        "realidade virtual",
+        "realidade aumentada",
+        "simulação física avançada",
+        "ray tracing em tempo real",
+        "geometria diferencial discreta"
+      ]
+    },
+    {
+      "code": "CK0260",
+      "name": "Tópicos Avançados em Engenharia de Software",
+      "aliases": [
+        "CK0260",
+        "TAES"
+      ],
+      "semesterHint": null,
+      "color": "#7D5A6B",
+      "icon": "gota",
+      "keywords": [
+        "engenharia de software empírica",
+        "mineração de repositórios de software",
+        "msr",
+        "devops",
+        "microsserviços",
+        "engenharia de software para ia",
+        "testes baseados em busca",
+        "ecossistema de software"
+      ]
+    },
+    {
+      "code": "CK0261",
+      "name": "Tópicos Avançados em Inteligência Artificial",
+      "aliases": [
+        "CK0261",
+        "TAIA",
+        "CK0146",
+        "CK0156"
+      ],
+      "semesterHint": null,
+      "color": "#8A8A4A",
+      "icon": "sol",
+      "keywords": [
+        "processamento de linguagem natural",
+        "pln",
+        "nlp",
+        "llm",
+        "agentes autônomos",
+        "sistemas multiagentes",
+        "raciocínio simbólico",
+        "planejamento automatizado",
+        "ia generativa",
+        "alinhamento"
+      ]
+    },
+    {
+      "code": "CK0262",
+      "name": "Tópicos Avançados em Lógica Matemática",
+      "aliases": [
+        "CK0262",
+        "TALog",
+        "CK0131"
+      ],
+      "semesterHint": null,
+      "color": "#6B7F4E",
+      "icon": "pena",
+      "keywords": [
+        "teoria da prova",
+        "cálculo de sequentes",
+        "eliminação do corte",
+        "lógica intuicionista",
+        "lógica linear",
+        "teorema da incompletude de gödel",
+        "teoria da recursão",
+        "teoria dos modelos"
+      ]
+    },
+    {
+      "code": "CK0263",
+      "name": "Tópicos Avançados em Redes e Sistemas Distribuídos",
+      "aliases": [
+        "CK0263",
+        "TARSD",
+        "CK0158",
+        "CK0163"
+      ],
+      "semesterHint": null,
+      "color": "#8FA382",
+      "icon": "bolota",
+      "keywords": [
+        "edge computing",
+        "fog computing",
+        "blockchain",
+        "redes programáveis",
+        "p4",
+        "5g",
+        "6g",
+        "redes definidas por software",
+        "virtualização de funções de rede",
+        "iot em larga escala"
+      ]
+    },
+    {
+      "code": "CK0240",
+      "name": "Verificação Dedutiva de Programas",
+      "aliases": [
+        "CK0240",
+        "VDP",
+        "Lógica de Hoare"
+      ],
+      "semesterHint": null,
+      "color": "#C2703D",
+      "icon": "lua",
+      "keywords": [
+        "lógica de hoare",
+        "tripla de hoare",
+        "pré-condição",
+        "pós-condição",
+        "invariante de laço",
+        "variante de laço",
+        "terminação",
+        "correção parcial",
+        "correção total",
+        "dafny",
+        "why3",
+        "frama-c",
+        "verificação formal"
+      ]
+    },
+    {
+      "code": "CK0281",
+      "name": "Verificação e Validação de Software",
+      "aliases": [
+        "CK0281",
+        "V&V",
+        "Testes de Software",
+        "CK0241"
+      ],
+      "semesterHint": null,
+      "color": "#A65E46",
+      "icon": "onda",
+      "keywords": [
+        "teste unitário",
+        "teste de integração",
+        "teste de sistema",
+        "teste de aceitação",
+        "caixa preta",
+        "caixa branca",
+        "particionamento de equivalência",
+        "valor limite",
+        "cobertura de comandos",
+        "cobertura de ramos",
+        "teste de mutação",
+        "selenium",
+        "cypress",
+        "jest",
+        "junit",
+        "tdd"
+      ]
+    },
+    {
+      "code": "CK0266",
+      "name": "Visualização de Dados",
+      "aliases": [
+        "CK0266",
+        "VisDados",
+        "DataViz",
+        "CK0242"
+      ],
+      "semesterHint": null,
+      "color": "#C9A04A",
+      "icon": "folha",
+      "keywords": [
+        "visualização de informação",
+        "codificação visual",
+        "canais visuais",
+        "percepção visual",
+        "gráfico de barras",
+        "dispersão",
+        "mapa de calor",
+        "heatmap",
+        "treemap",
+        "sankey",
+        "d3.js",
+        "vega-lite",
+        "matplotlib",
+        "plotly",
+        "interatividade",
+        "dashboard"
+      ]
+    },
+    {
+      "code": "CK0201",
+      "name": "Web Semântica",
+      "aliases": [
+        "CK0201",
+        "WebSem",
+        "Ontologias"
+      ],
+      "semesterHint": null,
+      "color": "#B79E78",
+      "icon": "broto",
+      "keywords": [
+        "rdf",
+        "rdfs",
+        "owl",
+        "ontologia",
+        "sparql",
+        "tripla semântica",
+        "grafo de conhecimento",
+        "knowledge graph",
+        "linked data",
+        "json-ld",
+        "lógica descritiva",
+        "raciocinador semântico",
+        "uri"
+      ]
+    }
+  ]
+}

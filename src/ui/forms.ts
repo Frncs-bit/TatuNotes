@@ -256,10 +256,9 @@ export async function editItemDialog(item: Item): Promise<boolean> {
   return r === true;
 }
 
-// ---------- Adicionar pela Home com sugestão do parser (F7) ----------
+// ---------- Adicionar pela Home com sugestão do parser (F7 + Banco Padrão) ----------
 export async function suggestAddDialog(semesterId: string, filePaths: string[]): Promise<number | null> {
   const subjects = await listSubjects(semesterId);
-  if (!subjects.length) return null;
 
   const suggestions: ParseSuggestion[] = [];
   for (const fp of filePaths) {
@@ -271,18 +270,28 @@ export async function suggestAddDialog(semesterId: string, filePaths: string[]):
   }
   if (!suggestions.length) return null;
 
+  const hasAnyTarget = subjects.length > 0 || suggestions.some((s) => !!s.suggestedNewSubject);
+  if (!hasAnyTarget) return null;
+
   const rowsHTML = suggestions
     .map((s, idx) => {
+      const ns = !s.confident ? s.suggestedNewSubject : null;
       const badge = s.confident
         ? `<span class="suggest-badge is-ok">Sugestão confiável</span>`
-        : s.suggestedSubjectId
-          ? `<span class="suggest-badge is-maybe">Sugestão fraca</span>`
-          : `<span class="suggest-badge is-manual">${s.hasText ? 'Escolher destino' : 'Sem texto — manual'}</span>`;
-      const reasons = s.reasons.length
-        ? `<p class="suggest-reasons">Termos: ${s.reasons.map((r) => `<span>${esc(r)}</span>`).join(', ')}</p>`
+        : ns
+          ? `<span class="suggest-badge is-new">Nova matéria sugerida</span>`
+          : s.suggestedSubjectId
+            ? `<span class="suggest-badge is-maybe">Sugestão fraca</span>`
+            : `<span class="suggest-badge is-manual">${s.hasText ? 'Escolher destino' : 'Sem texto — manual'}</span>`;
+      const reasonTerms = s.confident ? s.reasons : ns?.reasons.length ? ns.reasons : s.reasons;
+      const reasons = reasonTerms.length
+        ? `<p class="suggest-reasons">Termos: ${reasonTerms.map((r) => `<span>${esc(r)}</span>`).join(', ')}</p>`
         : '';
       const dup = s.duplicate
         ? `<p class="dup-warn">Já existe em <strong>${esc(s.duplicate.subjectName)}</strong> (${esc(s.duplicate.itemName)})</p>`
+        : '';
+      const newOption = ns
+        ? `<option value="__new__:${idx}" selected>+ Criar “${esc(ns.name)}”${ns.code ? ` (${esc(ns.code)})` : ''}</option>`
         : '';
       return `
         <li class="suggest-row">
@@ -299,10 +308,11 @@ export async function suggestAddDialog(semesterId: string, filePaths: string[]):
             <label class="field-label">Matéria de destino
               <select class="field select" name="sub_${idx}">
                 <option value="">— Escolha uma matéria —</option>
+                ${newOption}
                 ${subjects
                   .map(
                     (sub) =>
-                      `<option value="${sub.id}" ${sub.id === s.suggestedSubjectId ? 'selected' : ''}>${esc(sub.name)}</option>`,
+                      `<option value="${sub.id}" ${!ns && sub.id === s.suggestedSubjectId ? 'selected' : ''}>${esc(sub.name)}</option>`,
                   )
                   .join('')}
               </select>
@@ -328,17 +338,17 @@ export async function suggestAddDialog(semesterId: string, filePaths: string[]):
     submit: async (f) => {
       const fd = new FormData(f);
       const moveFile = fd.get('move') === 'on';
-      const chosen: { s: ParseSuggestion; subjectId: string; tags: string[] }[] = [];
+      const chosen: { s: ParseSuggestion; rawTarget: string; tags: string[] }[] = [];
 
       for (let i = 0; i < suggestions.length; i++) {
         if (fd.get(`inc_${i}`) !== 'on') continue;
-        const subjectId = String(fd.get(`sub_${i}`) ?? '').trim();
-        if (!subjectId) {
+        const rawTarget = String(fd.get(`sub_${i}`) ?? '').trim();
+        if (!rawTarget) {
           return fail(f, `Escolha a matéria de destino para “${suggestions[i].fileName}”.`, `[name=sub_${i}]`);
         }
         chosen.push({
           s: suggestions[i],
-          subjectId,
+          rawTarget,
           tags: normalizeTags(String(fd.get(`tags_${i}`) ?? '')),
         });
       }
@@ -346,10 +356,26 @@ export async function suggestAddDialog(semesterId: string, filePaths: string[]):
       if (!chosen.length) return fail(f, 'Selecione ao menos um arquivo para adicionar.');
 
       const submitBtn = f.querySelector<HTMLButtonElement>('[type=submit]')!;
+      const createdByName = new Map<string, string>();
       let added = 0;
       for (const entry of chosen) {
         submitBtn.textContent = `Adicionando ${added + 1}/${chosen.length}…`;
-        await addFileFromPath(entry.subjectId, entry.s.filePath, {
+        let subjectId = entry.rawTarget;
+        if (entry.rawTarget.startsWith('__new__:')) {
+          const ns = entry.s.suggestedNewSubject;
+          if (!ns) return fail(f, `Sugestão de nova matéria indisponível para “${entry.s.fileName}”.`);
+          const dedupKey = ns.name.trim().toLowerCase();
+          const existingId = createdByName.get(dedupKey);
+          if (existingId) {
+            subjectId = existingId;
+          } else {
+            const seedKeywords = Array.from(new Set([...ns.aliases, ...ns.keywords]));
+            const created = await createSubject(semesterId, ns.name, ns.color, ns.icon, seedKeywords);
+            createdByName.set(dedupKey, created.id);
+            subjectId = created.id;
+          }
+        }
+        await addFileFromPath(subjectId, entry.s.filePath, {
           moveFile,
           tags: entry.tags,
         });

@@ -66,13 +66,15 @@ export async function homeView(root: HTMLElement) {
       document.getElementById('subject-add')?.click(),
     );
     root.querySelector('#home-add-doc')?.addEventListener('click', async () => {
-      if (!(await ensureSubjectInCurrentSemester()) || !state.currentSemesterId) return;
+      if (!state.currentSemesterId) return;
       const paths = await pickDocumentFiles('Adicionar documentos ao semestre');
       if (!paths.length) return;
       const n = await suggestAddDialog(state.currentSemesterId, paths);
       if (n) {
         toast(n === 1 ? 'Documento adicionado' : `${n} documentos adicionados`);
         notifyChanged();
+      } else if (state.subjects.length === 0) {
+        toast('Nenhuma matéria reconhecida no banco padrão. Crie uma matéria neste semestre primeiro.');
       }
     });
     root.querySelector('#home-new-note')?.addEventListener('click', async () => {

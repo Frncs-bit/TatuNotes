@@ -1594,6 +1594,12 @@ dialog::backdrop {
   color: var(--c-moss);
 }
 
+.suggest-badge.is-new {
+  background: var(--c-moss-soft);
+  color: var(--c-moss);
+  border: 1px solid var(--c-moss);
+}
+
 .suggest-badge.is-maybe {
   background: var(--c-terracotta-soft);
   color: var(--c-terracotta);
