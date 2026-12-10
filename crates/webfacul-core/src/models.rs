@@ -146,6 +146,14 @@ pub struct ParseSuggestion {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub struct FolderScanListing {
+    pub folder_path: String,
+    pub file_paths: Vec<String>,
+    pub skipped_count: usize,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct BatchScanResult {
     pub folder_path: String,
     pub total_files: usize,

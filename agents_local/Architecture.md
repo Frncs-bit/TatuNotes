@@ -51,7 +51,7 @@
 | `crates/webfacul-core/src/{lib,models,parser,storage,catalog}.rs` | OS-agnostic Rust core: SQLite WAL (`.tatunotes/index.db`), real disk folders, `sync_subject_folder`, `read_item_snippet`, `safe_move` SHA-256, `pdf-extract` + UTF-8 text + PT stemmer + TF-IDF, embedded default catalog (`catalog.rs`, enrichment + new-subject suggestion + JSON export/import/reset), markdown/code/json/latex/notes CRUD |
 | `crates/webfacul-core/data/default_catalog.json` | Embedded UFC Ciência da Computação default subject catalog (`tatunotes-catalog/v1`, 146 subjects: 32 obrigatórias + 114 optativas) |
 | `crates/webfacul-core/src/bin/build_catalog.rs` | Dev-only offline batch CLI to generate/upgrade `default_catalog.json` from subject document folders via corpus-wide TF-IDF |
-| `src-tauri/src/{main,lib}.rs` | Tauri 2 shell, NVIDIA/Wayland `WEBKIT_DISABLE_DMABUF_RENDERER=1` guard, `AppState` + `config.json`, 40 `invoke` commands (incl. `analyze_folder`) |
+| `src-tauri/src/{main,lib}.rs` | Tauri 2 shell, NVIDIA/Wayland `WEBKIT_DISABLE_DMABUF_RENDERER=1` guard, `AppState` + `config.json`, 41 `invoke` commands (incl. async `analyze_file`, `scan_folder`, `analyze_folder`) |
 | `src-tauri/{tauri.conf.json,capabilities/default.json}` | Window (`TatuNotes`), `assetProtocol`, NSIS bundle, dialog permissions |
 | `packaging/arch/{PKGBUILD,tatunotes.desktop}` | Arch/CachyOS/Manjaro pacman & AUR (`tatunotes-bin`) recipe + desktop entry |
 

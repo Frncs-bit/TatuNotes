@@ -1,5 +1,5 @@
 import { getRecent } from '../db';
-import { analyzeFolder } from '../repo';
+import { scanFolder } from '../repo';
 import { notifyChanged, setCurrentSemester, state } from '../state';
 import { isTauri, pickDocumentFiles, pickFolder } from '../tauri';
 import { trailFor } from '../ui/breadcrumb';
@@ -83,14 +83,13 @@ export async function homeView(root: HTMLElement) {
       if (!state.currentSemesterId) return;
       const folder = await pickFolder('Escolher pasta para organizar em lote');
       if (!folder) return;
-      toast('Analisando arquivos da pasta…');
       try {
-        const scan = await analyzeFolder(state.currentSemesterId, folder, false);
-        if (!scan.suggestions.length) {
+        const listing = await scanFolder(folder, false);
+        if (!listing.filePaths.length) {
           toast('Nenhum arquivo suportado encontrado nessa pasta.');
           return;
         }
-        const summary = await batchStackDialog(state.currentSemesterId, scan);
+        const summary = await batchStackDialog(state.currentSemesterId, listing);
         if (summary && (summary.added > 0 || summary.createdSubjects > 0)) {
           const createdMsg = summary.createdSubjects
             ? ` (${summary.createdSubjects} ${summary.createdSubjects === 1 ? 'matéria criada' : 'matérias criadas'})`
@@ -99,7 +98,7 @@ export async function homeView(root: HTMLElement) {
           notifyChanged();
         }
       } catch (err) {
-        toast(err instanceof Error ? err.message : 'Erro ao analisar pasta');
+        toast(err instanceof Error ? err.message : 'Erro ao listar pasta');
       }
     });
     root.querySelector('#home-new-note')?.addEventListener('click', async () => {

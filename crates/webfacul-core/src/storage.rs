@@ -13,8 +13,8 @@ use crate::catalog::{
     match_existing_subject_to_catalog, rank_catalog_candidates, validate_catalog_json,
 };
 use crate::models::{
-    BatchScanResult, CatalogSummary, CoreError, CoreResult, DuplicateInfo, Item, ItemKind,
-    ParseSuggestion, Semester, Subject, SyncReport,
+    BatchScanResult, CatalogSummary, CoreError, CoreResult, DuplicateInfo, FolderScanListing, Item,
+    ItemKind, ParseSuggestion, Semester, Subject, SyncReport,
 };
 use crate::parser::{classify, extract_pdf_text, merge_terms, tokenize, SubjectProfile};
 
@@ -1366,6 +1366,38 @@ impl Library {
         Ok(())
     }
 
+    /// Lista rapidamente os arquivos suportados de uma pasta (sem extrair texto nem calcular hash),
+    /// permitindo ao frontend processar uma fila limitada (ex.: 8 arquivos por vez).
+    pub fn scan_folder(&self, folder_path: &Path, recursive: bool) -> CoreResult<FolderScanListing> {
+        if !folder_path.is_dir() {
+            return Err(CoreError::InvalidInput("A pasta selecionada não existe".into()));
+        }
+        let mut supported = Vec::new();
+        let mut skipped_count = 0usize;
+        Self::collect_folder_files(folder_path, recursive, &mut supported, &mut skipped_count)?;
+        supported.sort_by(|a, b| {
+            a.file_name()
+                .and_then(|n| n.to_str())
+                .unwrap_or("")
+                .to_lowercase()
+                .cmp(
+                    &b.file_name()
+                        .and_then(|n| n.to_str())
+                        .unwrap_or("")
+                        .to_lowercase(),
+                )
+        });
+        let file_paths = supported
+            .into_iter()
+            .map(|p| p.to_string_lossy().to_string())
+            .collect();
+        Ok(FolderScanListing {
+            folder_path: folder_path.to_string_lossy().to_string(),
+            file_paths,
+            skipped_count,
+        })
+    }
+
     pub fn analyze_folder(
         &self,
         semester_id: &str,
@@ -1753,5 +1785,10 @@ mod tests {
         let res_rec = lib.analyze_folder(&sem.id, inbox.path(), true).unwrap();
         assert_eq!(res_rec.suggestions.len(), 3);
         assert_eq!(res_rec.skipped_count, 1);
+
+        // Listagem rápida (sem extração) retorna os mesmos 2 arquivos no modo plano
+        let listing = lib.scan_folder(inbox.path(), false).unwrap();
+        assert_eq!(listing.file_paths.len(), 2);
+        assert_eq!(listing.skipped_count, 1);
     }
 }

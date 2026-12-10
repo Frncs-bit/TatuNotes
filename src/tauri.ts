@@ -62,6 +62,12 @@ export interface ParseSuggestion {
   suggestedNewSubjects: NewSubjectSuggestion[];
 }
 
+export interface FolderScanListing {
+  folderPath: string;
+  filePaths: string[];
+  skippedCount: number;
+}
+
 export interface BatchScanResult {
   folderPath: string;
   totalFiles: number;
@@ -71,6 +77,8 @@ export interface BatchScanResult {
 
 export { invoke, convertFileSrc };
 
+export const scanFolder = (folderPath: string, recursive = false) =>
+  invoke<FolderScanListing>('scan_folder', { folderPath, recursive });
 export const analyzeFolder = (semesterId: string, folderPath: string, recursive = false) =>
   invoke<BatchScanResult>('analyze_folder', { semesterId, folderPath, recursive });
 export const getCatalogSummary = () => invoke<CatalogSummary>('get_catalog_summary');

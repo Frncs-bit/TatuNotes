@@ -4,7 +4,7 @@ import {
   ACCEPT, addFile, addFileFromPath, addYouTube, analyzeFile, createMarkdownNote, createSemester, createSubject,
   deleteSemester, deleteSubject, kindOf, normalizeTags, renameSemester, updateItem, updateSubject,
 } from '../repo';
-import type { BatchScanResult, NewSubjectSuggestion, ParseSuggestion } from '../tauri';
+import type { FolderScanListing, NewSubjectSuggestion, ParseSuggestion } from '../tauri';
 import { parseYouTubeId, ytThumb } from '../youtube';
 import { confirmDialog, fail, openDialog, promptText } from './dialogs';
 import { esc, fmtBytes } from './dom';
@@ -488,11 +488,13 @@ function defaultTargetForSuggestion(s: ParseSuggestion): {
   return { target, catOpts, selectNewFirst };
 }
 
+const BATCH_QUEUE_LIMIT = 8;
+
 export async function batchStackDialog(
   semesterId: string,
-  scan: BatchScanResult,
+  listing: FolderScanListing,
 ): Promise<BatchSortSummary | null> {
-  if (!scan.suggestions.length) return null;
+  if (!listing.filePaths.length) return null;
 
   const subjects: Subject[] = await listSubjects(semesterId);
   const createdByName = new Map<string, string>();
@@ -500,10 +502,16 @@ export async function batchStackDialog(
     createdByName.set(sub.name.trim().toLowerCase(), sub.id);
   }
 
-  let queue: ParseSuggestion[] = [...scan.suggestions];
+  const pendingPaths: string[] = [...listing.filePaths];
+  let readyQueue: ParseSuggestion[] = [];
   let added = 0;
   let createdSubjects = 0;
   let skipped = 0;
+  let failedRead = 0;
+  let pumping = false;
+  let busyAll = false;
+  let closed = false;
+  let renderedFrontPath: string | null = null;
 
   const ensureSubject = async (ns: NewSubjectSuggestion): Promise<string> => {
     const key = ns.name.trim().toLowerCase();
@@ -517,8 +525,8 @@ export async function batchStackDialog(
     return created.id;
   };
 
-  const countAutoReady = () =>
-    queue.filter((s) => !s.duplicate && !!defaultTargetForSuggestion(s).target).length;
+  const countReadyAuto = () =>
+    readyQueue.filter((s) => !s.duplicate && !!defaultTargetForSuggestion(s).target).length;
 
   const renderCardHTML = (s: ParseSuggestion): string => {
     const { catOpts, selectNewFirst } = defaultTargetForSuggestion(s);
@@ -600,29 +608,102 @@ export async function batchStackDialog(
 
   let dialogRef: HTMLDialogElement | null = null;
 
+  const paintMetaAndBackCards = () => {
+    if (!dialogRef || closed) return;
+    const metaEl = dialogRef.querySelector<HTMLElement>('#batch-meta');
+    const acceptAllBtn = dialogRef.querySelector<HTMLButtonElement>('#batch-accept-all');
+    const totalRemaining = readyQueue.length + pendingPaths.length;
+    const ignored = listing.skippedCount + failedRead;
+    if (metaEl) {
+      metaEl.innerHTML = `
+        <span class="batch-progress">Fila: <strong>${readyQueue.length}/${BATCH_QUEUE_LIMIT}</strong> prontos${pendingPaths.length ? ` · Na espera: ${pendingPaths.length}` : ''}</span>
+        <span class="batch-stats">Alocados: ${added} · Pulados: ${skipped}${ignored ? ` · Ignorados: ${ignored}` : ''}</span>`;
+    }
+    if (acceptAllBtn && !busyAll) {
+      const readyAuto = countReadyAuto();
+      const labelCount = pendingPaths.length ? `${readyAuto}+` : `${readyAuto}`;
+      acceptAllBtn.textContent = `Aceitar todos (${labelCount})`;
+      acceptAllBtn.disabled = totalRemaining === 0 || (readyAuto === 0 && pendingPaths.length === 0);
+    }
+
+    // Atualiza camadas de trás da pilha sem recriar o card frontal ativo
+    const stackEl = dialogRef.querySelector<HTMLElement>('#batch-stack');
+    if (stackEl && renderedFrontPath && readyQueue[0]?.filePath === renderedFrontPath) {
+      stackEl.querySelector('.is-back-1')?.remove();
+      stackEl.querySelector('.is-back-2')?.remove();
+      if (readyQueue.length >= 2) {
+        const b1 = document.createElement('div');
+        b1.className = 'batch-card is-back-1';
+        b1.setAttribute('aria-hidden', 'true');
+        b1.innerHTML = `<span class="truncate">${esc(readyQueue[1].fileName)}</span>`;
+        stackEl.prepend(b1);
+      }
+      if (readyQueue.length >= 3) {
+        const b2 = document.createElement('div');
+        b2.className = 'batch-card is-back-2';
+        b2.setAttribute('aria-hidden', 'true');
+        stackEl.prepend(b2);
+      }
+    }
+  };
+
   const paintStack = () => {
-    if (!dialogRef) return;
-    const metaEl = dialogRef.querySelector<HTMLElement>('#batch-meta')!;
+    if (!dialogRef || closed) return;
     const stackEl = dialogRef.querySelector<HTMLElement>('#batch-stack')!;
-    const acceptAllBtn = dialogRef.querySelector<HTMLButtonElement>('#batch-accept-all')!;
-    const readyCount = countAutoReady();
 
-    metaEl.innerHTML = `
-      <span class="batch-progress">Restam <strong>${queue.length}</strong> de ${scan.suggestions.length}</span>
-      <span class="batch-stats">Alocados: ${added} · Pulados: ${skipped}${scan.skippedCount ? ` · Ignorados: ${scan.skippedCount}` : ''}</span>`;
+    if (!readyQueue.length) {
+      renderedFrontPath = null;
+      if (pendingPaths.length) {
+        stackEl.innerHTML = `
+          <div class="batch-card is-front batch-loading">
+            <strong>Analisando documentos…</strong>
+            <span class="card-meta">Preparando até ${BATCH_QUEUE_LIMIT} arquivos por vez (${pendingPaths.length} na fila)</span>
+          </div>`;
+      } else {
+        stackEl.innerHTML = '';
+      }
+      paintMetaAndBackCards();
+      return;
+    }
 
-    acceptAllBtn.textContent = `Aceitar todos (${readyCount})`;
-    acceptAllBtn.disabled = readyCount === 0;
-
-    const back2 = queue.length >= 3 ? `<div class="batch-card is-back-2" aria-hidden="true"></div>` : '';
-    const back1 = queue.length >= 2
-      ? `<div class="batch-card is-back-1" aria-hidden="true"><span class="truncate">${esc(queue[1].fileName)}</span></div>`
+    renderedFrontPath = readyQueue[0].filePath;
+    const back2 = readyQueue.length >= 3 ? `<div class="batch-card is-back-2" aria-hidden="true"></div>` : '';
+    const back1 = readyQueue.length >= 2
+      ? `<div class="batch-card is-back-1" aria-hidden="true"><span class="truncate">${esc(readyQueue[1].fileName)}</span></div>`
       : '';
-    const front = queue.length >= 1
-      ? `<div class="batch-card is-front">${renderCardHTML(queue[0])}</div>`
-      : '';
+    const front = `<div class="batch-card is-front">${renderCardHTML(readyQueue[0])}</div>`;
 
     stackEl.innerHTML = `${back2}${back1}${front}`;
+    paintMetaAndBackCards();
+  };
+
+  // Preenche a janela deslizante até 8 arquivos prontos, um de cada vez em background.
+  const pumpQueue = async () => {
+    if (pumping || closed || busyAll) return;
+    pumping = true;
+    try {
+      while (!closed && !busyAll && readyQueue.length < BATCH_QUEUE_LIMIT && pendingPaths.length > 0) {
+        const nextPath = pendingPaths.shift()!;
+        try {
+          const sug = await analyzeFile(semesterId, nextPath);
+          if (closed) break;
+          readyQueue.push(sug);
+          if (!renderedFrontPath) {
+            paintStack();
+          } else {
+            paintMetaAndBackCards();
+          }
+        } catch {
+          failedRead++;
+          paintMetaAndBackCards();
+        }
+      }
+      if (!closed && !readyQueue.length && !pendingPaths.length) {
+        dialogRef?.close();
+      }
+    } finally {
+      pumping = false;
+    }
   };
 
   const res = await openDialog<BatchSortSummary>({
@@ -640,69 +721,96 @@ export async function batchStackDialog(
       </label>`,
     setup: (d) => {
       dialogRef = d;
-      // O botão primário padrão "Concluir" só fecha com o resumo atual; a ação principal fica no card e no "Aceitar todos".
       const defaultSubmit = d.querySelector<HTMLButtonElement>('footer.dialog-foot button[value="ok"]');
       if (defaultSubmit) defaultSubmit.hidden = true;
+      d.addEventListener('close', () => {
+        closed = true;
+      });
       paintStack();
+      void pumpQueue();
     },
     submit: async (f, submitter) => {
       const action = submitter?.value ?? 'accept';
       const moveFile = new FormData(f).get('move') === 'on';
 
       if (action === 'skip') {
-        if (queue.length) {
-          queue.shift();
+        if (readyQueue.length) {
+          readyQueue.shift();
           skipped++;
         }
-        if (!queue.length) return { added, createdSubjects, skipped };
+        if (!readyQueue.length && !pendingPaths.length) return { added, createdSubjects, skipped };
         paintStack();
+        void pumpQueue();
         return false;
       }
 
       if (action === 'accept_all') {
-        const remaining: ParseSuggestion[] = [];
+        busyAll = true;
         const acceptAllBtn = f.querySelector<HTMLButtonElement>('#batch-accept-all');
+        const manualRemainder: ParseSuggestion[] = [];
         let processed = 0;
-        const totalAuto = countAutoReady();
+        let allocatedNow = 0;
+        const totalToScan = readyQueue.length + pendingPaths.length;
 
-        for (const s of queue) {
+        const handleOne = async (s: ParseSuggestion) => {
+          processed++;
+          if (acceptAllBtn) acceptAllBtn.textContent = `Processando ${processed}/${totalToScan}…`;
           if (s.duplicate) {
-            remaining.push(s);
-            continue;
+            manualRemainder.push(s);
+            return;
           }
           const { target, catOpts } = defaultTargetForSuggestion(s);
           if (!target) {
-            remaining.push(s);
-            continue;
+            manualRemainder.push(s);
+            return;
           }
-          processed++;
-          if (acceptAllBtn) acceptAllBtn.textContent = `Alocando ${processed}/${totalAuto}…`;
           let subjectId = target;
           if (target.startsWith('__new__:')) {
             const optIdx = Number(target.split(':')[1] ?? 0);
             const ns = catOpts[optIdx];
             if (!ns) {
-              remaining.push(s);
-              continue;
+              manualRemainder.push(s);
+              return;
             }
             subjectId = await ensureSubject(ns);
           }
           await addFileFromPath(subjectId, s.filePath, { moveFile, tags: [] });
           added++;
+          allocatedNow++;
+        };
+
+        try {
+          while (!closed && readyQueue.length > 0) {
+            await handleOne(readyQueue.shift()!);
+          }
+          while (!closed && pendingPaths.length > 0) {
+            const nextPath = pendingPaths.shift()!;
+            try {
+              const sug = await analyzeFile(semesterId, nextPath);
+              await handleOne(sug);
+            } catch {
+              failedRead++;
+            }
+          }
+        } finally {
+          busyAll = false;
         }
 
-        queue = remaining;
-        if (!queue.length) return { added, createdSubjects, skipped };
+        readyQueue = manualRemainder;
+        if (!readyQueue.length) return { added, createdSubjects, skipped };
         paintStack();
         return fail(
           f,
-          `${processed} arquivo(s) alocado(s). Restam ${queue.length} para revisão manual (duplicatas ou sem destino automático).`,
+          `${allocatedNow} arquivo(s) alocado(s). Restam ${readyQueue.length} para revisão manual (duplicatas ou sem destino automático).`,
         );
       }
 
       // action === 'accept' (card atual da pilha)
-      const current = queue[0];
-      if (!current) return { added, createdSubjects, skipped };
+      const current = readyQueue[0];
+      if (!current) {
+        if (!pendingPaths.length) return { added, createdSubjects, skipped };
+        return false;
+      }
 
       const fd = new FormData(f);
       const rawTarget = String(fd.get('target') ?? '').trim();
@@ -722,12 +830,14 @@ export async function batchStackDialog(
       const tags = normalizeTags(String(fd.get('tags') ?? ''));
       await addFileFromPath(subjectId, current.filePath, { moveFile, tags });
       added++;
-      queue.shift();
+      readyQueue.shift();
 
-      if (!queue.length) return { added, createdSubjects, skipped };
+      if (!readyQueue.length && !pendingPaths.length) return { added, createdSubjects, skipped };
       paintStack();
+      void pumpQueue();
       return false;
     },
   });
+  closed = true;
   return res ?? (added > 0 || createdSubjects > 0 ? { added, createdSubjects, skipped } : null);
 }

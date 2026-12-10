@@ -91,8 +91,16 @@ pub fn merge_terms(target: &mut HashMap<String, f64>, src: &HashMap<String, f64>
     }
 }
 
-/// Extrai texto de um PDF com `pdf-extract`. Retorna string vazia se não houver texto ou falhar.
+/// Limite de tamanho (25 MB) para extração de texto em PDF, evitando travamentos/OOM em livros escaneados gigantes.
+const MAX_PDF_EXTRACT_BYTES: u64 = 25 * 1024 * 1024;
+
+/// Extrai texto de um PDF com `pdf-extract`. Retorna string vazia se não houver texto, exceder o limite ou falhar.
 pub fn extract_pdf_text(path: &Path) -> String {
+    if let Ok(meta) = std::fs::metadata(path) {
+        if meta.len() > MAX_PDF_EXTRACT_BYTES {
+            return String::new();
+        }
+    }
     std::panic::catch_unwind(|| pdf_extract::extract_text(path).unwrap_or_default())
         .unwrap_or_default()
 }

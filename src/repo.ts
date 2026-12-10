@@ -8,9 +8,11 @@ import { imageThumbnail, pdfThumbnail } from './pdf';
 import {
   analyzeFolder as tauriAnalyzeFolder,
   type BatchScanResult,
+  type FolderScanListing,
   invoke,
   isTauri,
   type ParseSuggestion,
+  scanFolder as tauriScanFolder,
   type SyncReport,
 } from './tauri';
 import { ytTitle } from './youtube';
@@ -157,6 +159,10 @@ export async function addFileFromPath(
 
 export async function analyzeFile(semesterId: string, filePath: string): Promise<ParseSuggestion> {
   return invoke<ParseSuggestion>('analyze_file', { semesterId, filePath });
+}
+
+export async function scanFolder(folderPath: string, recursive = false): Promise<FolderScanListing> {
+  return tauriScanFolder(folderPath, recursive);
 }
 
 export async function analyzeFolder(semesterId: string, folderPath: string, recursive = false): Promise<BatchScanResult> {

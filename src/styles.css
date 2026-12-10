@@ -1694,6 +1694,12 @@ dialog::backdrop {
   border-top: 1px solid var(--c-border);
 }
 
+.batch-loading {
+  text-align: center;
+  padding: 2rem 1rem;
+  justify-items: center;
+}
+
 .suggest-reasons {
   margin: 0;
   font-size: 0.82rem;

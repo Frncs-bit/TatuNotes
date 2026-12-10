@@ -4,7 +4,7 @@ use std::sync::Mutex;
 
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager, State};
-use webfacul_core::{BatchScanResult, CatalogSummary, Item, Library, ParseSuggestion, Semester, Subject, SyncReport};
+use webfacul_core::{BatchScanResult, CatalogSummary, FolderScanListing, Item, Library, ParseSuggestion, Semester, Subject, SyncReport};
 
 struct AppState {
     library: Mutex<Option<Library>>,
@@ -362,8 +362,8 @@ fn get_recent(state: State<AppState>) -> Result<Vec<Item>, String> {
 
 // ---------- Parser (F6) & Catálogo Padrão ----------
 #[tauri::command]
-fn analyze_file(
-    state: State<AppState>,
+async fn analyze_file(
+    state: State<'_, AppState>,
     semester_id: String,
     file_path: String,
 ) -> Result<ParseSuggestion, String> {
@@ -371,8 +371,17 @@ fn analyze_file(
 }
 
 #[tauri::command]
-fn analyze_folder(
-    state: State<AppState>,
+async fn scan_folder(
+    state: State<'_, AppState>,
+    folder_path: String,
+    recursive: bool,
+) -> Result<FolderScanListing, String> {
+    with_lib(&state, |lib| lib.scan_folder(Path::new(&folder_path), recursive))
+}
+
+#[tauri::command]
+async fn analyze_folder(
+    state: State<'_, AppState>,
     semester_id: String,
     folder_path: String,
     recursive: bool,
@@ -446,6 +455,7 @@ pub fn run() {
             push_recent,
             get_recent,
             analyze_file,
+            scan_folder,
             analyze_folder,
             get_catalog_summary,
             export_catalog_json,
