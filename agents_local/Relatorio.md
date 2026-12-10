@@ -12,6 +12,13 @@
 
 ## LOG
 
+### 2026-12-10 | Sprint 2 — Encerramento & Merge na `main` | `main`
+- commits: `faf9cb5` `Chore: merge sprint/2-sort-lote (banco padrao UFC, README, lote em stack com fila de 8, desfazer 10s, icone tatu e adocao de pastas) na main`
+- delta:
+  - Merged `sprint/2-sort-lote` (incluindo `sprint/2-banco-padrao`, 22 arquivos) na `main` após aprovação do usuário.
+  - `agents_local/Sprints.md`: status das Sprints `2a` e `2` atualizado para `DONE`.
+- tests: `cargo test -p webfacul-core` (16/16 PASS), `cargo check --workspace` (PASS), `npx.cmd tsc --noEmit` (PASS), `npm run build` (PASS)
+
 ### 2026-12-10 | Sprint 2 — Ícone tatu na janela + detecção de pastas novas na raiz no startup | `sprint/2-sort-lote`
 - commits: `503e812` `Feature: icone tatu na janela em runtime e deteccao de pastas novas na raiz da biblioteca no startup em src-tauri, storage.rs, forms.ts e main.ts`
 - delta:

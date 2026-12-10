@@ -8,8 +8,8 @@
 |---|---|---|---|
 | 0 | `main` | DONE (`f00f834`, branch `web-prototype`) | Web PWA prototype — UI/UX reference only. Not shipped as product |
 | 1 | `sprint/1-mvp-desktop` | DONE (`57b34fd`) | **MVP Desktop (TatuNotes)** — see `#SPRINT_1_MVP` |
-| 2a | `sprint/2-banco-padrao` | IN_PROGRESS | Banco padrão de matérias embutido em JSON (`default_catalog.json`, UFC CC 146 disciplinas), enriquecimento de matérias vazias, sugestão de criação de novas matérias no parser, comandos backend export/import/reset JSON e gerador offline `build_catalog` |
-| 2 | `sprint/2-sort-lote` | IN_PROGRESS | Batch folder sort: folder picker (e.g. Downloads), opt recursive, PDF+img+text/code scan reusing 2-stage parser + default catalog, stacked popup review UI (`batchStackDialog`) with "Aceitar todos", safe move (rename or copy->SHA-256->unlink) |
+| 2a | `sprint/2-banco-padrao` | DONE (`faf9cb5`) | Banco padrão de matérias embutido em JSON (`default_catalog.json`, UFC CC 146 disciplinas), enriquecimento de matérias vazias, sugestão de criação de novas matérias no parser, comandos backend export/import/reset JSON e gerador offline `build_catalog` |
+| 2 | `sprint/2-sort-lote` | DONE (`faf9cb5`) | Batch folder sort: folder picker (e.g. Downloads), pré-análise de títulos em blocos de 50, fila deslizante de 8 docs, PDF 2p/5p + 25 MB guard, stacked popup review UI (`batchStackDialog`) com "Aceitar todos", Desfazer 10s (`undo_batch_action`), ícone tatu runtime e adoção de pastas novas na raiz |
 | 3 | `sprint/3-watcher` | TODO | `notify` FS watcher + startup reconciliation + full `index.db` rebuild from disk (external edits in Explorer/Dolphin/Nautilus) |
 | 4 | `sprint/4-export-import` | TODO | Per-semester `.zip` (real folders + `manifest.json`), multi-select semesters on export/import, merge vs import-as-copy, SHA-256 dedup |
 | 5 | `sprint/5-distribuicao` | TODO | GH Actions CI: Windows NSIS + `archlinux:latest` (`.pkg.tar.zst`, AUR `tatunotes-bin`, AppImage); `tauri-plugin-updater` (Windows/AppImage only); desktop entry/icons |
