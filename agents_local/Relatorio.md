@@ -12,6 +12,16 @@
 
 ## LOG
 
+### 2026-12-10 | Sprint 2 — Organização de pasta em lote (Popups em Stack + Aceitar todos) & README de portfólio | `sprint/2-sort-lote`
+- commits:
+  - `9e533f0` `Chore: adicionar README.md de portifolio detalhando arquitetura e algoritmo em README.md e Architecture.md` (em `sprint/2-banco-padrao`, herdado)
+  - `9a3cca2` `Feature: organizacao de pasta em lote com popups em stack e Aceitar todos em storage.rs, forms.ts, home.ts e styles.css`
+- delta:
+  - `README.md`: documentação de portfólio cobrindo arquitetura local-first, pipeline híbrido de classificação em 2 estágios (TF-IDF + enriquecimento silencioso + score assimétrico no catálogo + mesclagem local/padrão) e gerador offline `build_catalog`.
+  - `crates/webfacul-core/src/{models,storage}.rs`, `src-tauri/src/lib.rs`, `src/{tauri,repo}.ts`: novo `BatchScanResult` e comando `analyze_folder(semester_id, folder_path, recursive)` reutilizando o motor em 2 estágios + SHA-256.
+  - `src/ui/forms.ts`, `src/views/home.ts`, `src/styles.css`: botão **Organizar pasta** na Home e diálogo `batchStackDialog` com cards empilhados visualmente (`.batch-stack` / `.batch-card.is-front|is-back-1|is-back-2`), ações **Pular** / **Aceitar e próximo**, opção **Mover originais** e botão **Aceitar todos (N)** com criação deduplicada de novas matérias.
+- tests: `cargo test -p webfacul-core` (14/14 PASS), `cargo check --workspace` (PASS), `npx.cmd tsc --noEmit` (PASS), `npm run build` (PASS)
+
 ### 2026-12-10 | Sprint 2a — Mesclagem local+padrão e score assimétrico (Top-3) | `sprint/2-banco-padrao`
 - commits: `1570178` `Fix: mesclar catalogo local sobre o padrao e sugerir top-3 materias mais proximas com score assimetrico em catalog.rs, storage.rs e forms.ts`
 - delta:
