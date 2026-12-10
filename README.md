@@ -62,16 +62,22 @@ flowchart TD
 ```
 
 ### 1. Pré-processamento e Extração (`parser.rs`)
-- **Extração:** PDFs passam por `pdf-extract` (com `catch_unwind` para arquivos malformados); arquivos `.md`, `.txt` e código têm seus primeiros 256 KB lidos em UTF-8.
+- **Extração limitada por páginas:** PDFs passam por `pdf_extract::extract_text_by_pages` (com `catch_unwind` e guarda de **25 MB**), lendo apenas as **2 primeiras páginas** em modo batch (`analyze_file_batch`) e até **5 páginas** em modo standalone (`analyze_file`). Arquivos `.md`, `.txt` e código têm seus primeiros 256 KB lidos em UTF-8.
 - **Normalização linguística:** decomposição Unicode `NFKD` com remoção de diacríticos, filtragem de stopwords em português e inglês acadêmico, e *stemming* em português via `rust_stemmers` (Snowball).
-- **Ponderação de título:** termos presentes no nome do arquivo recebem peso `3.0` (contra `1.0` no corpo do texto), preservando as formas originais (*surface forms*) para exibir os **termos explicativos** da decisão na UI.
+- **Ponderação estrutural (Título + 10 primeiras linhas):**
+  - Corpo do texto: peso `1.0x`.
+  - **10 primeiras linhas não vazias (`first_non_empty_lines`):** peso **dobrado (`2.0x`)**.
+  - **Título do arquivo (`stem_name`):** peso **`4.5x`**, preservando as formas originais (*surface forms*) para exibir os termos explicativos na UI.
+  - **Código ou nome específico da disciplina nas 10 primeiras linhas (ou título):** aplica **reforço triplicado** para indexação direta daquela disciplina.
+  - **Imagens e PDFs sem texto:** classificados exclusivamente pelo título do arquivo.
 
 ### 2. Estágio 1 — Prioridade Absoluta ao Contexto Local (`storage.rs`)
 - Cada matéria existente no semestre ativo monta um perfil vetorial TF-IDF combinando:
   - Nome da matéria (`peso 3.0`)
   - Palavras-chave definidas pelo usuário (`peso 4.0`)
   - Termos acumulados de todos os documentos já salvos naquela pasta (`item_text.terms`, `peso 1.0`)
-- **Enriquecimento silencioso (*Cold-Start Smoothing*):** se o usuário criou uma pasta apenas com a sigla (ex.: `"FBD"`, sem `keywords` e com `< 2` documentos), o motor casa o nome/sigla/código contra o catálogo e injeta o vocabulário da disciplina com peso moderado (`0.45`). Conforme o usuário adiciona arquivos reais, o histórico próprio passa a dominar naturalmente.
+- **Reconhecimento de famílias de pastas existentes (`match_existing_subjects_to_catalog_family`):** antes de recomendar uma nova matéria, o motor lê as pastas atuais e detecta se alguma já representa claramente uma disciplina ou família — por exemplo, uma pasta chamada `"Métodos"` ou `"Métodos Numéricos"` é associada automaticamente a *Métodos Numéricos I* e *Métodos Numéricos II*, absorvendo esses documentos e impedindo sugestões duplicadas no Estágio 2.
+- **Enriquecimento silencioso (*Cold-Start Smoothing*):** se uma pasta criada ainda tem poucos documentos (`< 3`) ou poucas `keywords` (`< 5`), o motor injeta o vocabulário da disciplina/família correspondente do catálogo com escala moderada (`0.65` vazia / `0.45` parcial). Conforme o usuário adiciona arquivos reais, o histórico próprio passa a dominar naturalmente.
 - **Critério de convergência garantida:** utiliza similaridade de cosseno com IDF suave (`log((N+1)/(df+1)) + 1`) e exige `score >= 0.18` **e** margem sobre o segundo colocado `margin >= 0.06`. Quando satisfeito, o catálogo padrão é ignorado.
 
 ### 3. Estágio 2 — Ranking Assimétrico no Catálogo (`catalog.rs`)
@@ -83,7 +89,7 @@ Em PDFs universitários reais (10–40 páginas, 500–1.500 termos únicos) com
 $$\text{score} = \min\left(1.0,\; 0.45 \cdot \text{cosseno} + 0.55 \cdot \text{cobertura} + \text{bônus\_exato}\right)$$
 
 - **Cobertura ponderada por IDF ($\text{cobertura}$):** fração do peso vocabular da disciplina presente no documento — imune ao tamanho do PDF.
-- **Bônus exato com limite de palavra ($\text{bônus\_exato}$):** detecta correspondências exatas de código oficial (ex.: `CK0443`, `+0.45`), nome completo da disciplina (`+0.40`) ou sigla/alias no nome do arquivo (`+0.35`) ou cabeçalho (`+0.20`), evitando falsos positivos por substring.
+- **Bônus exato com limite de palavra ($\text{bônus\_exato}$):** prioriza código oficial ou nome específico nas 10 primeiras linhas (`+0.75` / `+0.72`), código/nome/sigla no título do arquivo (`+0.60` / `+0.45`) e menções no cabeçalho, evitando falsos positivos por substring.
 - **Guarda contra ruído:** exige ou um match exato ou pelo menos 2 termos distintos com `score >= 0.09`, impedindo sugestões absurdas em documentos genéricos (boletos, comprovantes, imagens sem texto).
 - **Top-3 opções próximas:** retorna até 3 disciplinas candidatas ordenadas por relevância. Ao confirmar, o app cria a pasta real da matéria já populada com `aliases + keywords` e aloca o arquivo diretamente nela.
 
@@ -104,10 +110,11 @@ cargo run -p webfacul-core --bin build_catalog -- `
 ### 5. Organização em Lote com Fila Deslizante (Janela de 8 Documentos)
 Para organizar pastas grandes (como `Downloads` com centenas de PDFs) sem travar a interface nem estourar memória, o fluxo **Organizar pasta** adota um padrão produtor-consumidor limitado:
 
-- **Listagem instantânea (`scan_folder`):** percorre a pasta listando apenas os caminhos suportados (< 10 ms), sem extrair texto nem calcular SHA-256 antecipadamente.
-- **Janela deslizante limitada a 8 arquivos (`BATCH_QUEUE_LIMIT = 8`):** um worker assíncrono em segundo plano (`analyze_file` como comando `async` no Tauri) pré-calcula no máximo **8 documentos prontos** por vez, mantendo o restante apenas como lista de caminhos em espera. O primeiro card aparece assim que o 1º arquivo termina, e cada **Aceitar e próximo** ou **Pular** libera 1 vaga e dispara o cálculo do próximo item da fila.
+- **Pré-análise de títulos em blocos de 50 (`scan_folder_for_semester`):** lista os caminhos suportados (< 10 ms) e pontua a familiaridade dos títulos em lotes de **50 documentos** (zero I/O de conteúdo), ordenando a fila da maior para a menor familiaridade. Assim, documentos claros entram primeiro e alimentam o índice local (`item_text`), melhorando a classificação dos arquivos ambíguos que vêm depois.
+- **Imagens e PDFs sem texto no final da fila:** imagens já são alocadas no fim na listagem inicial, e PDFs escaneados sem texto (`!hasText`) são deslocados dinamicamente para o fim da fila, sendo classificados apenas pelo título.
+- **Janela deslizante limitada a 8 arquivos (`BATCH_QUEUE_LIMIT = 8`):** um worker assíncrono em segundo plano (`analyze_file_batch` como comando `async`, lendo no máximo **2 páginas** por PDF) pré-calcula até **8 documentos prontos** por vez. O primeiro card aparece assim que o 1º arquivo termina, e cada **Aceitar e próximo** ou **Pular** libera 1 vaga e dispara o cálculo do próximo item da fila.
 - **Interface em pilha (*Stacked Popups*) + "Aceitar todos":** exibe os cards empilhados visualmente com pré-seleção da matéria existente ou criação automática pelo banco padrão (deduplicando novas matérias no lote). A ação **Aceitar todos** processa os itens restantes em *streaming* 1-por-1 com progresso ao vivo, preservando apenas duplicatas ou arquivos sem destino automático para revisão manual.
-- **Proteção contra PDFs gigantes:** arquivos PDF acima de **25 MB** (ex.: livros escaneados) pulam a extração de texto no `pdf-extract` para evitar picos de RAM/OOM, continuando classificáveis pelo nome do arquivo.
+- **Desfazer por 10 segundos (`undo_batch_action`):** ao concluir um lote, um toast interativo exibe o botão **Desfazer** por 10 segundos — ao clicar, devolve arquivos movidos à origem via `safe_move`, remove cópias e apaga matérias criadas que ficaram vazias.
 
 ---
 
