@@ -79,6 +79,17 @@ export interface BatchUndoReport {
   removedSubjects: number;
 }
 
+export interface UntrackedFolder {
+  folderName: string;
+  fileCount: number;
+}
+
+export interface AdoptFolderReport {
+  semesterId: string;
+  subjectsAdded: number;
+  filesIndexed: number;
+}
+
 export interface FolderScanListing {
   folderPath: string;
   filePaths: string[];
@@ -100,6 +111,10 @@ export const analyzeFileBatch = (semesterId: string, filePath: string) =>
   invoke<ParseSuggestion>('analyze_file_batch', { semesterId, filePath });
 export const undoBatchAction = (request: BatchUndoRequest) =>
   invoke<BatchUndoReport>('undo_batch_action', { request });
+export const listUntrackedRootFolders = () =>
+  invoke<UntrackedFolder[]>('list_untracked_root_folders');
+export const adoptRootFolder = (folderName: string, semesterId: string | null) =>
+  invoke<AdoptFolderReport>('adopt_root_folder', { folderName, semesterId });
 export const analyzeFolder = (semesterId: string, folderPath: string, recursive = false) =>
   invoke<BatchScanResult>('analyze_folder', { semesterId, folderPath, recursive });
 export const getCatalogSummary = () => invoke<CatalogSummary>('get_catalog_summary');

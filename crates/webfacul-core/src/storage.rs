@@ -14,9 +14,9 @@ use crate::catalog::{
     score_title_familiarity, validate_catalog_json,
 };
 use crate::models::{
-    BatchScanResult, BatchUndoReport, BatchUndoRequest, CatalogSummary, CoreError, CoreResult,
-    DuplicateInfo, FolderScanListing, Item, ItemKind, ParseSuggestion, Semester, Subject,
-    SyncReport,
+    AdoptFolderReport, BatchScanResult, BatchUndoReport, BatchUndoRequest, CatalogSummary,
+    CoreError, CoreResult, DuplicateInfo, FolderScanListing, Item, ItemKind, ParseSuggestion,
+    Semester, Subject, SyncReport, UntrackedFolder,
 };
 use crate::parser::{
     classify, extract_pdf_text, extract_pdf_text_limited, first_non_empty_lines, merge_terms,
@@ -1625,6 +1625,188 @@ impl Library {
         })
     }
 
+    // ---------- Pastas novas na raiz da biblioteca ----------
+    /// Lista pastas presentes diretamente na raiz da biblioteca (`<Lib>/`) que ainda não
+    /// estão registradas como semestres no SQLite (ignorando pastas ocultas como `.tatunotes`).
+    pub fn list_untracked_root_folders(&self) -> CoreResult<Vec<UntrackedFolder>> {
+        let known_semesters: std::collections::HashSet<String> = self
+            .list_semesters()?
+            .into_iter()
+            .map(|s| s.folder_name.to_lowercase())
+            .collect();
+
+        let mut found = Vec::new();
+        for entry in fs::read_dir(&self.root)? {
+            let entry = entry?;
+            let path = entry.path();
+            if !path.is_dir() {
+                continue;
+            }
+            let Some(name) = path.file_name().and_then(|n| n.to_str()) else {
+                continue;
+            };
+            if name.starts_with('.') {
+                continue;
+            }
+            if known_semesters.contains(&name.to_lowercase()) {
+                continue;
+            }
+            let mut files = Vec::new();
+            let mut skipped = 0usize;
+            let _ = Self::collect_folder_files(&path, true, &mut files, &mut skipped);
+            found.push(UntrackedFolder {
+                folder_name: name.to_string(),
+                file_count: files.len(),
+            });
+        }
+
+        found.sort_by(|a, b| a.folder_name.to_lowercase().cmp(&b.folder_name.to_lowercase()));
+        Ok(found)
+    }
+
+    fn insert_adopted_subject(&self, semester_id: &str, name: &str, folder_name: &str) -> CoreResult<Subject> {
+        let (catalog, _) = load_active_catalog(&self.root);
+        let family = match_existing_subjects_to_catalog_family(name, &catalog);
+        let (color, icon, keywords) = if let Some(first) = family.first() {
+            let mut kw: Vec<String> = Vec::new();
+            for entry in &family {
+                for a in &entry.aliases {
+                    if !kw.iter().any(|x| x.eq_ignore_ascii_case(a)) {
+                        kw.push(a.clone());
+                    }
+                }
+                for k in &entry.keywords {
+                    if !kw.iter().any(|x| x.eq_ignore_ascii_case(k)) {
+                        kw.push(k.clone());
+                    }
+                }
+            }
+            (first.color.clone(), first.icon.clone(), kw)
+        } else {
+            ("#6B7F4E".to_string(), "folha".to_string(), vec![])
+        };
+
+        let sub = Subject {
+            id: Uuid::new_v4().to_string(),
+            semester_id: semester_id.to_string(),
+            name: name.trim().to_string(),
+            folder_name: folder_name.to_string(),
+            color,
+            icon,
+            keywords,
+            created_at: now_ms(),
+        };
+        let kw_json = serde_json::to_string(&sub.keywords)?;
+        self.conn.execute(
+            "INSERT INTO subjects(id, semester_id, name, folder_name, color, icon, keywords, created_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
+            params![
+                sub.id,
+                sub.semester_id,
+                sub.name,
+                sub.folder_name,
+                sub.color,
+                sub.icon,
+                kw_json,
+                sub.created_at
+            ],
+        )?;
+        Ok(sub)
+    }
+
+    /// Adota uma pasta solta encontrada na raiz `<Lib>/<folder_name>`:
+    /// - Se `target_semester_id` for `Some(id)`: move a pasta para dentro daquele semestre como uma Matéria e indexa seus arquivos.
+    /// - Se `target_semester_id` for `None`: registra a pasta como um novo Semestre e importa suas subpastas como Matérias.
+    pub fn adopt_root_folder(
+        &self,
+        folder_name: &str,
+        target_semester_id: Option<&str>,
+    ) -> CoreResult<AdoptFolderReport> {
+        let clean = folder_name.trim();
+        if clean.is_empty() || clean.contains('/') || clean.contains('\\') || clean.starts_with('.') {
+            return Err(CoreError::InvalidInput("Nome de pasta inválido".into()));
+        }
+        let src_dir = self.root.join(clean);
+        if !src_dir.is_dir() {
+            return Err(CoreError::NotFound(format!("Pasta {clean}")));
+        }
+
+        if let Some(sem_id) = target_semester_id {
+            let sem = self
+                .get_semester(sem_id)?
+                .ok_or_else(|| CoreError::NotFound(format!("Semestre {sem_id}")))?;
+            let sem_dir = self.root.join(&sem.folder_name);
+            fs::create_dir_all(&sem_dir)?;
+            let dest_folder = unique_folder_name(&sem_dir, clean, None);
+            let dest_dir = sem_dir.join(&dest_folder);
+            fs::rename(&src_dir, &dest_dir)?;
+
+            let sub = self.insert_adopted_subject(&sem.id, clean, &dest_folder)?;
+            let sync = self.sync_subject_folder(&sub.id)?;
+            return Ok(AdoptFolderReport {
+                semester_id: sem.id,
+                subjects_added: 1,
+                files_indexed: sync.added,
+            });
+        }
+
+        // Importar como novo semestre no lugar atual
+        let sem = Semester {
+            id: Uuid::new_v4().to_string(),
+            name: clean.to_string(),
+            folder_name: clean.to_string(),
+            created_at: now_ms(),
+        };
+        self.conn.execute(
+            "INSERT INTO semesters(id, name, folder_name, created_at) VALUES (?1, ?2, ?3, ?4)",
+            params![sem.id, sem.name, sem.folder_name, sem.created_at],
+        )?;
+
+        let mut subjects_added = 0usize;
+        let mut files_indexed = 0usize;
+        let mut loose_files: Vec<PathBuf> = Vec::new();
+
+        for entry in fs::read_dir(&src_dir)? {
+            let entry = entry?;
+            let path = entry.path();
+            let Some(name) = path.file_name().and_then(|n| n.to_str()) else {
+                continue;
+            };
+            if name.starts_with('.') {
+                continue;
+            }
+            if path.is_dir() {
+                let sub = self.insert_adopted_subject(&sem.id, name, name)?;
+                let sync = self.sync_subject_folder(&sub.id)?;
+                subjects_added += 1;
+                files_indexed += sync.added;
+            } else if path.is_file() && infer_kind_and_mime(name, None).is_some() {
+                loose_files.push(path);
+            }
+        }
+
+        if !loose_files.is_empty() {
+            let geral_folder = unique_folder_name(&src_dir, "Geral", None);
+            let geral_dir = src_dir.join(&geral_folder);
+            fs::create_dir_all(&geral_dir)?;
+            for lf in loose_files {
+                if let Some(fname) = lf.file_name() {
+                    let _ = safe_move(&lf, &geral_dir.join(fname));
+                }
+            }
+            let sub = self.insert_adopted_subject(&sem.id, "Geral", &geral_folder)?;
+            let sync = self.sync_subject_folder(&sub.id)?;
+            subjects_added += 1;
+            files_indexed += sync.added;
+        }
+
+        Ok(AdoptFolderReport {
+            semester_id: sem.id,
+            subjects_added,
+            files_indexed,
+        })
+    }
+
     // ---------- Catálogo Padrão (Export / Import / Reset) ----------
     pub fn get_catalog_summary(&self) -> CatalogSummary {
         let (cat, custom) = load_active_catalog(&self.root);
@@ -2049,5 +2231,40 @@ mod tests {
         assert_eq!(report.removed_subjects, 1);
         assert!(movable.exists(), "arquivo movido deveria ter sido devolvido à origem");
         assert!(lib.get_subject(&new_sub.id).unwrap().is_none());
+    }
+
+    #[test]
+    fn storage_detects_and_adopts_untracked_root_folders() {
+        let tmp = tempdir().unwrap();
+        let lib = Library::open(tmp.path().to_path_buf()).unwrap();
+        let sem = lib.create_semester("2026.1").unwrap();
+
+        // Usuário coloca duas pastas soltas na raiz da biblioteca
+        let loose_sub = tmp.path().join("FBD");
+        fs::create_dir_all(&loose_sub).unwrap();
+        fs::write(loose_sub.join("aula1.md"), "# SQL e Normalização").unwrap();
+
+        let loose_sem = tmp.path().join("2026.2");
+        fs::create_dir_all(loose_sem.join("Compiladores")).unwrap();
+        fs::write(loose_sem.join("Compiladores").join("lexico.md"), "# Análise Léxica").unwrap();
+
+        let untracked = lib.list_untracked_root_folders().unwrap();
+        assert_eq!(untracked.len(), 2);
+        assert!(untracked.iter().any(|f| f.folder_name == "FBD" && f.file_count == 1));
+        assert!(untracked.iter().any(|f| f.folder_name == "2026.2" && f.file_count == 1));
+
+        // 1) Alocar "FBD" dentro do semestre 2026.1
+        let rep1 = lib.adopt_root_folder("FBD", Some(&sem.id)).unwrap();
+        assert_eq!(rep1.semester_id, sem.id);
+        assert_eq!(rep1.subjects_added, 1);
+        assert_eq!(rep1.files_indexed, 1);
+        assert!(!tmp.path().join("FBD").exists());
+        assert!(tmp.path().join("2026.1").join("FBD").join("aula1.md").is_file());
+
+        // 2) Importar "2026.2" como novo semestre
+        let rep2 = lib.adopt_root_folder("2026.2", None).unwrap();
+        assert_eq!(rep2.subjects_added, 1);
+        assert_eq!(rep2.files_indexed, 1);
+        assert!(lib.list_untracked_root_folders().unwrap().is_empty());
     }
 }

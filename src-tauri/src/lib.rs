@@ -5,8 +5,9 @@ use std::sync::Mutex;
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager, State};
 use webfacul_core::{
-    BatchScanResult, BatchUndoReport, BatchUndoRequest, CatalogSummary, FolderScanListing, Item,
-    Library, ParseSuggestion, Semester, Subject, SyncReport,
+    AdoptFolderReport, BatchScanResult, BatchUndoReport, BatchUndoRequest, CatalogSummary,
+    FolderScanListing, Item, Library, ParseSuggestion, Semester, Subject, SyncReport,
+    UntrackedFolder,
 };
 
 struct AppState {
@@ -415,6 +416,20 @@ async fn analyze_folder(
 }
 
 #[tauri::command]
+async fn list_untracked_root_folders(state: State<'_, AppState>) -> Result<Vec<UntrackedFolder>, String> {
+    with_lib(&state, |lib| lib.list_untracked_root_folders())
+}
+
+#[tauri::command]
+async fn adopt_root_folder(
+    state: State<'_, AppState>,
+    folder_name: String,
+    semester_id: Option<String>,
+) -> Result<AdoptFolderReport, String> {
+    with_lib(&state, |lib| lib.adopt_root_folder(&folder_name, semester_id.as_deref()))
+}
+
+#[tauri::command]
 fn get_catalog_summary(state: State<AppState>) -> Result<CatalogSummary, String> {
     with_lib(&state, |lib| Ok(lib.get_catalog_summary()))
 }
@@ -437,6 +452,14 @@ fn reset_catalog(state: State<AppState>) -> Result<CatalogSummary, String> {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .setup(|app| {
+            if let Some(win) = app.get_webview_window("main") {
+                if let Ok(icon) = tauri::image::Image::from_bytes(include_bytes!("../icons/128x128.png")) {
+                    let _ = win.set_icon(icon);
+                }
+            }
+            Ok(())
+        })
         .manage(AppState {
             library: Mutex::new(None),
         })
@@ -482,6 +505,8 @@ pub fn run() {
             scan_folder,
             undo_batch_action,
             analyze_folder,
+            list_untracked_root_folders,
+            adopt_root_folder,
             get_catalog_summary,
             export_catalog_json,
             import_catalog_json,

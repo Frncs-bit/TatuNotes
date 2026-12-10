@@ -186,6 +186,21 @@ pub struct BatchScanResult {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub struct UntrackedFolder {
+    pub folder_name: String,
+    pub file_count: usize,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AdoptFolderReport {
+    pub semester_id: String,
+    pub subjects_added: usize,
+    pub files_indexed: usize,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct SyncReport {
     pub added: usize,
     pub removed: usize,

@@ -6,6 +6,8 @@ import {
 import { deleteBlob, fileKey, loadBlob, revokeURL, saveBlob, thumbKey } from './files';
 import { imageThumbnail, pdfThumbnail } from './pdf';
 import {
+  adoptRootFolder as tauriAdoptRootFolder,
+  type AdoptFolderReport,
   analyzeFileBatch as tauriAnalyzeFileBatch,
   analyzeFolder as tauriAnalyzeFolder,
   type BatchScanResult,
@@ -14,10 +16,12 @@ import {
   type FolderScanListing,
   invoke,
   isTauri,
+  listUntrackedRootFolders as tauriListUntrackedRootFolders,
   type ParseSuggestion,
   scanFolder as tauriScanFolder,
   type SyncReport,
   undoBatchAction as tauriUndoBatchAction,
+  type UntrackedFolder,
 } from './tauri';
 import { ytTitle } from './youtube';
 
@@ -175,6 +179,15 @@ export async function scanFolder(semesterId: string, folderPath: string, recursi
 
 export async function undoBatchAction(request: BatchUndoRequest): Promise<BatchUndoReport> {
   return tauriUndoBatchAction(request);
+}
+
+export async function listUntrackedRootFolders(): Promise<UntrackedFolder[]> {
+  if (!isTauri()) return [];
+  return tauriListUntrackedRootFolders();
+}
+
+export async function adoptRootFolder(folderName: string, semesterId: string | null): Promise<AdoptFolderReport> {
+  return tauriAdoptRootFolder(folderName, semesterId);
 }
 
 export async function analyzeFolder(semesterId: string, folderPath: string, recursive = false): Promise<BatchScanResult> {

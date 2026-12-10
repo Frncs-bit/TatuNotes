@@ -4,9 +4,11 @@ import './styles.css';
 
 import { registerSW } from 'virtual:pwa-register';
 import { get, type Item, type Subject } from './db';
-import { loadState, setCurrentSemester } from './state';
+import { listUntrackedRootFolders } from './repo';
+import { loadState, notifyChanged, setCurrentSemester, state } from './state';
 import { isTauri } from './tauri';
-import { $ } from './ui/dom';
+import { $, toast } from './ui/dom';
+import { adoptRootFoldersDialog } from './ui/forms';
 import { initSidebar, renderSidebar } from './ui/sidebar';
 import { disposeViewer } from './ui/viewer';
 import { ensureLibraryReady } from './ui/wizard';
@@ -103,6 +105,23 @@ async function boot() {
   window.addEventListener('wf:changed', () => { void render(false); });
 
   await render(false);
+
+  if (isTauri()) {
+    try {
+      const untracked = await listUntrackedRootFolders();
+      if (untracked.length) {
+        const res = await adoptRootFoldersDialog(untracked, state.currentSemesterId);
+        if (res && res.adopted > 0) {
+          toast(
+            `${res.adopted} ${res.adopted === 1 ? 'pasta alocada' : 'pastas alocadas'}${res.filesIndexed ? ` (${res.filesIndexed} ${res.filesIndexed === 1 ? 'arquivo indexado' : 'arquivos indexados'})` : ''}`,
+          );
+          notifyChanged();
+        }
+      }
+    } catch {
+      /* ignora falha silenciosamente no boot */
+    }
+  }
 }
 
 void boot();

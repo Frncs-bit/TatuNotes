@@ -1,10 +1,10 @@
 // Formulários de entidades: semestre, matéria, adicionar item, editar item.
 import { type Item, type Subject, countItemsInSemester, get, listItems, listSemesters, listSubjects, type Semester } from '../db';
 import {
-  ACCEPT, addFile, addFileFromPath, addYouTube, analyzeFile, analyzeFileBatch, createMarkdownNote, createSemester, createSubject,
+  ACCEPT, addFile, addFileFromPath, addYouTube, adoptRootFolder, analyzeFile, analyzeFileBatch, createMarkdownNote, createSemester, createSubject,
   deleteSemester, deleteSubject, kindOf, normalizeTags, renameSemester, updateItem, updateSubject,
 } from '../repo';
-import type { BatchUndoRequest, FolderScanListing, NewSubjectSuggestion, ParseSuggestion, UndoItemOp } from '../tauri';
+import type { BatchUndoRequest, FolderScanListing, NewSubjectSuggestion, ParseSuggestion, UndoItemOp, UntrackedFolder } from '../tauri';
 import { parseYouTubeId, ytThumb } from '../youtube';
 import { confirmDialog, fail, openDialog, promptText } from './dialogs';
 import { esc, fmtBytes } from './dom';
@@ -882,4 +882,64 @@ export async function batchStackDialog(
   });
   closed = true;
   return res ?? (added > 0 || createdSubjects > 0 ? makeSummary() : null);
+}
+
+// ---------- Alocar pastas novas encontradas na raiz da biblioteca ----------
+export async function adoptRootFoldersDialog(
+  folders: UntrackedFolder[],
+  defaultSemesterId: string | null,
+): Promise<{ adopted: number; filesIndexed: number } | null> {
+  if (!folders.length) return null;
+  const semesters = await listSemesters();
+  const hasSemesters = semesters.length > 0;
+  const preferredSem =
+    (defaultSemesterId && semesters.some((s) => s.id === defaultSemesterId) ? defaultSemesterId : semesters[0]?.id) ?? null;
+
+  const rowsHTML = folders
+    .map((folder, idx) => {
+      const semOptions = semesters
+        .map(
+          (sem) =>
+            `<option value="${sem.id}" ${sem.id === preferredSem ? 'selected' : ''}>Alocar em: ${esc(sem.name)}</option>`,
+        )
+        .join('');
+      return `
+        <li class="suggest-row">
+          <div class="suggest-head">
+            <span class="truncate"><strong>${esc(folder.folderName)}</strong></span>
+            <span class="suggest-badge is-new">${plural(folder.fileCount, 'arquivo', 'arquivos')}</span>
+          </div>
+          <label class="field-label">Em qual semestre alocar?
+            <select class="field select" name="dest_${idx}">
+              ${semOptions}
+              <option value="__new_sem__" ${!hasSemesters ? 'selected' : ''}>+ Importar como novo semestre</option>
+              <option value="">Ignorar por enquanto</option>
+            </select>
+          </label>
+        </li>`;
+    })
+    .join('');
+
+  return openDialog({
+    title: folders.length === 1 ? 'Nova pasta encontrada na biblioteca' : `${folders.length} novas pastas encontradas na biblioteca`,
+    submitLabel: 'Alocar selecionadas',
+    cancelLabel: 'Depois',
+    wide: true,
+    body: `
+      <p class="dialog-text">Encontramos ${plural(folders.length, 'pasta nova', 'pastas novas')} diretamente no diretório da biblioteca. Escolha em qual semestre cada pasta deve ser alocada:</p>
+      <ul class="suggest-list" role="list">${rowsHTML}</ul>`,
+    submit: async (f) => {
+      const fd = new FormData(f);
+      let adopted = 0;
+      let filesIndexed = 0;
+      for (let i = 0; i < folders.length; i++) {
+        const dest = String(fd.get(`dest_${i}`) ?? '').trim();
+        if (!dest) continue;
+        const rep = await adoptRootFolder(folders[i].folderName, dest === '__new_sem__' ? null : dest);
+        adopted++;
+        filesIndexed += rep.filesIndexed;
+      }
+      return { adopted, filesIndexed };
+    },
+  });
 }
