@@ -270,29 +270,69 @@ export async function suggestAddDialog(semesterId: string, filePaths: string[]):
   }
   if (!suggestions.length) return null;
 
-  const hasAnyTarget = subjects.length > 0 || suggestions.some((s) => !!s.suggestedNewSubject);
+  const catalogOptsOf = (s: ParseSuggestion) =>
+    s.suggestedNewSubjects?.length ? s.suggestedNewSubjects : s.suggestedNewSubject ? [s.suggestedNewSubject] : [];
+
+  const hasAnyTarget = subjects.length > 0 || suggestions.some((s) => catalogOptsOf(s).length > 0);
   if (!hasAnyTarget) return null;
 
   const rowsHTML = suggestions
     .map((s, idx) => {
-      const ns = !s.confident ? s.suggestedNewSubject : null;
+      const catOpts = s.confident ? [] : catalogOptsOf(s);
+      const topCat = catOpts[0] ?? null;
+      // Prioridade: diretório existente se convergente; caso contrário, se o catálogo tem match
+      // confiante ou é mais forte que o match fraco local (ou não há match local), pré-seleciona criar a matéria.
+      const selectNewFirst =
+        !s.confident &&
+        !!topCat &&
+        (topCat.confident || !s.suggestedSubjectId || topCat.score > s.score + 0.05);
+
       const badge = s.confident
         ? `<span class="suggest-badge is-ok">Sugestão confiável</span>`
-        : ns
-          ? `<span class="suggest-badge is-new">Nova matéria sugerida</span>`
-          : s.suggestedSubjectId
-            ? `<span class="suggest-badge is-maybe">Sugestão fraca</span>`
-            : `<span class="suggest-badge is-manual">${s.hasText ? 'Escolher destino' : 'Sem texto — manual'}</span>`;
-      const reasonTerms = s.confident ? s.reasons : ns?.reasons.length ? ns.reasons : s.reasons;
+        : selectNewFirst && topCat?.confident
+          ? `<span class="suggest-badge is-new">Criar matéria automaticamente</span>`
+          : selectNewFirst
+            ? `<span class="suggest-badge is-new">Opções próximas (Banco padrão)</span>`
+            : s.suggestedSubjectId
+              ? `<span class="suggest-badge is-maybe">Sugestão fraca</span>`
+              : `<span class="suggest-badge is-manual">${s.hasText ? 'Escolher destino' : 'Sem texto — manual'}</span>`;
+
+      const reasonTerms = s.confident
+        ? s.reasons
+        : selectNewFirst && topCat?.reasons.length
+          ? topCat.reasons
+          : s.reasons.length
+            ? s.reasons
+            : topCat?.reasons ?? [];
       const reasons = reasonTerms.length
         ? `<p class="suggest-reasons">Termos: ${reasonTerms.map((r) => `<span>${esc(r)}</span>`).join(', ')}</p>`
         : '';
       const dup = s.duplicate
         ? `<p class="dup-warn">Já existe em <strong>${esc(s.duplicate.subjectName)}</strong> (${esc(s.duplicate.itemName)})</p>`
         : '';
-      const newOption = ns
-        ? `<option value="__new__:${idx}" selected>+ Criar “${esc(ns.name)}”${ns.code ? ` (${esc(ns.code)})` : ''}</option>`
-        : '';
+
+      const existingOptionsHTML = subjects
+        .map(
+          (sub) =>
+            `<option value="${sub.id}" ${!selectNewFirst && sub.id === s.suggestedSubjectId ? 'selected' : ''}>${esc(sub.name)}</option>`,
+        )
+        .join('');
+      const newOptionsHTML = catOpts
+        .map(
+          (ns, optIdx) =>
+            `<option value="__new__:${idx}:${optIdx}" ${selectNewFirst && optIdx === 0 ? 'selected' : ''}>+ Criar “${esc(ns.name)}”${ns.code ? ` (${esc(ns.code)})` : ''}</option>`,
+        )
+        .join('');
+
+      const selectBody =
+        catOpts.length && subjects.length
+          ? `${selectNewFirst
+              ? `<optgroup label="Criar nova matéria (Banco padrão)">${newOptionsHTML}</optgroup>
+                 <optgroup label="Matérias do semestre">${existingOptionsHTML}</optgroup>`
+              : `<optgroup label="Matérias do semestre">${existingOptionsHTML}</optgroup>
+                 <optgroup label="Criar nova matéria (Banco padrão)">${newOptionsHTML}</optgroup>`}`
+          : `${newOptionsHTML}${existingOptionsHTML}`;
+
       return `
         <li class="suggest-row">
           <div class="suggest-head">
@@ -308,13 +348,7 @@ export async function suggestAddDialog(semesterId: string, filePaths: string[]):
             <label class="field-label">Matéria de destino
               <select class="field select" name="sub_${idx}">
                 <option value="">— Escolha uma matéria —</option>
-                ${newOption}
-                ${subjects
-                  .map(
-                    (sub) =>
-                      `<option value="${sub.id}" ${!ns && sub.id === s.suggestedSubjectId ? 'selected' : ''}>${esc(sub.name)}</option>`,
-                  )
-                  .join('')}
+                ${selectBody}
               </select>
             </label>
             <label class="field-label">Tags <small>opcional</small>
@@ -362,7 +396,9 @@ export async function suggestAddDialog(semesterId: string, filePaths: string[]):
         submitBtn.textContent = `Adicionando ${added + 1}/${chosen.length}…`;
         let subjectId = entry.rawTarget;
         if (entry.rawTarget.startsWith('__new__:')) {
-          const ns = entry.s.suggestedNewSubject;
+          const parts = entry.rawTarget.split(':');
+          const optIdx = Number(parts[2] ?? 0);
+          const ns = catalogOptsOf(entry.s)[optIdx] ?? entry.s.suggestedNewSubject;
           if (!ns) return fail(f, `Sugestão de nova matéria indisponível para “${entry.s.fileName}”.`);
           const dedupKey = ns.name.trim().toLowerCase();
           const existingId = createdByName.get(dedupKey);

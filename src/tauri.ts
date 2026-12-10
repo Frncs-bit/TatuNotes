@@ -31,6 +31,7 @@ export interface NewSubjectSuggestion {
   color: string;
   icon: string;
   score: number;
+  confident: boolean;
   reasons: string[];
 }
 
@@ -58,6 +59,7 @@ export interface ParseSuggestion {
   reasons: string[];
   duplicate: DuplicateInfo | null;
   suggestedNewSubject: NewSubjectSuggestion | null;
+  suggestedNewSubjects: NewSubjectSuggestion[];
 }
 
 export { invoke, convertFileSrc };

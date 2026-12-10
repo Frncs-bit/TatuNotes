@@ -115,16 +115,60 @@ pub fn validate_catalog_json(raw: &str) -> CoreResult<SubjectCatalog> {
     Ok(cat)
 }
 
-/// Carrega o catálogo customizado em `<Lib>/.tatunotes/catalog.json` se existir e for válido;
-/// caso contrário retorna o catálogo padrão embutido no binário.
+/// Carrega o catálogo ativo: sempre preserva o catálogo padrão embutido e, se existir
+/// `<Lib>/.tatunotes/catalog.json` válido, mescla as matérias locais com prioridade sobre o padrão.
 pub fn load_active_catalog(library_root: &Path) -> (SubjectCatalog, bool) {
+    let base = default_catalog().clone();
     let path = custom_catalog_path(library_root);
-    if let Ok(raw) = fs::read_to_string(&path) {
-        if let Ok(cat) = validate_catalog_json(&raw) {
-            return (cat, true);
+    let Ok(raw) = fs::read_to_string(&path) else {
+        return (base, false);
+    };
+    let Ok(custom) = validate_catalog_json(&raw) else {
+        return (base, false);
+    };
+    (merge_catalogs(base, custom), true)
+}
+
+/// Mescla um catálogo local (`custom`) sobre o `base` (padrão):
+/// - Matérias do `custom` têm prioridade e sobrescrevem entradas do `base` com mesmo código ou nome.
+/// - Todas as demais matérias do `base` permanecem disponíveis (o padrão nunca é descartado).
+pub fn merge_catalogs(base: SubjectCatalog, custom: SubjectCatalog) -> SubjectCatalog {
+    let mut custom_codes: HashSet<String> = HashSet::new();
+    let mut custom_names: HashSet<String> = HashSet::new();
+    for s in &custom.subjects {
+        if let Some(c) = &s.code {
+            let k = normalize_lookup_key(c);
+            if !k.is_empty() {
+                custom_codes.insert(k);
+            }
+        }
+        let nk = normalize_lookup_key(&s.name);
+        if !nk.is_empty() {
+            custom_names.insert(nk);
         }
     }
-    (default_catalog().clone(), false)
+
+    let mut merged = custom.subjects;
+    for s in base.subjects {
+        let code_overridden = s
+            .code
+            .as_deref()
+            .is_some_and(|c| custom_codes.contains(&normalize_lookup_key(c)));
+        let name_overridden = custom_names.contains(&normalize_lookup_key(&s.name));
+        if !code_overridden && !name_overridden {
+            merged.push(s);
+        }
+    }
+
+    SubjectCatalog {
+        schema_version: custom.schema_version,
+        id: custom.id,
+        name: custom.name,
+        institution: custom.institution,
+        course: custom.course,
+        language: custom.language,
+        subjects: merged,
+    }
 }
 
 /// Normaliza um texto para comparação de nomes/siglas (sem acentos, minúsculas, espaços colapsados).
@@ -223,6 +267,206 @@ pub fn build_catalog_profiles(
         ));
     }
     out
+}
+
+/// Verifica se `phrase` (já normalizada) ocorre com limites de palavra em `haystack` (já normalizado).
+pub fn contains_normalized_phrase(haystack: &str, phrase: &str) -> bool {
+    if phrase.is_empty() || haystack.len() < phrase.len() {
+        return false;
+    }
+    let hb = haystack.as_bytes();
+    let pb = phrase.as_bytes();
+    let mut start = 0;
+    while let Some(pos) = haystack[start..].find(phrase) {
+        let idx = start + pos;
+        let left_ok = idx == 0 || hb[idx - 1] == b' ';
+        let end = idx + pb.len();
+        let right_ok = end == hb.len() || hb[end] == b' ';
+        if left_ok && right_ok {
+            return true;
+        }
+        start = idx + 1;
+    }
+    false
+}
+
+/// Pontua e ranqueia as matérias mais próximas do catálogo para um documento.
+/// Combina cosseno TF-IDF, cobertura ponderada do perfil (imune ao tamanho de PDFs longos)
+/// e bônus de match exato por código/nome/sigla no nome do arquivo ou cabeçalho do documento.
+pub fn rank_catalog_candidates(
+    doc: &crate::parser::Tokenized,
+    file_stem: &str,
+    raw_text: &str,
+    catalog: &SubjectCatalog,
+    existing_subject_names: &[String],
+    max_results: usize,
+) -> Vec<crate::models::NewSubjectSuggestion> {
+    if doc.terms.is_empty() || max_results == 0 {
+        return vec![];
+    }
+
+    let indexed = build_catalog_profiles(catalog, existing_subject_names);
+    if indexed.is_empty() {
+        return vec![];
+    }
+
+    let n_docs = (indexed.len() + 1) as f64;
+    let mut df: HashMap<&str, usize> = HashMap::new();
+    for (_, p) in &indexed {
+        for k in p.terms.keys() {
+            *df.entry(k.as_str()).or_insert(0) += 1;
+        }
+    }
+    for k in doc.terms.keys() {
+        *df.entry(k.as_str()).or_insert(0) += 1;
+    }
+    let idf = |term: &str| -> f64 {
+        let d = *df.get(term).unwrap_or(&0) as f64;
+        ((n_docs + 1.0) / (d + 1.0)).ln() + 1.0
+    };
+
+    let tfidf_vec = |raw: &HashMap<String, f64>| -> (HashMap<String, f64>, f64, f64) {
+        let mut v = HashMap::with_capacity(raw.len());
+        let mut norm_sq = 0.0;
+        let mut weight_sum = 0.0;
+        for (k, &tf) in raw {
+            let w = (1.0 + tf.ln()).max(0.0) * idf(k);
+            norm_sq += w * w;
+            weight_sum += w;
+            v.insert(k.clone(), w);
+        }
+        (v, norm_sq.sqrt(), weight_sum)
+    };
+
+    let (doc_vec, doc_norm, _) = tfidf_vec(&doc.terms);
+    if doc_norm == 0.0 {
+        return vec![];
+    }
+
+    let norm_stem = normalize_lookup_key(file_stem);
+    let header_slice: String = raw_text.chars().take(2500).collect();
+    let norm_header = normalize_lookup_key(&header_slice);
+
+    let mut ranked: Vec<(usize, f64, Vec<String>)> = Vec::new();
+    for (idx, p) in &indexed {
+        let entry = &catalog.subjects[*idx];
+        let (p_vec, p_norm, p_w_sum) = tfidf_vec(&p.terms);
+        if p_norm == 0.0 || p_w_sum == 0.0 {
+            continue;
+        }
+
+        let mut dot = 0.0;
+        let mut matched_p_w = 0.0;
+        let mut matched_terms = 0usize;
+        let mut contrib: Vec<(String, f64)> = Vec::new();
+        for (k, &pw) in &p_vec {
+            if let Some(&dw) = doc_vec.get(k) {
+                let c = dw * pw;
+                dot += c;
+                matched_p_w += pw;
+                matched_terms += 1;
+                contrib.push((k.clone(), c));
+            }
+        }
+
+        let cosine = dot / (doc_norm * p_norm);
+        let coverage = matched_p_w / p_w_sum;
+
+        // Bônus por correspondência exata de código, nome completo ou sigla (>= 3 chars)
+        let mut exact_bonus: f64 = 0.0;
+        let mut exact_reason: Option<String> = None;
+
+        if let Some(code) = &entry.code {
+            let nc = normalize_lookup_key(code);
+            if contains_normalized_phrase(&norm_stem, &nc)
+                || contains_normalized_phrase(&norm_header, &nc)
+            {
+                exact_bonus = exact_bonus.max(0.45);
+                exact_reason = Some(code.clone());
+            }
+        }
+        let nname = normalize_lookup_key(&entry.name);
+        if nname.len() >= 5
+            && (contains_normalized_phrase(&norm_stem, &nname)
+                || contains_normalized_phrase(&norm_header, &nname))
+        {
+            exact_bonus = exact_bonus.max(0.40);
+            if exact_reason.is_none() {
+                exact_reason = Some(entry.name.clone());
+            }
+        }
+        for alias in &entry.aliases {
+            let na = normalize_lookup_key(alias);
+            if na.len() < 3 {
+                continue;
+            }
+            if contains_normalized_phrase(&norm_stem, &na) {
+                exact_bonus = exact_bonus.max(0.35);
+                if exact_reason.is_none() {
+                    exact_reason = Some(alias.clone());
+                }
+            } else if na.len() >= 4 && contains_normalized_phrase(&norm_header, &na) {
+                exact_bonus = exact_bonus.max(0.20);
+                if exact_reason.is_none() {
+                    exact_reason = Some(alias.clone());
+                }
+            }
+        }
+
+        let score = (0.45 * cosine + 0.55 * coverage + exact_bonus).min(1.0);
+
+        // Guarda contra ruído (evita inventar matéria em boletos/arquivos sem relação)
+        let passes = exact_bonus > 0.0 || (matched_terms >= 2 && score >= 0.09);
+        if !passes {
+            continue;
+        }
+
+        contrib.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap_or(std::cmp::Ordering::Equal));
+        let mut reasons: Vec<String> = Vec::new();
+        if let Some(er) = exact_reason {
+            reasons.push(er);
+        }
+        for (stem, _) in contrib.into_iter().take(5) {
+            let word = doc.surface.get(&stem).cloned().unwrap_or(stem);
+            if !reasons.iter().any(|r| r.eq_ignore_ascii_case(&word)) {
+                reasons.push(word);
+            }
+            if reasons.len() >= 5 {
+                break;
+            }
+        }
+
+        ranked.push((*idx, score, reasons));
+    }
+
+    ranked.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap_or(std::cmp::Ordering::Equal));
+
+    let second_score = ranked.get(1).map(|r| r.1).unwrap_or(0.0);
+    ranked
+        .into_iter()
+        .take(max_results)
+        .enumerate()
+        .map(|(rank_pos, (idx, score, reasons))| {
+            let entry = &catalog.subjects[idx];
+            let margin = if rank_pos == 0 {
+                (score - second_score).max(0.0)
+            } else {
+                0.0
+            };
+            let confident = rank_pos == 0 && score >= 0.22 && (second_score == 0.0 || margin >= 0.04);
+            crate::models::NewSubjectSuggestion {
+                code: entry.code.clone(),
+                name: entry.name.clone(),
+                aliases: entry.aliases.clone(),
+                keywords: entry.keywords.clone(),
+                color: entry.color.clone(),
+                icon: entry.icon.clone(),
+                score,
+                confident,
+                reasons,
+            }
+        })
+        .collect()
 }
 
 #[cfg(test)]

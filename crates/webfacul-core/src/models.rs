@@ -109,6 +109,7 @@ pub struct NewSubjectSuggestion {
     pub color: String,
     pub icon: String,
     pub score: f64,
+    pub confident: bool,
     pub reasons: Vec<String>,
 }
 
@@ -140,6 +141,7 @@ pub struct ParseSuggestion {
     pub reasons: Vec<String>,
     pub duplicate: Option<DuplicateInfo>,
     pub suggested_new_subject: Option<NewSubjectSuggestion>,
+    pub suggested_new_subjects: Vec<NewSubjectSuggestion>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

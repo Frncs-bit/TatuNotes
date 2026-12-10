@@ -9,17 +9,14 @@ use sha2::{Digest, Sha256};
 use uuid::Uuid;
 
 use crate::catalog::{
-    build_catalog_profiles, catalog_entry_terms, custom_catalog_path, load_active_catalog,
-    match_existing_subject_to_catalog, validate_catalog_json,
+    catalog_entry_terms, custom_catalog_path, load_active_catalog,
+    match_existing_subject_to_catalog, rank_catalog_candidates, validate_catalog_json,
 };
 use crate::models::{
-    CatalogSummary, CoreError, CoreResult, DuplicateInfo, Item, ItemKind, NewSubjectSuggestion,
-    ParseSuggestion, Semester, Subject, SyncReport,
+    CatalogSummary, CoreError, CoreResult, DuplicateInfo, Item, ItemKind, ParseSuggestion,
+    Semester, Subject, SyncReport,
 };
-use crate::parser::{
-    classify, classify_with_thresholds, extract_pdf_text, merge_terms, tokenize, SubjectProfile,
-    CATALOG_MIN_MARGIN, CATALOG_MIN_SCORE,
-};
+use crate::parser::{classify, extract_pdf_text, merge_terms, tokenize, SubjectProfile};
 
 const RECENT_MAX: usize = 7;
 
@@ -1304,43 +1301,17 @@ impl Library {
         let (subjects, profiles) = self.build_subject_profiles(semester_id)?;
         let cls = classify(&doc_tok, &profiles);
 
-        // Estágio 2: se não houve match confiante com matérias já criadas (ou semestre vazio),
-        // consulta o Catálogo Padrão para sugerir a criação de uma nova matéria.
-        let mut suggested_new_subject = None;
-        if !cls.confident && !doc_tok.terms.is_empty() {
+        // Estágio 2: o catálogo padrão (mesclado com o local) só é ignorado quando há
+        // convergência garantida (`cls.confident`) para um diretório que já existe no semestre.
+        // Caso contrário (convergência moderada, fraca ou semestre vazio), sugere as opções mais próximas.
+        let suggested_new_subjects = if !cls.confident && !doc_tok.terms.is_empty() {
             let (catalog, _) = load_active_catalog(&self.root);
             let existing_names: Vec<String> = subjects.iter().map(|s| s.name.clone()).collect();
-            let cat_indexed = build_catalog_profiles(&catalog, &existing_names);
-            let cat_profiles: Vec<SubjectProfile> = cat_indexed.iter().map(|(_, p)| SubjectProfile {
-                id: p.id.clone(),
-                name: p.name.clone(),
-                terms: p.terms.clone(),
-            }).collect();
-            let cat_cls = classify_with_thresholds(
-                &doc_tok,
-                &cat_profiles,
-                CATALOG_MIN_SCORE,
-                CATALOG_MIN_MARGIN,
-            );
-            if cat_cls.confident {
-                if let Some(idx_str) = cat_cls.subject_id {
-                    if let Ok(idx) = idx_str.parse::<usize>() {
-                        if let Some(entry) = catalog.subjects.get(idx) {
-                            suggested_new_subject = Some(NewSubjectSuggestion {
-                                code: entry.code.clone(),
-                                name: entry.name.clone(),
-                                aliases: entry.aliases.clone(),
-                                keywords: entry.keywords.clone(),
-                                color: entry.color.clone(),
-                                icon: entry.icon.clone(),
-                                score: cat_cls.score,
-                                reasons: cat_cls.reasons,
-                            });
-                        }
-                    }
-                }
-            }
-        }
+            rank_catalog_candidates(&doc_tok, stem_name, &raw_text, &catalog, &existing_names, 3)
+        } else {
+            vec![]
+        };
+        let suggested_new_subject = suggested_new_subjects.first().cloned();
 
         Ok(ParseSuggestion {
             file_path: file_path.to_string_lossy().to_string(),
@@ -1357,6 +1328,7 @@ impl Library {
             reasons: cls.reasons,
             duplicate,
             suggested_new_subject,
+            suggested_new_subjects,
         })
     }
 
@@ -1379,7 +1351,7 @@ impl Library {
         }
         let pretty = serde_json::to_string_pretty(&cat)?;
         fs::write(&path, pretty.as_bytes())?;
-        Ok(cat.summary(true))
+        Ok(self.get_catalog_summary())
     }
 
     pub fn reset_catalog(&self) -> CoreResult<CatalogSummary> {
@@ -1630,10 +1602,14 @@ mod tests {
         }"#;
         let summary_custom = lib.import_catalog_json(custom_json).unwrap();
         assert!(summary_custom.custom);
-        assert_eq!(summary_custom.subject_count, 1);
+        assert!(
+            summary_custom.subject_count >= 100,
+            "catálogo local deve mesclar sobre o padrão sem descartá-lo"
+        );
 
         let sem = lib.create_semester("2026.2").unwrap();
         let src_dir = tempdir().unwrap();
+        // Local customizado tem prioridade e funciona
         let doc = src_dir.path().join("resumo_anatomia.md");
         fs::write(&doc, "Resumo de Anatomia Humana: osteologia, miologia, osso e músculo.").unwrap();
         let sug = lib.analyze_file(&sem.id, &doc).unwrap();
@@ -1641,6 +1617,21 @@ mod tests {
             sug.suggested_new_subject.as_ref().map(|s| s.name.as_str()),
             Some("Anatomia Humana")
         );
+
+        // E o padrão UFC continua ativo mesmo com catálogo local importado
+        let ufc_doc = src_dir.path().join("lista_01.md");
+        let filler = "Texto geral de aula exemplo observacao importante aluno turma semestre atividade ".repeat(40);
+        fs::write(
+            &ufc_doc,
+            format!("{filler}\nSQL, normalização 1fn 2fn 3fn bcnf, modelo relacional, chave primária, chave estrangeira, álgebra relacional, join.\n"),
+        )
+        .unwrap();
+        let sug_ufc = lib.analyze_file(&sem.id, &ufc_doc).unwrap();
+        assert_eq!(
+            sug_ufc.suggested_new_subject.as_ref().map(|s| s.name.as_str()),
+            Some("Fundamentos de Bancos de Dados")
+        );
+        assert!(!sug_ufc.suggested_new_subjects.is_empty());
 
         let reset = lib.reset_catalog().unwrap();
         assert!(!reset.custom);
