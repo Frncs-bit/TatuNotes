@@ -12,6 +12,14 @@
 
 ## LOG
 
+### 2026-12-10 | Sprint 2 — Fila deslizante de 8 documentos + comandos async | `sprint/2-sort-lote`
+- commits: `a66fa33` `Fix: fila deslizante de 8 arquivos, comandos async e limite de 25MB em PDF para evitar crash em pastas grandes em storage.rs, lib.rs e forms.ts`
+- delta:
+  - `crates/webfacul-core/src/{models,storage}.rs`: novo `scan_folder` (`FolderScanListing`) listando apenas caminhos suportados sem extrair texto nem hash; `parser.rs` limita extração `pdf-extract` a 25 MB para evitar OOM em PDFs gigantes.
+  - `src-tauri/src/lib.rs`: `analyze_file`, `scan_folder` e `analyze_folder` convertidos para `async fn` (executam fora da thread principal da UI).
+  - `src/ui/forms.ts`, `src/views/home.ts`, `src/tauri.ts`, `src/repo.ts`, `src/styles.css`: `batchStackDialog` agora opera em janela deslizante de no máximo `8` documentos prontos (`BATCH_QUEUE_LIMIT = 8`), preenchendo 1 novo arquivo em background sempre que o usuário aceita/pula um card, e fazendo streaming 1-por-1 no `Aceitar todos`.
+- tests: `cargo test -p webfacul-core` (14/14 PASS), `cargo check --workspace` (PASS), `npx.cmd tsc --noEmit` (PASS), `npm run build` (PASS)
+
 ### 2026-12-10 | Sprint 2 — Organização de pasta em lote (Popups em Stack + Aceitar todos) & README de portfólio | `sprint/2-sort-lote`
 - commits:
   - `9e533f0` `Chore: adicionar README.md de portifolio detalhando arquitetura e algoritmo em README.md e Architecture.md` (em `sprint/2-banco-padrao`, herdado)
