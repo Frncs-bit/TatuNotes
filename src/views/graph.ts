@@ -28,6 +28,7 @@ import {
 import { confirmDialog } from '../ui/dialogs';
 import { downloadBlob, esc, toast } from '../ui/dom';
 import { icon } from '../ui/icons';
+import { getThemeCanvasPalette } from '../ui/theme';
 
 type DisplayMode = 'bridges' | 'all' | 'prereqs';
 
@@ -91,7 +92,7 @@ export async function graphView(root: HTMLElement): Promise<(() => void) | void>
       <div class="graph-toolbar">
         <label class="search graph-search">
           ${icon.search}
-          <input id="g-search" type="search" placeholder="Buscar matéria, código ou termo (ex.: vetor, CK0443, FBD)…" autocomplete="off">
+          <input id="g-search" class="field" type="search" placeholder="Buscar matéria, código ou termo (aguarda 1,5s)…" autocomplete="off">
         </label>
         <div class="chips" role="group" aria-label="Modo do grafo">
           <button type="button" class="chip" data-mode="bridges" aria-pressed="true">Overview (Pontes + Locais)</button>
@@ -356,9 +357,10 @@ export async function graphView(root: HTMLElement): Promise<(() => void) | void>
     rafId = 0;
     if (destroyed) return;
 
+    const pal = getThemeCanvasPalette();
     ctx.save();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.fillStyle = '#F5F0E6';
+    ctx.fillStyle = pal.bg;
     ctx.fillRect(0, 0, width, height);
 
     ctx.translate(width / 2 + transform.x, height / 2 + transform.y);
@@ -407,7 +409,7 @@ export async function graphView(root: HTMLElement): Promise<(() => void) | void>
       if (l.kind === 'prereq') {
         ctx.save();
         ctx.setLineDash([5 / transform.k, 4 / transform.k]);
-        ctx.strokeStyle = edgeHot ? 'rgba(84, 105, 62, 0.55)' : 'rgba(140, 123, 107, 0.12)';
+        ctx.strokeStyle = edgeHot ? pal.prereqStroke : 'rgba(140, 123, 107, 0.12)';
         ctx.lineWidth = (edgeHot ? 1.5 : 0.8) / transform.k;
         ctx.beginPath();
         ctx.moveTo(s.x, s.y);
@@ -425,7 +427,7 @@ export async function graphView(root: HTMLElement): Promise<(() => void) | void>
           const tipY = t.y - uy * (t.radius + 3);
           const ah = 6 / transform.k;
           ctx.setLineDash([]);
-          ctx.fillStyle = 'rgba(84, 105, 62, 0.72)';
+          ctx.fillStyle = pal.prereqArrow;
           ctx.beginPath();
           ctx.moveTo(tipX, tipY);
           ctx.lineTo(tipX - ux * ah - uy * ah * 0.5, tipY - uy * ah + ux * ah * 0.5);
@@ -439,10 +441,10 @@ export async function graphView(root: HTMLElement): Promise<(() => void) | void>
         const baseWidth = Math.max(0.7, Math.min(3.8, (l.weight - 1.2) * 0.72));
         ctx.strokeStyle = isLocalEdge
           ? edgeHot
-            ? 'rgba(194, 112, 61, 0.72)'
+            ? pal.edgeLocal
             : 'rgba(194, 112, 61, 0.14)'
           : edgeHot
-            ? 'rgba(142, 115, 91, 0.34)'
+            ? pal.edgeDefault
             : 'rgba(142, 115, 91, 0.06)';
         ctx.lineWidth = (edgeHot ? baseWidth : baseWidth * 0.6) / transform.k;
         ctx.beginPath();
@@ -461,27 +463,27 @@ export async function graphView(root: HTMLElement): Promise<(() => void) | void>
 
       ctx.beginPath();
       ctx.arc(n.x, n.y, n.radius, 0, Math.PI * 2);
-      ctx.fillStyle = n.color;
+      ctx.fillStyle = n.kind === 'term' ? (n.isLocal ? pal.localAccent : pal.inkMuted) : n.color;
       ctx.fill();
 
       if (n.kind === 'subject') {
         if (n.isLocal || isSelected) {
           ctx.lineWidth = (isSelected ? 3.2 : 2.2) / transform.k;
-          ctx.strokeStyle = isSelected ? '#332820' : '#FCF9F3';
+          ctx.strokeStyle = isSelected ? pal.haloStroke : pal.surface;
           ctx.stroke();
           ctx.beginPath();
           ctx.arc(n.x, n.y, n.radius + 2.6 / transform.k, 0, Math.PI * 2);
           ctx.lineWidth = 1.6 / transform.k;
-          ctx.strokeStyle = isSelected ? '#C2703D' : '#332820';
+          ctx.strokeStyle = isSelected ? pal.localAccent : pal.haloStroke;
           ctx.stroke();
         } else {
           ctx.lineWidth = 1.1 / transform.k;
-          ctx.strokeStyle = 'rgba(252, 249, 243, 0.85)';
+          ctx.strokeStyle = pal.surface;
           ctx.stroke();
         }
       } else if (n.isLocal || isSelected) {
         ctx.lineWidth = 1.5 / transform.k;
-        ctx.strokeStyle = isSelected ? '#332820' : '#FCF9F3';
+        ctx.strokeStyle = isSelected ? pal.haloStroke : pal.surface;
         ctx.stroke();
       }
     }
@@ -507,11 +509,10 @@ export async function graphView(root: HTMLElement): Promise<(() => void) | void>
       const text = n.kind === 'subject' ? n.shortLabel : n.label;
       const y = n.y + n.radius + 3 / transform.k;
 
-      // Contorno sutil creme para contraste
       ctx.lineWidth = 3 / transform.k;
-      ctx.strokeStyle = 'rgba(245, 240, 230, 0.92)';
+      ctx.strokeStyle = pal.labelOutline;
       ctx.strokeText(text, n.x, y);
-      ctx.fillStyle = n.kind === 'subject' ? '#332820' : n.isLocal ? '#8C3F19' : '#6B5B4E';
+      ctx.fillStyle = n.kind === 'subject' ? pal.ink : n.isLocal ? pal.localLabel : pal.inkSoft;
       ctx.fillText(text, n.x, y);
     }
 
@@ -943,14 +944,37 @@ export async function graphView(root: HTMLElement): Promise<(() => void) | void>
   });
 
   const searchInput = root.querySelector<HTMLInputElement>('#g-search')!;
-  searchInput.addEventListener('input', () => {
+  const SEARCH_DEBOUNCE_MS = 1500;
+  let searchTimer = 0;
+
+  const applySearchNow = () => {
+    clearTimeout(searchTimer);
+    searchTimer = 0;
     searchQuery = searchInput.value;
     buildScene(true);
     const q = normStr(searchQuery);
     if (q.length >= 2) {
-      const exact = nodes.find((n) => normStr(n.label) === q || normStr(n.shortLabel) === q)
-        ?? nodes.find((n) => normStr(n.label).includes(q));
+      const exact =
+        nodes.find((n) => normStr(n.label) === q || normStr(n.shortLabel) === q) ??
+        nodes.find((n) => normStr(n.label).includes(q));
       if (exact) centerOnNode(exact);
+    }
+  };
+
+  searchInput.addEventListener('input', () => {
+    clearTimeout(searchTimer);
+    if (!searchInput.value.trim()) {
+      applySearchNow();
+      return;
+    }
+    statsEl.textContent = 'Aguardando pausa na digitação (1,5s)…';
+    searchTimer = window.setTimeout(applySearchNow, SEARCH_DEBOUNCE_MS);
+  });
+
+  searchInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      applySearchNow();
     }
   });
 
@@ -1020,6 +1044,9 @@ export async function graphView(root: HTMLElement): Promise<(() => void) | void>
     renderInspector();
   });
 
+  const onThemeChange = () => scheduleDraw();
+  window.addEventListener('wf:theme', onThemeChange);
+
   const ro = new ResizeObserver(resizeCanvas);
   ro.observe(stage);
   resizeCanvas();
@@ -1028,6 +1055,8 @@ export async function graphView(root: HTMLElement): Promise<(() => void) | void>
 
   return () => {
     destroyed = true;
+    clearTimeout(searchTimer);
+    window.removeEventListener('wf:theme', onThemeChange);
     sim?.stop();
     if (rafId) cancelAnimationFrame(rafId);
     ro.disconnect();

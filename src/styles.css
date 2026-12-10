@@ -488,7 +488,7 @@ a {
   width: 32px;
   height: 32px;
   border-radius: 11px;
-  background: color-mix(in srgb, var(--subject, var(--c-moss)) 16%, #fff);
+  background: color-mix(in srgb, var(--subject, var(--c-moss)) 22%, var(--c-surface));
   color: var(--subject, var(--c-moss));
   flex-shrink: 0;
 }
@@ -738,7 +738,7 @@ a {
   padding: 0.62rem 0.85rem;
   border-radius: var(--r-sm);
   border: 1.5px solid var(--c-border);
-  background: #fffdf8;
+  background: var(--c-surface);
   color: var(--c-ink);
   font-size: 0.95rem;
   transition: border-color 0.16s var(--ease), box-shadow 0.16s var(--ease);
@@ -746,7 +746,7 @@ a {
 
 .field:focus {
   border-color: var(--c-moss);
-  box-shadow: 0 0 0 3px rgb(84 105 62 / 0.15);
+  box-shadow: 0 0 0 3px var(--c-moss-soft);
   outline: none;
 }
 
@@ -757,6 +757,14 @@ a {
   background-repeat: no-repeat;
   background-position: right 0.7rem center;
   cursor: pointer;
+}
+
+:root[data-theme='lazuli'] .select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23c0dde1' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+
+:root[data-theme='grimorio'] .select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23d8c19b' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 }
 
 .field-label {
@@ -935,6 +943,7 @@ button.crumb:hover {
 }
 
 .search {
+  display: block;
   position: relative;
   max-width: 420px;
 }
@@ -948,7 +957,8 @@ button.crumb:hover {
   pointer-events: none;
 }
 
-.search .field {
+.search .field,
+.search input {
   padding-left: 2.5rem;
   border-radius: var(--r-pill);
 }
@@ -1435,7 +1445,7 @@ dialog::backdrop {
   height: 42px;
   border-radius: 12px;
   border: 1.5px solid var(--c-border);
-  background: #fffdf8;
+  background: var(--c-surface);
   color: var(--c-ink-soft);
   cursor: pointer;
   transition: background 0.15s var(--ease), border-color 0.15s var(--ease);
@@ -1850,8 +1860,8 @@ dialog::backdrop {
 /* ---------- Visualização do Grafo Bipartido (#/grafo) ---------- */
 .graph-page {
   display: grid;
-  gap: 0.9rem;
-  height: calc(100vh - 3.2rem);
+  gap: 0.85rem;
+  min-height: calc(100vh - 2.4rem);
   grid-template-rows: auto auto 1fr;
 }
 
@@ -1878,15 +1888,16 @@ dialog::backdrop {
 }
 
 .graph-search {
-  flex: 1 1 260px;
-  max-width: 420px;
+  flex: 1 1 280px;
+  max-width: 440px;
 }
 
 .graph-layout {
   display: grid;
-  grid-template-columns: 1fr 330px;
+  grid-template-columns: 1fr 312px;
   gap: 0.9rem;
   min-height: 0;
+  align-items: stretch;
 }
 
 .graph-stage {
@@ -1895,7 +1906,8 @@ dialog::backdrop {
   border: 1px solid var(--c-border-strong);
   border-radius: var(--r-md);
   overflow: hidden;
-  min-height: 440px;
+  min-height: 600px;
+  height: calc(100vh - 175px);
   box-shadow: var(--shadow-sm);
 }
 
@@ -1916,8 +1928,9 @@ dialog::backdrop {
   display: flex;
   align-items: center;
   gap: 0.35rem;
-  background: rgba(252, 249, 243, 0.92);
-  border: 1px solid var(--c-border);
+  background: var(--c-glass);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--c-border-strong);
   border-radius: var(--r-md);
   padding: 0.25rem;
   box-shadow: var(--shadow-sm);
@@ -1933,8 +1946,9 @@ dialog::backdrop {
   padding: 0.4rem 0.7rem;
   font-size: 0.76rem;
   color: var(--c-ink-soft);
-  background: rgba(252, 249, 243, 0.92);
-  border: 1px solid var(--c-border);
+  background: var(--c-glass);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--c-border-strong);
   border-radius: var(--r-md);
 }
 
@@ -1982,8 +1996,9 @@ dialog::backdrop {
   padding: 0.25rem 0.65rem;
   font-size: 0.76rem;
   color: var(--c-ink-soft);
-  background: rgba(252, 249, 243, 0.92);
-  border: 1px solid var(--c-border);
+  background: var(--c-glass);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--c-border-strong);
   border-radius: var(--r-pill);
 }
 
@@ -2627,6 +2642,65 @@ dialog::backdrop {
   border: 1px solid var(--c-border-strong);
   background: var(--c-surface);
   color: var(--c-ink);
+}
+
+/* ---------- Polimento de alinhamento, ícones e foco acessível (Iteração 3) ---------- */
+.icon {
+  display: inline-block;
+  width: 1.125em;
+  height: 1.125em;
+  vertical-align: middle;
+  flex-shrink: 0;
+}
+
+.btn,
+.icon-btn,
+.nav-link,
+.chip,
+.theme-card,
+.gi-jump {
+  line-height: 1.25;
+}
+
+.section-head {
+  align-items: center;
+}
+
+.section-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+}
+
+.gi-add-row .field,
+.gi-add-row .gi-w-input,
+.gi-add-row .btn {
+  height: 36px;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+.gi-kw-row .icon-btn.sm {
+  width: 26px;
+  height: 26px;
+}
+
+.note-page-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.head-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+:is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--c-moss);
+  outline-offset: 2px;
 }
 
 .suggest-reasons {
