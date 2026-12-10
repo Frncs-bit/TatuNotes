@@ -182,7 +182,39 @@ pub fn normalize_lookup_key(s: &str) -> String {
     stripped.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
-/// Encontra a entrada do catálogo correspondente a uma matéria já criada pelo usuário
+/// Termos genéricos demais para casar famílias inteiras por palavra única.
+const GENERIC_FAMILY_WORDS: &[&str] = &[
+    "sistemas",
+    "sistema",
+    "programacao",
+    "introducao",
+    "topicos",
+    "teoria",
+    "fundamentos",
+    "analise",
+    "desenvolvimento",
+    "engenharia",
+    "projeto",
+    "dados",
+    "computacao",
+    "software",
+    "linguagens",
+    "linguagem",
+    "tecnicas",
+    "banco",
+    "bancos",
+];
+
+fn strip_level_suffix(norm: &str) -> &str {
+    for suffix in [" iv", " iii", " ii", " i", " 4", " 3", " 2", " 1"] {
+        if let Some(base) = norm.strip_suffix(suffix) {
+            return base.trim();
+        }
+    }
+    norm
+}
+
+/// Encontra a entrada exata do catálogo correspondente a uma matéria já criada pelo usuário
 /// (por nome normalizado, código ou sigla/alias).
 pub fn match_existing_subject_to_catalog<'a>(
     subject_name: &str,
@@ -212,6 +244,59 @@ pub fn match_existing_subject_to_catalog<'a>(
     None
 }
 
+/// Encontra a(s) entrada(s) do catálogo representadas por uma pasta existente do usuário.
+/// Além do match exato, reconhece nomes de família (ex.: "Métodos Numéricos" ou "Métodos"
+/// representa tanto "Métodos Numéricos I" quanto "Métodos Numéricos II").
+pub fn match_existing_subjects_to_catalog_family<'a>(
+    subject_name: &str,
+    catalog: &'a SubjectCatalog,
+) -> Vec<&'a CatalogSubject> {
+    if let Some(exact) = match_existing_subject_to_catalog(subject_name, catalog) {
+        return vec![exact];
+    }
+    let needle = normalize_lookup_key(subject_name);
+    if needle.len() < 4 || GENERIC_FAMILY_WORDS.contains(&needle.as_str()) {
+        return vec![];
+    }
+
+    let needle_base = strip_level_suffix(&needle);
+    let needle_tokens: Vec<&str> = needle_base
+        .split_whitespace()
+        .filter(|t| t.len() >= 3 && !matches!(*t, "de" | "da" | "do" | "das" | "dos" | "em" | "para" | "com"))
+        .collect();
+    if needle_tokens.is_empty() {
+        return vec![];
+    }
+    if needle_tokens.len() == 1 && (needle_tokens[0].len() < 5 || GENERIC_FAMILY_WORDS.contains(&needle_tokens[0])) {
+        return vec![];
+    }
+
+    let mut base_matches = Vec::new();
+    let mut token_matches = Vec::new();
+    for entry in &catalog.subjects {
+        let entry_norm = normalize_lookup_key(&entry.name);
+        let entry_base = strip_level_suffix(&entry_norm);
+        if entry_base == needle_base {
+            base_matches.push(entry);
+            continue;
+        }
+        let all_in_name = needle_tokens
+            .iter()
+            .all(|t| contains_normalized_phrase(&entry_norm, t));
+        if all_in_name {
+            token_matches.push(entry);
+        }
+    }
+
+    if !base_matches.is_empty() {
+        return base_matches;
+    }
+    if (1..=4).contains(&token_matches.len()) {
+        return token_matches;
+    }
+    vec![]
+}
+
 /// Constrói o mapa de termos TF ponderado para uma entrada do catálogo.
 pub fn catalog_entry_terms(entry: &CatalogSubject) -> HashMap<String, f64> {
     let mut terms = HashMap::new();
@@ -231,7 +316,7 @@ pub fn catalog_entry_terms(entry: &CatalogSubject) -> HashMap<String, f64> {
 }
 
 /// Constrói os perfis do catálogo para classificação em Estágio 2,
-/// excluindo matérias cujo nome/alias já corresponda a alguma matéria do semestre atual.
+/// excluindo matérias cujo nome/alias ou família já corresponda a alguma pasta existente no semestre.
 pub fn build_catalog_profiles(
     catalog: &SubjectCatalog,
     existing_subject_names: &[String],
@@ -242,9 +327,18 @@ pub fn build_catalog_profiles(
         .filter(|s| !s.is_empty())
         .collect();
 
+    let mut family_excluded_names: HashSet<String> = HashSet::new();
+    for existing_name in existing_subject_names {
+        for matched in match_existing_subjects_to_catalog_family(existing_name, catalog) {
+            family_excluded_names.insert(normalize_lookup_key(&matched.name));
+        }
+    }
+
     let mut out = Vec::with_capacity(catalog.subjects.len());
     for (idx, entry) in catalog.subjects.iter().enumerate() {
-        let already_exists = existing_keys.contains(&normalize_lookup_key(&entry.name))
+        let entry_name_key = normalize_lookup_key(&entry.name);
+        let already_exists = existing_keys.contains(&entry_name_key)
+            || family_excluded_names.contains(&entry_name_key)
             || entry
                 .code
                 .as_deref()
@@ -292,10 +386,11 @@ pub fn contains_normalized_phrase(haystack: &str, phrase: &str) -> bool {
 
 /// Pontua e ranqueia as matérias mais próximas do catálogo para um documento.
 /// Combina cosseno TF-IDF, cobertura ponderada do perfil (imune ao tamanho de PDFs longos)
-/// e bônus de match exato por código/nome/sigla no nome do arquivo ou cabeçalho do documento.
+/// e bônus de match exato por código/nome/sigla no título do arquivo e nas 10 primeiras linhas.
 pub fn rank_catalog_candidates(
     doc: &crate::parser::Tokenized,
     file_stem: &str,
+    first_10_lines: &str,
     raw_text: &str,
     catalog: &SubjectCatalog,
     existing_subject_names: &[String],
@@ -344,6 +439,7 @@ pub fn rank_catalog_candidates(
     }
 
     let norm_stem = normalize_lookup_key(file_stem);
+    let norm_top10 = normalize_lookup_key(first_10_lines);
     let header_slice: String = raw_text.chars().take(2500).collect();
     let norm_header = normalize_lookup_key(&header_slice);
 
@@ -372,27 +468,42 @@ pub fn rank_catalog_candidates(
         let cosine = dot / (doc_norm * p_norm);
         let coverage = matched_p_w / p_w_sum;
 
-        // Bônus por correspondência exata de código, nome completo ou sigla (>= 3 chars)
+        // Bônus por correspondência exata:
+        // - Código ou nome específico nas 10 primeiras linhas -> peso triplicado (bônus máximo)
+        // - Nome/código/sigla no título do arquivo -> peso elevado
         let mut exact_bonus: f64 = 0.0;
         let mut exact_reason: Option<String> = None;
 
         if let Some(code) = &entry.code {
             let nc = normalize_lookup_key(code);
-            if contains_normalized_phrase(&norm_stem, &nc)
-                || contains_normalized_phrase(&norm_header, &nc)
-            {
+            if contains_normalized_phrase(&norm_top10, &nc) {
+                exact_bonus = exact_bonus.max(0.75);
+                exact_reason = Some(code.clone());
+            } else if contains_normalized_phrase(&norm_stem, &nc) {
+                exact_bonus = exact_bonus.max(0.60);
+                exact_reason = Some(code.clone());
+            } else if contains_normalized_phrase(&norm_header, &nc) {
                 exact_bonus = exact_bonus.max(0.45);
                 exact_reason = Some(code.clone());
             }
         }
         let nname = normalize_lookup_key(&entry.name);
-        if nname.len() >= 5
-            && (contains_normalized_phrase(&norm_stem, &nname)
-                || contains_normalized_phrase(&norm_header, &nname))
-        {
-            exact_bonus = exact_bonus.max(0.40);
-            if exact_reason.is_none() {
-                exact_reason = Some(entry.name.clone());
+        if nname.len() >= 5 {
+            if contains_normalized_phrase(&norm_top10, &nname) {
+                exact_bonus = exact_bonus.max(0.72);
+                if exact_reason.is_none() {
+                    exact_reason = Some(entry.name.clone());
+                }
+            } else if contains_normalized_phrase(&norm_stem, &nname) {
+                exact_bonus = exact_bonus.max(0.60);
+                if exact_reason.is_none() {
+                    exact_reason = Some(entry.name.clone());
+                }
+            } else if contains_normalized_phrase(&norm_header, &nname) {
+                exact_bonus = exact_bonus.max(0.40);
+                if exact_reason.is_none() {
+                    exact_reason = Some(entry.name.clone());
+                }
             }
         }
         for alias in &entry.aliases {
@@ -401,12 +512,17 @@ pub fn rank_catalog_candidates(
                 continue;
             }
             if contains_normalized_phrase(&norm_stem, &na) {
-                exact_bonus = exact_bonus.max(0.35);
+                exact_bonus = exact_bonus.max(0.45);
+                if exact_reason.is_none() {
+                    exact_reason = Some(alias.clone());
+                }
+            } else if na.len() >= 4 && contains_normalized_phrase(&norm_top10, &na) {
+                exact_bonus = exact_bonus.max(0.14);
                 if exact_reason.is_none() {
                     exact_reason = Some(alias.clone());
                 }
             } else if na.len() >= 4 && contains_normalized_phrase(&norm_header, &na) {
-                exact_bonus = exact_bonus.max(0.20);
+                exact_bonus = exact_bonus.max(0.08);
                 if exact_reason.is_none() {
                     exact_reason = Some(alias.clone());
                 }
@@ -467,6 +583,56 @@ pub fn rank_catalog_candidates(
             }
         })
         .collect()
+}
+
+/// Pontua rapidamente a familiaridade de um título de arquivo (sem I/O) contra pastas existentes e o catálogo.
+/// Usado na pré-análise em lotes de 50 títulos para ordenar a fila do mais claro para o menos claro.
+pub fn score_title_familiarity(
+    file_stem: &str,
+    existing_subject_names: &[String],
+    catalog: &SubjectCatalog,
+) -> f64 {
+    let norm_stem = normalize_lookup_key(file_stem);
+    if norm_stem.is_empty() {
+        return 0.0;
+    }
+    let mut best: f64 = 0.0;
+
+    // 1. Match direto com pastas já existentes no semestre (maior prioridade)
+    for name in existing_subject_names {
+        let nn = normalize_lookup_key(name);
+        if nn.len() >= 3 && contains_normalized_phrase(&norm_stem, &nn) {
+            best = best.max(1.0);
+        }
+    }
+
+    // 2. Match com código, nome ou sigla do catálogo
+    for entry in &catalog.subjects {
+        if let Some(code) = &entry.code {
+            let nc = normalize_lookup_key(code);
+            if !nc.is_empty() && contains_normalized_phrase(&norm_stem, &nc) {
+                best = best.max(0.95);
+            }
+        }
+        let nn = normalize_lookup_key(&entry.name);
+        if nn.len() >= 5 && contains_normalized_phrase(&norm_stem, &nn) {
+            best = best.max(0.90);
+        }
+        for alias in &entry.aliases {
+            let na = normalize_lookup_key(alias);
+            if na.len() >= 3 && contains_normalized_phrase(&norm_stem, &na) {
+                best = best.max(0.80);
+            }
+        }
+        for kw in &entry.keywords {
+            let nk = normalize_lookup_key(kw);
+            if nk.len() >= 4 && contains_normalized_phrase(&norm_stem, &nk) {
+                best = best.max(0.45);
+            }
+        }
+    }
+
+    best
 }
 
 #[cfg(test)]

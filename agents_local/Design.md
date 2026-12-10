@@ -17,7 +17,7 @@
 | Markdown / Code highlight | `renderMarkdownInto`, `highlightCodeFile`, `codeLanguageLabel`, `setSanitizedHTML` | `src/ui/markdown.ts` |
 | Live Preview Markdown + KaTeX | `mountMarkdownEditor` (CodeMirror 6 Obsidian-style: active line reveals raw syntax, inactive lines render `.cm-h1..4`, `.cm-task-box`, `.cm-math-widget`) | `src/ui/editor.ts` |
 | Fuzzy search | `fuzzyMatch` (Damerau-Levenshtein + subsequence) | `src/ui/fuzzy.ts` |
-| Toast / escape / selectors / format / download | `toast`, `esc`, `$`, `$$`, `fmtDate`, `fmtBytes`, `greeting`, `downloadBlob`, `extFor` | `src/ui/dom.ts` |
+| Toast / escape / selectors / format / download | `toast`, `toastWithAction`, `esc`, `$`, `$$`, `fmtDate`, `fmtBytes`, `greeting`, `downloadBlob`, `extFor` | `src/ui/dom.ts` |
 | SVG icons / subject colors / empty illustration | `icon.*`, `kindIcon`, `natureIcon`, `NATURE_ICONS`, `SUBJECT_COLORS`, `foliage` | `src/ui/icons.ts` |
 | Media thumb / viewer | `thumbHTML` (`<wf-thumb>`), `renderViewer`, `disposeViewer`, `nativePdf` | `src/ui/viewer.ts` |
 | Breadcrumb | `trailFor`, `breadcrumbHTML`, `wireBreadcrumb` | `src/ui/breadcrumb.ts` |

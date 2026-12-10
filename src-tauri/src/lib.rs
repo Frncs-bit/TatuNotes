@@ -4,7 +4,10 @@ use std::sync::Mutex;
 
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager, State};
-use webfacul_core::{BatchScanResult, CatalogSummary, FolderScanListing, Item, Library, ParseSuggestion, Semester, Subject, SyncReport};
+use webfacul_core::{
+    BatchScanResult, BatchUndoReport, BatchUndoRequest, CatalogSummary, FolderScanListing, Item,
+    Library, ParseSuggestion, Semester, Subject, SyncReport,
+};
 
 struct AppState {
     library: Mutex<Option<Library>>,
@@ -371,12 +374,32 @@ async fn analyze_file(
 }
 
 #[tauri::command]
+async fn analyze_file_batch(
+    state: State<'_, AppState>,
+    semester_id: String,
+    file_path: String,
+) -> Result<ParseSuggestion, String> {
+    with_lib(&state, |lib| lib.analyze_file_batch(&semester_id, Path::new(&file_path)))
+}
+
+#[tauri::command]
 async fn scan_folder(
     state: State<'_, AppState>,
+    semester_id: String,
     folder_path: String,
     recursive: bool,
 ) -> Result<FolderScanListing, String> {
-    with_lib(&state, |lib| lib.scan_folder(Path::new(&folder_path), recursive))
+    with_lib(&state, |lib| {
+        lib.scan_folder_for_semester(&semester_id, Path::new(&folder_path), recursive)
+    })
+}
+
+#[tauri::command]
+async fn undo_batch_action(
+    state: State<'_, AppState>,
+    request: BatchUndoRequest,
+) -> Result<BatchUndoReport, String> {
+    with_lib(&state, |lib| lib.undo_batch_action(&request))
 }
 
 #[tauri::command]
@@ -455,7 +478,9 @@ pub fn run() {
             push_recent,
             get_recent,
             analyze_file,
+            analyze_file_batch,
             scan_folder,
+            undo_batch_action,
             analyze_folder,
             get_catalog_summary,
             export_catalog_json,

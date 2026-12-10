@@ -6,14 +6,18 @@ import {
 import { deleteBlob, fileKey, loadBlob, revokeURL, saveBlob, thumbKey } from './files';
 import { imageThumbnail, pdfThumbnail } from './pdf';
 import {
+  analyzeFileBatch as tauriAnalyzeFileBatch,
   analyzeFolder as tauriAnalyzeFolder,
   type BatchScanResult,
+  type BatchUndoReport,
+  type BatchUndoRequest,
   type FolderScanListing,
   invoke,
   isTauri,
   type ParseSuggestion,
   scanFolder as tauriScanFolder,
   type SyncReport,
+  undoBatchAction as tauriUndoBatchAction,
 } from './tauri';
 import { ytTitle } from './youtube';
 
@@ -161,8 +165,16 @@ export async function analyzeFile(semesterId: string, filePath: string): Promise
   return invoke<ParseSuggestion>('analyze_file', { semesterId, filePath });
 }
 
-export async function scanFolder(folderPath: string, recursive = false): Promise<FolderScanListing> {
-  return tauriScanFolder(folderPath, recursive);
+export async function analyzeFileBatch(semesterId: string, filePath: string): Promise<ParseSuggestion> {
+  return tauriAnalyzeFileBatch(semesterId, filePath);
+}
+
+export async function scanFolder(semesterId: string, folderPath: string, recursive = false): Promise<FolderScanListing> {
+  return tauriScanFolder(semesterId, folderPath, recursive);
+}
+
+export async function undoBatchAction(request: BatchUndoRequest): Promise<BatchUndoReport> {
+  return tauriUndoBatchAction(request);
 }
 
 export async function analyzeFolder(semesterId: string, folderPath: string, recursive = false): Promise<BatchScanResult> {

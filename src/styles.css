@@ -1700,6 +1700,29 @@ dialog::backdrop {
   justify-items: center;
 }
 
+#toast.has-action {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.toast-action {
+  appearance: none;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.14);
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  padding: 0.2rem 0.65rem;
+  border-radius: var(--r-pill);
+  cursor: pointer;
+}
+
+.toast-action:hover {
+  background: rgba(255, 255, 255, 0.24);
+}
+
 .suggest-reasons {
   margin: 0;
   font-size: 0.82rem;

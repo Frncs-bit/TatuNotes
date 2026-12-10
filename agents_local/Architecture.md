@@ -32,7 +32,7 @@
 | `src/youtube.ts` | `parseYouTubeId`, `ytThumb`, `ytEmbed` (`youtube-nocookie`), `ytWatch`, `ytTitle` (oEmbed) |
 | `src/backup.ts` | `exportBackup`, `importBackup` via `fflate` (**INACTIVE** in MVP — unimported) |
 | `src/styles.css` | Forest light theme tokens, responsive sidebar/drawer, dialogs, viewer, View Transitions |
-| `src/ui/dom.ts` | `esc`, `$`, `$$`, `fmtDate`, `fmtBytes`, `greeting`, `toast`, `downloadBlob`, `extFor` |
+| `src/ui/dom.ts` | `esc`, `$`, `$$`, `fmtDate`, `fmtBytes`, `greeting`, `toast`, `toastWithAction`, `downloadBlob`, `extFor` |
 | `src/ui/icons.ts` | `NATURE_ICONS`, `natureIcon`, `SUBJECT_COLORS`, `icon.*` (incl. `tatu` Brazilian three-banded armadillo, `markdown`, `code`, `note`, `sidebarCollapse/Expand`), `kindIcon`, `foliage` |
 | `src/ui/markdown.ts` | `renderMarkdownInto` (`marked` + KaTeX + `DOMPurify`), `highlightCodeFile` (`highlight.js`: Python, C, C++, Java, JS, SQL, JSON, LaTeX), `codeLanguageLabel` |
 | `src/ui/editor.ts` | Obsidian-style Live Preview Markdown editor (`@codemirror/view` + `@codemirror/lang-markdown` GFM + KaTeX widgets) — active line reveals raw syntax (`#`, `**`, `- [ ]`, `$...$`), inactive lines render cleanly |
@@ -51,7 +51,7 @@
 | `crates/webfacul-core/src/{lib,models,parser,storage,catalog}.rs` | OS-agnostic Rust core: SQLite WAL (`.tatunotes/index.db`), real disk folders, `sync_subject_folder`, `read_item_snippet`, `safe_move` SHA-256, `pdf-extract` + UTF-8 text + PT stemmer + TF-IDF, embedded default catalog (`catalog.rs`, enrichment + new-subject suggestion + JSON export/import/reset), markdown/code/json/latex/notes CRUD |
 | `crates/webfacul-core/data/default_catalog.json` | Embedded UFC Ciência da Computação default subject catalog (`tatunotes-catalog/v1`, 146 subjects: 32 obrigatórias + 114 optativas) |
 | `crates/webfacul-core/src/bin/build_catalog.rs` | Dev-only offline batch CLI to generate/upgrade `default_catalog.json` from subject document folders via corpus-wide TF-IDF |
-| `src-tauri/src/{main,lib}.rs` | Tauri 2 shell, NVIDIA/Wayland `WEBKIT_DISABLE_DMABUF_RENDERER=1` guard, `AppState` + `config.json`, 41 `invoke` commands (incl. async `analyze_file`, `scan_folder`, `analyze_folder`) |
+| `src-tauri/src/{main,lib}.rs` | Tauri 2 shell, NVIDIA/Wayland `WEBKIT_DISABLE_DMABUF_RENDERER=1` guard, `AppState` + `config.json`, 43 `invoke` commands (incl. async `analyze_file`, `analyze_file_batch`, `scan_folder`, `undo_batch_action`, `analyze_folder`) |
 | `src-tauri/{tauri.conf.json,capabilities/default.json}` | Window (`TatuNotes`), `assetProtocol`, NSIS bundle, dialog permissions |
 | `packaging/arch/{PKGBUILD,tatunotes.desktop}` | Arch/CachyOS/Manjaro pacman & AUR (`tatunotes-bin`) recipe + desktop entry |
 

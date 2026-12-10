@@ -94,15 +94,37 @@ pub fn merge_terms(target: &mut HashMap<String, f64>, src: &HashMap<String, f64>
 /// Limite de tamanho (25 MB) para extração de texto em PDF, evitando travamentos/OOM em livros escaneados gigantes.
 const MAX_PDF_EXTRACT_BYTES: u64 = 25 * 1024 * 1024;
 
-/// Extrai texto de um PDF com `pdf-extract`. Retorna string vazia se não houver texto, exceder o limite ou falhar.
-pub fn extract_pdf_text(path: &Path) -> String {
+/// Extrai texto das primeiras `max_pages` páginas de um PDF com `pdf-extract`.
+/// Retorna string vazia se não houver texto, exceder o limite de tamanho ou falhar.
+pub fn extract_pdf_text_limited(path: &Path, max_pages: usize) -> String {
+    if max_pages == 0 {
+        return String::new();
+    }
     if let Ok(meta) = std::fs::metadata(path) {
         if meta.len() > MAX_PDF_EXTRACT_BYTES {
             return String::new();
         }
     }
-    std::panic::catch_unwind(|| pdf_extract::extract_text(path).unwrap_or_default())
-        .unwrap_or_default()
+    std::panic::catch_unwind(|| match pdf_extract::extract_text_by_pages(path) {
+        Ok(pages) => pages.into_iter().take(max_pages).collect::<Vec<_>>().join("\n"),
+        Err(_) => String::new(),
+    })
+    .unwrap_or_default()
+}
+
+/// Extrai texto de um PDF (até 5 páginas por padrão).
+pub fn extract_pdf_text(path: &Path) -> String {
+    extract_pdf_text_limited(path, 5)
+}
+
+/// Retorna as primeiras `count` linhas não vazias do texto (para ponderação de cabeçalho/título).
+pub fn first_non_empty_lines(text: &str, count: usize) -> String {
+    text.lines()
+        .map(str::trim)
+        .filter(|l| !l.is_empty())
+        .take(count)
+        .collect::<Vec<_>>()
+        .join("\n")
 }
 
 pub struct SubjectProfile {

@@ -9,14 +9,19 @@ use sha2::{Digest, Sha256};
 use uuid::Uuid;
 
 use crate::catalog::{
-    catalog_entry_terms, custom_catalog_path, load_active_catalog,
-    match_existing_subject_to_catalog, rank_catalog_candidates, validate_catalog_json,
+    catalog_entry_terms, contains_normalized_phrase, custom_catalog_path, load_active_catalog,
+    match_existing_subjects_to_catalog_family, normalize_lookup_key, rank_catalog_candidates,
+    score_title_familiarity, validate_catalog_json,
 };
 use crate::models::{
-    BatchScanResult, CatalogSummary, CoreError, CoreResult, DuplicateInfo, FolderScanListing, Item,
-    ItemKind, ParseSuggestion, Semester, Subject, SyncReport,
+    BatchScanResult, BatchUndoReport, BatchUndoRequest, CatalogSummary, CoreError, CoreResult,
+    DuplicateInfo, FolderScanListing, Item, ItemKind, ParseSuggestion, Semester, Subject,
+    SyncReport,
 };
-use crate::parser::{classify, extract_pdf_text, merge_terms, tokenize, SubjectProfile};
+use crate::parser::{
+    classify, extract_pdf_text, extract_pdf_text_limited, first_non_empty_lines, merge_terms,
+    tokenize, SubjectProfile,
+};
 
 const RECENT_MAX: usize = 7;
 
@@ -1251,12 +1256,14 @@ impl Library {
                     }
                 }
             }
-            // Se a matéria criada ainda tem poucas informações (poucos docs e poucas keywords),
-            // enriquece silenciosamente com o prior do Catálogo Padrão (peso moderado).
-            if doc_count < 2 && sub.keywords.len() < 5 {
-                if let Some(cat_entry) = match_existing_subject_to_catalog(&sub.name, &catalog) {
+            // Enriquecimento silencioso: analisa se a pasta já representa uma disciplina ou família
+            // (ex.: "Métodos" / "Métodos Numéricos" -> Métodos Numéricos I e II) e mescla seus termos.
+            let family = match_existing_subjects_to_catalog_family(&sub.name, &catalog);
+            if !family.is_empty() && (doc_count < 3 || sub.keywords.len() < 5) {
+                let scale = if doc_count == 0 { 0.65 } else { 0.45 };
+                for cat_entry in family {
                     let cat_terms = catalog_entry_terms(cat_entry);
-                    merge_terms(&mut terms, &cat_terms, 0.45);
+                    merge_terms(&mut terms, &cat_terms, scale);
                 }
             }
             profiles.push(SubjectProfile {
@@ -1269,6 +1276,19 @@ impl Library {
     }
 
     pub fn analyze_file(&self, semester_id: &str, file_path: &Path) -> CoreResult<ParseSuggestion> {
+        self.analyze_file_with_options(semester_id, file_path, 5)
+    }
+
+    pub fn analyze_file_batch(&self, semester_id: &str, file_path: &Path) -> CoreResult<ParseSuggestion> {
+        self.analyze_file_with_options(semester_id, file_path, 2)
+    }
+
+    pub fn analyze_file_with_options(
+        &self,
+        semester_id: &str,
+        file_path: &Path,
+        max_pdf_pages: usize,
+    ) -> CoreResult<ParseSuggestion> {
         let file_name = file_path
             .file_name()
             .and_then(|n| n.to_str())
@@ -1281,33 +1301,98 @@ impl Library {
         let duplicate = self.find_duplicate_by_sha256_in_semester(&sha, semester_id)?;
 
         let raw_text = match kind {
-            ItemKind::Pdf => extract_pdf_text(file_path),
+            ItemKind::Pdf => extract_pdf_text_limited(file_path, max_pdf_pages),
             ItemKind::Markdown | ItemKind::Code => read_text_preview(file_path),
             _ => String::new(),
         };
         let has_text = raw_text.trim().len() >= 20;
+        let top10 = if has_text {
+            first_non_empty_lines(&raw_text, 10)
+        } else {
+            String::new()
+        };
 
         let stem_name = Path::new(&file_name)
             .file_stem()
             .and_then(|s| s.to_str())
             .unwrap_or(&file_name);
+
+        // Corpo (1.0x) + 10 primeiras linhas (+1.0x -> peso dobrado 2.0x) + título do arquivo (4.5x).
         let mut doc_tok = tokenize(&raw_text, 1.0);
-        let name_tok = tokenize(stem_name, 3.0);
+        if !top10.is_empty() {
+            let top10_tok = tokenize(&top10, 1.0);
+            merge_terms(&mut doc_tok.terms, &top10_tok.terms, 1.0);
+            for (k, v) in top10_tok.surface {
+                doc_tok.surface.entry(k).or_insert(v);
+            }
+        }
+        let name_tok = tokenize(stem_name, 4.5);
         merge_terms(&mut doc_tok.terms, &name_tok.terms, 1.0);
         for (k, v) in name_tok.surface {
             doc_tok.surface.entry(k).or_insert(v);
         }
 
         let (subjects, profiles) = self.build_subject_profiles(semester_id)?;
+        let (catalog, _) = load_active_catalog(&self.root);
+
+        // Reforço triplicado se o título ou as 10 primeiras linhas contiverem o nome/código
+        // de alguma matéria existente (ou de sua família no catálogo).
+        let norm_stem = normalize_lookup_key(stem_name);
+        let norm_top10 = normalize_lookup_key(&top10);
+        for sub in &subjects {
+            let sub_norm = normalize_lookup_key(&sub.name);
+            let mut hit_phrase: Option<String> = None;
+            if sub_norm.len() >= 3
+                && (contains_normalized_phrase(&norm_stem, &sub_norm)
+                    || contains_normalized_phrase(&norm_top10, &sub_norm))
+            {
+                hit_phrase = Some(sub.name.clone());
+            } else {
+                for fam in match_existing_subjects_to_catalog_family(&sub.name, &catalog) {
+                    if let Some(code) = &fam.code {
+                        let nc = normalize_lookup_key(code);
+                        if contains_normalized_phrase(&norm_top10, &nc)
+                            || contains_normalized_phrase(&norm_stem, &nc)
+                        {
+                            hit_phrase = Some(format!("{} {}", sub.name, code));
+                            break;
+                        }
+                    }
+                    let fnm = normalize_lookup_key(&fam.name);
+                    if fnm.len() >= 5
+                        && (contains_normalized_phrase(&norm_top10, &fnm)
+                            || contains_normalized_phrase(&norm_stem, &fnm))
+                    {
+                        hit_phrase = Some(format!("{} {}", sub.name, fam.name));
+                        break;
+                    }
+                }
+            }
+            if let Some(phrase) = hit_phrase {
+                let boost_tok = tokenize(&phrase, 6.0);
+                merge_terms(&mut doc_tok.terms, &boost_tok.terms, 1.0);
+                for (k, v) in boost_tok.surface {
+                    doc_tok.surface.entry(k).or_insert(v);
+                }
+            }
+        }
+
         let cls = classify(&doc_tok, &profiles);
 
         // Estágio 2: o catálogo padrão (mesclado com o local) só é ignorado quando há
         // convergência garantida (`cls.confident`) para um diretório que já existe no semestre.
         // Caso contrário (convergência moderada, fraca ou semestre vazio), sugere as opções mais próximas.
         let suggested_new_subjects = if !cls.confident && !doc_tok.terms.is_empty() {
-            let (catalog, _) = load_active_catalog(&self.root);
             let existing_names: Vec<String> = subjects.iter().map(|s| s.name.clone()).collect();
-            rank_catalog_candidates(&doc_tok, stem_name, &raw_text, &catalog, &existing_names, 3)
+            rank_catalog_candidates(
+                &doc_tok,
+                stem_name,
+                &top10,
+                &raw_text,
+                &catalog,
+                &existing_names,
+                3,
+            )
         } else {
             vec![]
         };
@@ -1395,6 +1480,106 @@ impl Library {
             folder_path: folder_path.to_string_lossy().to_string(),
             file_paths,
             skipped_count,
+        })
+    }
+
+    /// Lista os arquivos suportados e realiza pré-análise de títulos em lotes de 50:
+    /// - Documentos com texto (PDF/Markdown/Código) vêm primeiro, ordenados da maior para a menor familiaridade de título.
+    /// - Imagens ficam sempre no final da fila (também ordenadas por familiaridade de título).
+    pub fn scan_folder_for_semester(
+        &self,
+        semester_id: &str,
+        folder_path: &Path,
+        recursive: bool,
+    ) -> CoreResult<FolderScanListing> {
+        let raw = self.scan_folder(folder_path, recursive)?;
+        let existing_names: Vec<String> = self
+            .list_subjects(semester_id)?
+            .into_iter()
+            .map(|s| s.name)
+            .collect();
+        let (catalog, _) = load_active_catalog(&self.root);
+
+        let mut text_docs: Vec<(f64, String)> = Vec::new();
+        let mut images: Vec<(f64, String)> = Vec::new();
+
+        // Pré-análise em lotes de 50 títulos por vez (zero I/O de conteúdo)
+        for chunk in raw.file_paths.chunks(50) {
+            for p_str in chunk {
+                let p = Path::new(p_str);
+                let file_name = p.file_name().and_then(|n| n.to_str()).unwrap_or("");
+                let stem = p.file_stem().and_then(|n| n.to_str()).unwrap_or(file_name);
+                let familiarity = score_title_familiarity(stem, &existing_names, &catalog);
+                let is_image = infer_kind_and_mime(file_name, None)
+                    .is_some_and(|(k, _, _)| k == ItemKind::Image);
+                if is_image {
+                    images.push((familiarity, p_str.clone()));
+                } else {
+                    text_docs.push((familiarity, p_str.clone()));
+                }
+            }
+        }
+
+        let cmp_desc = |a: &(f64, String), b: &(f64, String)| {
+            b.0.partial_cmp(&a.0)
+                .unwrap_or(std::cmp::Ordering::Equal)
+                .then_with(|| a.1.to_lowercase().cmp(&b.1.to_lowercase()))
+        };
+        text_docs.sort_by(cmp_desc);
+        images.sort_by(cmp_desc);
+
+        let mut ordered = Vec::with_capacity(text_docs.len() + images.len());
+        ordered.extend(text_docs.into_iter().map(|(_, p)| p));
+        ordered.extend(images.into_iter().map(|(_, p)| p));
+
+        Ok(FolderScanListing {
+            folder_path: raw.folder_path,
+            file_paths: ordered,
+            skipped_count: raw.skipped_count,
+        })
+    }
+
+    /// Desfaz uma organização em lote: devolve arquivos movidos à origem (via `safe_move`),
+    /// remove itens copiados da biblioteca e apaga matérias criadas que ficaram vazias.
+    pub fn undo_batch_action(&self, req: &BatchUndoRequest) -> CoreResult<BatchUndoReport> {
+        let mut restored_files = 0usize;
+        let mut removed_items = 0usize;
+        let mut removed_subjects = 0usize;
+
+        for op in &req.items {
+            if let Some(item) = self.get_item(&op.item_id)? {
+                if op.moved_file {
+                    if let Some(rel) = &item.rel_path {
+                        let abs_dest = self.root.join(rel);
+                        let orig = Path::new(&op.source_path);
+                        if abs_dest.exists() {
+                            if let Some(parent) = orig.parent() {
+                                let _ = fs::create_dir_all(parent);
+                            }
+                            if safe_move(&abs_dest, orig).is_ok() {
+                                restored_files += 1;
+                            }
+                        }
+                    }
+                }
+                self.delete_item(&op.item_id)?;
+                removed_items += 1;
+            }
+        }
+
+        for sub_id in &req.created_subject_ids {
+            if let Ok(items) = self.list_items(sub_id) {
+                if items.is_empty() {
+                    self.delete_subject(sub_id)?;
+                    removed_subjects += 1;
+                }
+            }
+        }
+
+        Ok(BatchUndoReport {
+            restored_files,
+            removed_items,
+            removed_subjects,
         })
     }
 
@@ -1790,5 +1975,79 @@ mod tests {
         let listing = lib.scan_folder(inbox.path(), false).unwrap();
         assert_eq!(listing.file_paths.len(), 2);
         assert_eq!(listing.skipped_count, 1);
+
+        // Pré-análise de títulos coloca imagens no final e ordena por familiaridade
+        fs::write(inbox.path().join("foto_quadro.png"), b"png").unwrap();
+        fs::write(inbox.path().join("anotacoes_gerais.md"), "texto generico").unwrap();
+        let prioritized = lib.scan_folder_for_semester(&sem.id, inbox.path(), false).unwrap();
+        assert!(
+            prioritized.file_paths.last().unwrap().ends_with("foto_quadro.png"),
+            "imagens devem ficar no final da fila"
+        );
+        let fbd_pos = prioritized
+            .file_paths
+            .iter()
+            .position(|p| p.ends_with("fbd_normalizacao.txt"))
+            .unwrap();
+        let gen_pos = prioritized
+            .file_paths
+            .iter()
+            .position(|p| p.ends_with("anotacoes_gerais.md"))
+            .unwrap();
+        assert!(fbd_pos < gen_pos, "título familiar (fbd) deve vir antes de título genérico");
+    }
+
+    #[test]
+    fn storage_family_folder_and_batch_undo_work() {
+        let tmp = tempdir().unwrap();
+        let lib = Library::open(tmp.path().to_path_buf()).unwrap();
+        let sem = lib.create_semester("2026.2").unwrap();
+
+        // Pasta existente "Métodos" deve representar Métodos Numéricos I e II
+        let metodos = lib
+            .create_subject(&sem.id, "Métodos", "#6B7F4E", "folha", vec![])
+            .unwrap();
+        let _redes = lib
+            .create_subject(&sem.id, "Redes I", "#5E7275", "onda", vec![])
+            .unwrap();
+
+        let src_dir = tempdir().unwrap();
+        let mn_doc = src_dir.path().join("lista_runge_kutta.md");
+        fs::write(
+            &mn_doc,
+            "CK0048 Métodos Numéricos II\nIntegração numérica regra de simpson método de euler runge-kutta diferenças finitas.\n",
+        )
+        .unwrap();
+        let sug = lib.analyze_file_batch(&sem.id, &mn_doc).unwrap();
+        assert_eq!(sug.suggested_subject_id.as_deref(), Some(metodos.id.as_str()));
+        assert!(sug.confident, "pasta 'Métodos' deveria absorver documentos de Métodos Numéricos I/II");
+        assert!(sug.suggested_new_subjects.is_empty());
+
+        // Testar undo de lote (move arquivo + cria nova matéria -> desfaz tudo)
+        let new_sub = lib
+            .create_subject(&sem.id, "Compiladores", "#C2703D", "sol", vec![])
+            .unwrap();
+        let movable = src_dir.path().join("aula_comp.md");
+        fs::write(&movable, "Análise léxica e sintática AST").unwrap();
+        let item = lib
+            .add_file_from_path(&new_sub.id, &movable, true, None, vec![])
+            .unwrap();
+        assert!(!movable.exists());
+
+        let report = lib
+            .undo_batch_action(&BatchUndoRequest {
+                items: vec![crate::models::UndoItemOp {
+                    item_id: item.id,
+                    source_path: movable.to_string_lossy().to_string(),
+                    moved_file: true,
+                }],
+                created_subject_ids: vec![new_sub.id.clone()],
+            })
+            .unwrap();
+        assert_eq!(report.restored_files, 1);
+        assert_eq!(report.removed_items, 1);
+        assert_eq!(report.removed_subjects, 1);
+        assert!(movable.exists(), "arquivo movido deveria ter sido devolvido à origem");
+        assert!(lib.get_subject(&new_sub.id).unwrap().is_none());
     }
 }

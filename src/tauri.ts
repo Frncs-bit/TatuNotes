@@ -62,6 +62,23 @@ export interface ParseSuggestion {
   suggestedNewSubjects: NewSubjectSuggestion[];
 }
 
+export interface UndoItemOp {
+  itemId: string;
+  sourcePath: string;
+  movedFile: boolean;
+}
+
+export interface BatchUndoRequest {
+  items: UndoItemOp[];
+  createdSubjectIds: string[];
+}
+
+export interface BatchUndoReport {
+  restoredFiles: number;
+  removedItems: number;
+  removedSubjects: number;
+}
+
 export interface FolderScanListing {
   folderPath: string;
   filePaths: string[];
@@ -77,8 +94,12 @@ export interface BatchScanResult {
 
 export { invoke, convertFileSrc };
 
-export const scanFolder = (folderPath: string, recursive = false) =>
-  invoke<FolderScanListing>('scan_folder', { folderPath, recursive });
+export const scanFolder = (semesterId: string, folderPath: string, recursive = false) =>
+  invoke<FolderScanListing>('scan_folder', { semesterId, folderPath, recursive });
+export const analyzeFileBatch = (semesterId: string, filePath: string) =>
+  invoke<ParseSuggestion>('analyze_file_batch', { semesterId, filePath });
+export const undoBatchAction = (request: BatchUndoRequest) =>
+  invoke<BatchUndoReport>('undo_batch_action', { request });
 export const analyzeFolder = (semesterId: string, folderPath: string, recursive = false) =>
   invoke<BatchScanResult>('analyze_folder', { semesterId, folderPath, recursive });
 export const getCatalogSummary = () => invoke<CatalogSummary>('get_catalog_summary');

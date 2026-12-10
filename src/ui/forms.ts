@@ -1,10 +1,10 @@
 // Formulários de entidades: semestre, matéria, adicionar item, editar item.
 import { type Item, type Subject, countItemsInSemester, get, listItems, listSemesters, listSubjects, type Semester } from '../db';
 import {
-  ACCEPT, addFile, addFileFromPath, addYouTube, analyzeFile, createMarkdownNote, createSemester, createSubject,
+  ACCEPT, addFile, addFileFromPath, addYouTube, analyzeFile, analyzeFileBatch, createMarkdownNote, createSemester, createSubject,
   deleteSemester, deleteSubject, kindOf, normalizeTags, renameSemester, updateItem, updateSubject,
 } from '../repo';
-import type { FolderScanListing, NewSubjectSuggestion, ParseSuggestion } from '../tauri';
+import type { BatchUndoRequest, FolderScanListing, NewSubjectSuggestion, ParseSuggestion, UndoItemOp } from '../tauri';
 import { parseYouTubeId, ytThumb } from '../youtube';
 import { confirmDialog, fail, openDialog, promptText } from './dialogs';
 import { esc, fmtBytes } from './dom';
@@ -462,6 +462,7 @@ export interface BatchSortSummary {
   added: number;
   createdSubjects: number;
   skipped: number;
+  undo: BatchUndoRequest;
 }
 
 function defaultTargetForSuggestion(s: ParseSuggestion): {
@@ -504,6 +505,9 @@ export async function batchStackDialog(
 
   const pendingPaths: string[] = [...listing.filePaths];
   let readyQueue: ParseSuggestion[] = [];
+  const deferredNoText: ParseSuggestion[] = [];
+  const undoItems: UndoItemOp[] = [];
+  const createdSubjectIds: string[] = [];
   let added = 0;
   let createdSubjects = 0;
   let skipped = 0;
@@ -513,6 +517,16 @@ export async function batchStackDialog(
   let closed = false;
   let renderedFrontPath: string | null = null;
 
+  const makeSummary = (): BatchSortSummary => ({
+    added,
+    createdSubjects,
+    skipped,
+    undo: {
+      items: [...undoItems],
+      createdSubjectIds: [...createdSubjectIds],
+    },
+  });
+
   const ensureSubject = async (ns: NewSubjectSuggestion): Promise<string> => {
     const key = ns.name.trim().toLowerCase();
     const existing = createdByName.get(key);
@@ -520,6 +534,7 @@ export async function batchStackDialog(
     const seedKeywords = Array.from(new Set([...ns.aliases, ...ns.keywords]));
     const created = await createSubject(semesterId, ns.name, ns.color, ns.icon, seedKeywords);
     createdByName.set(key, created.id);
+    createdSubjectIds.push(created.id);
     subjects.push(created);
     createdSubjects++;
     return created.id;
@@ -612,18 +627,19 @@ export async function batchStackDialog(
     if (!dialogRef || closed) return;
     const metaEl = dialogRef.querySelector<HTMLElement>('#batch-meta');
     const acceptAllBtn = dialogRef.querySelector<HTMLButtonElement>('#batch-accept-all');
-    const totalRemaining = readyQueue.length + pendingPaths.length;
+    const waitingTotal = pendingPaths.length + deferredNoText.length;
+    const totalRemaining = readyQueue.length + waitingTotal;
     const ignored = listing.skippedCount + failedRead;
     if (metaEl) {
       metaEl.innerHTML = `
-        <span class="batch-progress">Fila: <strong>${readyQueue.length}/${BATCH_QUEUE_LIMIT}</strong> prontos${pendingPaths.length ? ` · Na espera: ${pendingPaths.length}` : ''}</span>
+        <span class="batch-progress">Fila: <strong>${readyQueue.length}/${BATCH_QUEUE_LIMIT}</strong> prontos${waitingTotal ? ` · Na espera: ${waitingTotal}` : ''}</span>
         <span class="batch-stats">Alocados: ${added} · Pulados: ${skipped}${ignored ? ` · Ignorados: ${ignored}` : ''}</span>`;
     }
     if (acceptAllBtn && !busyAll) {
       const readyAuto = countReadyAuto();
-      const labelCount = pendingPaths.length ? `${readyAuto}+` : `${readyAuto}`;
+      const labelCount = waitingTotal ? `${readyAuto}+` : `${readyAuto}`;
       acceptAllBtn.textContent = `Aceitar todos (${labelCount})`;
-      acceptAllBtn.disabled = totalRemaining === 0 || (readyAuto === 0 && pendingPaths.length === 0);
+      acceptAllBtn.disabled = totalRemaining === 0 || (readyAuto === 0 && waitingTotal === 0);
     }
 
     // Atualiza camadas de trás da pilha sem recriar o card frontal ativo
@@ -678,27 +694,44 @@ export async function batchStackDialog(
   };
 
   // Preenche a janela deslizante até 8 arquivos prontos, um de cada vez em background.
+  // PDFs sem texto e imagens são deslocados para o final da fila (organizados apenas pelo título).
   const pumpQueue = async () => {
     if (pumping || closed || busyAll) return;
     pumping = true;
     try {
-      while (!closed && !busyAll && readyQueue.length < BATCH_QUEUE_LIMIT && pendingPaths.length > 0) {
-        const nextPath = pendingPaths.shift()!;
-        try {
-          const sug = await analyzeFile(semesterId, nextPath);
-          if (closed) break;
-          readyQueue.push(sug);
+      while (!closed && !busyAll && readyQueue.length < BATCH_QUEUE_LIMIT) {
+        if (pendingPaths.length > 0) {
+          const nextPath = pendingPaths.shift()!;
+          try {
+            const sug = await analyzeFileBatch(semesterId, nextPath);
+            if (closed) break;
+            if ((!sug.hasText || sug.kind === 'image') && pendingPaths.length > 0) {
+              deferredNoText.push(sug);
+              paintMetaAndBackCards();
+              continue;
+            }
+            readyQueue.push(sug);
+            if (!renderedFrontPath) {
+              paintStack();
+            } else {
+              paintMetaAndBackCards();
+            }
+          } catch {
+            failedRead++;
+            paintMetaAndBackCards();
+          }
+        } else if (deferredNoText.length > 0) {
+          readyQueue.push(deferredNoText.shift()!);
           if (!renderedFrontPath) {
             paintStack();
           } else {
             paintMetaAndBackCards();
           }
-        } catch {
-          failedRead++;
-          paintMetaAndBackCards();
+        } else {
+          break;
         }
       }
-      if (!closed && !readyQueue.length && !pendingPaths.length) {
+      if (!closed && !readyQueue.length && !pendingPaths.length && !deferredNoText.length) {
         dialogRef?.close();
       }
     } finally {
@@ -738,7 +771,7 @@ export async function batchStackDialog(
           readyQueue.shift();
           skipped++;
         }
-        if (!readyQueue.length && !pendingPaths.length) return { added, createdSubjects, skipped };
+        if (!readyQueue.length && !pendingPaths.length && !deferredNoText.length) return makeSummary();
         paintStack();
         void pumpQueue();
         return false;
@@ -750,7 +783,7 @@ export async function batchStackDialog(
         const manualRemainder: ParseSuggestion[] = [];
         let processed = 0;
         let allocatedNow = 0;
-        const totalToScan = readyQueue.length + pendingPaths.length;
+        const totalToScan = readyQueue.length + pendingPaths.length + deferredNoText.length;
 
         const handleOne = async (s: ParseSuggestion) => {
           processed++;
@@ -774,7 +807,8 @@ export async function batchStackDialog(
             }
             subjectId = await ensureSubject(ns);
           }
-          await addFileFromPath(subjectId, s.filePath, { moveFile, tags: [] });
+          const createdItem = await addFileFromPath(subjectId, s.filePath, { moveFile, tags: [] });
+          undoItems.push({ itemId: createdItem.id, sourcePath: s.filePath, movedFile: moveFile });
           added++;
           allocatedNow++;
         };
@@ -786,18 +820,25 @@ export async function batchStackDialog(
           while (!closed && pendingPaths.length > 0) {
             const nextPath = pendingPaths.shift()!;
             try {
-              const sug = await analyzeFile(semesterId, nextPath);
-              await handleOne(sug);
+              const sug = await analyzeFileBatch(semesterId, nextPath);
+              if (!sug.hasText || sug.kind === 'image') {
+                deferredNoText.push(sug);
+              } else {
+                await handleOne(sug);
+              }
             } catch {
               failedRead++;
             }
+          }
+          while (!closed && deferredNoText.length > 0) {
+            await handleOne(deferredNoText.shift()!);
           }
         } finally {
           busyAll = false;
         }
 
         readyQueue = manualRemainder;
-        if (!readyQueue.length) return { added, createdSubjects, skipped };
+        if (!readyQueue.length) return makeSummary();
         paintStack();
         return fail(
           f,
@@ -808,7 +849,7 @@ export async function batchStackDialog(
       // action === 'accept' (card atual da pilha)
       const current = readyQueue[0];
       if (!current) {
-        if (!pendingPaths.length) return { added, createdSubjects, skipped };
+        if (!pendingPaths.length && !deferredNoText.length) return makeSummary();
         return false;
       }
 
@@ -828,16 +869,17 @@ export async function batchStackDialog(
       }
 
       const tags = normalizeTags(String(fd.get('tags') ?? ''));
-      await addFileFromPath(subjectId, current.filePath, { moveFile, tags });
+      const createdItem = await addFileFromPath(subjectId, current.filePath, { moveFile, tags });
+      undoItems.push({ itemId: createdItem.id, sourcePath: current.filePath, movedFile: moveFile });
       added++;
       readyQueue.shift();
 
-      if (!readyQueue.length && !pendingPaths.length) return { added, createdSubjects, skipped };
+      if (!readyQueue.length && !pendingPaths.length && !deferredNoText.length) return makeSummary();
       paintStack();
       void pumpQueue();
       return false;
     },
   });
   closed = true;
-  return res ?? (added > 0 || createdSubjects > 0 ? { added, createdSubjects, skipped } : null);
+  return res ?? (added > 0 || createdSubjects > 0 ? makeSummary() : null);
 }

@@ -146,6 +146,29 @@ pub struct ParseSuggestion {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub struct UndoItemOp {
+    pub item_id: String,
+    pub source_path: String,
+    pub moved_file: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BatchUndoRequest {
+    pub items: Vec<UndoItemOp>,
+    pub created_subject_ids: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BatchUndoReport {
+    pub restored_files: usize,
+    pub removed_items: usize,
+    pub removed_subjects: usize,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct FolderScanListing {
     pub folder_path: String,
     pub file_paths: Vec<String>,
