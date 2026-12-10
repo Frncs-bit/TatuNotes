@@ -12,6 +12,15 @@
 
 ## LOG
 
+### 2026-12-10 | Sprint 2 — Pré-ranking de títulos (50x), famílias de pastas, peso 2x/3x, limite de páginas PDF e Desfazer 10s | `sprint/2-sort-lote`
+- commits: `93733d8` `Feature: pre-ranking de titulos em lotes de 50, familias de pastas, peso 2x/3x nas 10 linhas, limite de paginas PDF e Desfazer 10s em webfacul-core, src-tauri e src`
+- delta:
+  - `crates/webfacul-core/src/parser.rs`: `extract_pdf_text_limited` via `extract_text_by_pages` (2 páginas em batch, até 5 em standalone) e `first_non_empty_lines(10)`.
+  - `crates/webfacul-core/src/catalog.rs`: `match_existing_subjects_to_catalog_family` (ex.: `"Métodos"` / `"Métodos Numéricos"` casa `Métodos Numéricos I` e `II`), `score_title_familiarity` e bônus triplicado para código/nome específico nas 10 primeiras linhas.
+  - `crates/webfacul-core/src/storage.rs`, `models.rs`, `src-tauri/src/lib.rs`: `scan_folder_for_semester` (pré-análise de títulos em chunks de 50, imagens no final), `analyze_file_batch` (2 páginas), peso 2x nas 10 primeiras linhas + 4.5x no título + 3x para nome/código específico, e `undo_batch_action`.
+  - `src/ui/dom.ts`, `forms.ts`, `views/home.ts`, `styles.css`: PDFs sem texto/imagens empurrados para o final da fila, e toast com botão **Desfazer** ativo por 10 segundos após o lote.
+- tests: `cargo test -p webfacul-core` (15/15 PASS), `cargo check --workspace` (PASS), `npx.cmd tsc --noEmit` (PASS), `npm run build` (PASS)
+
 ### 2026-12-10 | Sprint 2 — Fila deslizante de 8 documentos + comandos async | `sprint/2-sort-lote`
 - commits: `a66fa33` `Fix: fila deslizante de 8 arquivos, comandos async e limite de 25MB em PDF para evitar crash em pastas grandes em storage.rs, lib.rs e forms.ts`
 - delta:
