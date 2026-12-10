@@ -12,6 +12,14 @@
 
 ## LOG
 
+### 2026-12-10 | Sprint 2 — Ícone tatu na janela + detecção de pastas novas na raiz no startup | `sprint/2-sort-lote`
+- commits: `503e812` `Feature: icone tatu na janela em runtime e deteccao de pastas novas na raiz da biblioteca no startup em src-tauri, storage.rs, forms.ts e main.ts`
+- delta:
+  - `src-tauri/Cargo.toml`, `src-tauri/src/lib.rs`: ativada feature `image-png` no Tauri e aplicado `win.set_icon(icons/128x128.png)` no `.setup()` para garantir o ícone do tatu na barra/gerenciador de janelas em runtime (Windows/Linux).
+  - `crates/webfacul-core/src/{models,storage}.rs`: adicionados `list_untracked_root_folders` e `adopt_root_folder` (alocar pasta solta em `<Lib>/` dentro de um semestre como matéria já enriquecida + indexada, ou importar como novo semestre).
+  - `src/tauri.ts`, `src/repo.ts`, `src/ui/forms.ts`, `src/main.ts`: diálogo `adoptRootFoldersDialog` disparado automaticamente ao abrir o app quando há pastas novas na raiz da biblioteca, perguntando em qual semestre alocar cada uma.
+- tests: `cargo test -p webfacul-core` (16/16 PASS), `cargo check --workspace` (PASS), `npx.cmd tsc --noEmit` (PASS), `npm run build` (PASS)
+
 ### 2026-12-10 | Sprint 2 — Pré-ranking de títulos (50x), famílias de pastas, peso 2x/3x, limite de páginas PDF e Desfazer 10s | `sprint/2-sort-lote`
 - commits: `93733d8` `Feature: pre-ranking de titulos em lotes de 50, familias de pastas, peso 2x/3x nas 10 linhas, limite de paginas PDF e Desfazer 10s em webfacul-core, src-tauri e src`
 - delta:
