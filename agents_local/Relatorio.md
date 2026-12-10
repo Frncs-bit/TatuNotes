@@ -12,6 +12,16 @@
 
 ## LOG
 
+### 2026-12-10 | Sprint 2a — Banco Padrão (Catálogo UFC CC em JSON) | `sprint/2-banco-padrao`
+- commits: `02f661b` `Feature: banco padrao UFC em JSON, enriquecimento de materias e sugestao de criacao no parser em webfacul-core, src-tauri e src`
+- delta:
+  - `crates/webfacul-core/data/default_catalog.json`: catálogo padrão embutido (`tatunotes-catalog/v1`, 146 disciplinas da grade UFC Ciência da Computação — 32 obrigatórias + 114 optativas — com códigos, equivalências/siglas e keywords).
+  - `crates/webfacul-core/src/catalog.rs`, `models.rs`, `parser.rs`, `storage.rs`: carregamento embutido + override em `.tatunotes/catalog.json`, enriquecimento silencioso de matérias vazias (match por nome/sigla/código), fallback Estágio 2 sugerindo criação de nova matéria (`suggested_new_subject`), comandos de exportação/importação/reset JSON.
+  - `crates/webfacul-core/src/bin/build_catalog.rs`: CLI offline (dev-only) para gerar/atualizar `default_catalog.json` em lote a partir de pastas de documentos via TF-IDF inter-matérias.
+  - `src-tauri/src/lib.rs`, `src/tauri.ts`: comandos Tauri `get_catalog_summary`, `export_catalog_json`, `import_catalog_json`, `reset_catalog`.
+  - `src/ui/forms.ts`, `src/views/home.ts`, `src/styles.css`: `suggestAddDialog` exibe `+ Criar "<Matéria>"` quando o banco padrão reconhece o documento (inclusive em semestres vazios), cria a matéria já com `keywords` (deduplicando no mesmo lote) e salva o arquivo.
+- tests: `cargo test -p webfacul-core` (13/13 PASS), `cargo check --workspace` (PASS), `npx.cmd tsc --noEmit` (PASS), `npm run build` (PASS)
+
 ### 2026-12-08 | Sprint 1 — Encerramento & Merge na `main` | `main`
 - commits: `57b34fd` `Chore: merge sprint/1-mvp-desktop (MVP Desktop TatuNotes) na main`
 - delta:
