@@ -12,6 +12,59 @@
 
 ## LOG
 
+### 2026-12-10 | Sprint 2 — Ícone tatu na janela + detecção de pastas novas na raiz no startup | `sprint/2-sort-lote`
+- commits: `503e812` `Feature: icone tatu na janela em runtime e deteccao de pastas novas na raiz da biblioteca no startup em src-tauri, storage.rs, forms.ts e main.ts`
+- delta:
+  - `src-tauri/Cargo.toml`, `src-tauri/src/lib.rs`: ativada feature `image-png` no Tauri e aplicado `win.set_icon(icons/128x128.png)` no `.setup()` para garantir o ícone do tatu na barra/gerenciador de janelas em runtime (Windows/Linux).
+  - `crates/webfacul-core/src/{models,storage}.rs`: adicionados `list_untracked_root_folders` e `adopt_root_folder` (alocar pasta solta em `<Lib>/` dentro de um semestre como matéria já enriquecida + indexada, ou importar como novo semestre).
+  - `src/tauri.ts`, `src/repo.ts`, `src/ui/forms.ts`, `src/main.ts`: diálogo `adoptRootFoldersDialog` disparado automaticamente ao abrir o app quando há pastas novas na raiz da biblioteca, perguntando em qual semestre alocar cada uma.
+- tests: `cargo test -p webfacul-core` (16/16 PASS), `cargo check --workspace` (PASS), `npx.cmd tsc --noEmit` (PASS), `npm run build` (PASS)
+
+### 2026-12-10 | Sprint 2 — Pré-ranking de títulos (50x), famílias de pastas, peso 2x/3x, limite de páginas PDF e Desfazer 10s | `sprint/2-sort-lote`
+- commits: `93733d8` `Feature: pre-ranking de titulos em lotes de 50, familias de pastas, peso 2x/3x nas 10 linhas, limite de paginas PDF e Desfazer 10s em webfacul-core, src-tauri e src`
+- delta:
+  - `crates/webfacul-core/src/parser.rs`: `extract_pdf_text_limited` via `extract_text_by_pages` (2 páginas em batch, até 5 em standalone) e `first_non_empty_lines(10)`.
+  - `crates/webfacul-core/src/catalog.rs`: `match_existing_subjects_to_catalog_family` (ex.: `"Métodos"` / `"Métodos Numéricos"` casa `Métodos Numéricos I` e `II`), `score_title_familiarity` e bônus triplicado para código/nome específico nas 10 primeiras linhas.
+  - `crates/webfacul-core/src/storage.rs`, `models.rs`, `src-tauri/src/lib.rs`: `scan_folder_for_semester` (pré-análise de títulos em chunks de 50, imagens no final), `analyze_file_batch` (2 páginas), peso 2x nas 10 primeiras linhas + 4.5x no título + 3x para nome/código específico, e `undo_batch_action`.
+  - `src/ui/dom.ts`, `forms.ts`, `views/home.ts`, `styles.css`: PDFs sem texto/imagens empurrados para o final da fila, e toast com botão **Desfazer** ativo por 10 segundos após o lote.
+- tests: `cargo test -p webfacul-core` (15/15 PASS), `cargo check --workspace` (PASS), `npx.cmd tsc --noEmit` (PASS), `npm run build` (PASS)
+
+### 2026-12-10 | Sprint 2 — Fila deslizante de 8 documentos + comandos async | `sprint/2-sort-lote`
+- commits: `a66fa33` `Fix: fila deslizante de 8 arquivos, comandos async e limite de 25MB em PDF para evitar crash em pastas grandes em storage.rs, lib.rs e forms.ts`
+- delta:
+  - `crates/webfacul-core/src/{models,storage}.rs`: novo `scan_folder` (`FolderScanListing`) listando apenas caminhos suportados sem extrair texto nem hash; `parser.rs` limita extração `pdf-extract` a 25 MB para evitar OOM em PDFs gigantes.
+  - `src-tauri/src/lib.rs`: `analyze_file`, `scan_folder` e `analyze_folder` convertidos para `async fn` (executam fora da thread principal da UI).
+  - `src/ui/forms.ts`, `src/views/home.ts`, `src/tauri.ts`, `src/repo.ts`, `src/styles.css`: `batchStackDialog` agora opera em janela deslizante de no máximo `8` documentos prontos (`BATCH_QUEUE_LIMIT = 8`), preenchendo 1 novo arquivo em background sempre que o usuário aceita/pula um card, e fazendo streaming 1-por-1 no `Aceitar todos`.
+- tests: `cargo test -p webfacul-core` (14/14 PASS), `cargo check --workspace` (PASS), `npx.cmd tsc --noEmit` (PASS), `npm run build` (PASS)
+
+### 2026-12-10 | Sprint 2 — Organização de pasta em lote (Popups em Stack + Aceitar todos) & README de portfólio | `sprint/2-sort-lote`
+- commits:
+  - `9e533f0` `Chore: adicionar README.md de portifolio detalhando arquitetura e algoritmo em README.md e Architecture.md` (em `sprint/2-banco-padrao`, herdado)
+  - `9a3cca2` `Feature: organizacao de pasta em lote com popups em stack e Aceitar todos em storage.rs, forms.ts, home.ts e styles.css`
+- delta:
+  - `README.md`: documentação de portfólio cobrindo arquitetura local-first, pipeline híbrido de classificação em 2 estágios (TF-IDF + enriquecimento silencioso + score assimétrico no catálogo + mesclagem local/padrão) e gerador offline `build_catalog`.
+  - `crates/webfacul-core/src/{models,storage}.rs`, `src-tauri/src/lib.rs`, `src/{tauri,repo}.ts`: novo `BatchScanResult` e comando `analyze_folder(semester_id, folder_path, recursive)` reutilizando o motor em 2 estágios + SHA-256.
+  - `src/ui/forms.ts`, `src/views/home.ts`, `src/styles.css`: botão **Organizar pasta** na Home e diálogo `batchStackDialog` com cards empilhados visualmente (`.batch-stack` / `.batch-card.is-front|is-back-1|is-back-2`), ações **Pular** / **Aceitar e próximo**, opção **Mover originais** e botão **Aceitar todos (N)** com criação deduplicada de novas matérias.
+- tests: `cargo test -p webfacul-core` (14/14 PASS), `cargo check --workspace` (PASS), `npx.cmd tsc --noEmit` (PASS), `npm run build` (PASS)
+
+### 2026-12-10 | Sprint 2a — Mesclagem local+padrão e score assimétrico (Top-3) | `sprint/2-banco-padrao`
+- commits: `1570178` `Fix: mesclar catalogo local sobre o padrao e sugerir top-3 materias mais proximas com score assimetrico em catalog.rs, storage.rs e forms.ts`
+- delta:
+  - `crates/webfacul-core/src/catalog.rs`: `load_active_catalog` agora sempre mescla `.tatunotes/catalog.json` sobre o padrão embutido (prioridade local sem nunca descartar o padrão); novo `rank_catalog_candidates` com score híbrido (cosseno + cobertura ponderada do perfil + bônus de código/nome/sigla) imune a PDFs longos, retornando até 3 opções mais próximas.
+  - `crates/webfacul-core/src/models.rs`, `storage.rs`: adicionado `suggested_new_subjects` (`Vec<NewSubjectSuggestion>`) e `confident` em `NewSubjectSuggestion`; catálogo padrão só é ignorado quando há convergência garantida (`cls.confident`) em diretório existente.
+  - `src/tauri.ts`, `src/ui/forms.ts`: `suggestAddDialog` exibe as top-3 opções do banco padrão em `<optgroup label="Criar nova matéria (Banco padrão)">`, pré-selecionando a criação automática quando o match é forte ou superior ao match fraco local.
+- tests: `cargo test -p webfacul-core` (13/13 PASS), `cargo check --workspace` (PASS), `npx.cmd tsc --noEmit` (PASS), `npm run build` (PASS)
+
+### 2026-12-10 | Sprint 2a — Banco Padrão (Catálogo UFC CC em JSON) | `sprint/2-banco-padrao`
+- commits: `02f661b` `Feature: banco padrao UFC em JSON, enriquecimento de materias e sugestao de criacao no parser em webfacul-core, src-tauri e src`
+- delta:
+  - `crates/webfacul-core/data/default_catalog.json`: catálogo padrão embutido (`tatunotes-catalog/v1`, 146 disciplinas da grade UFC Ciência da Computação — 32 obrigatórias + 114 optativas — com códigos, equivalências/siglas e keywords).
+  - `crates/webfacul-core/src/catalog.rs`, `models.rs`, `parser.rs`, `storage.rs`: carregamento embutido + override em `.tatunotes/catalog.json`, enriquecimento silencioso de matérias vazias (match por nome/sigla/código), fallback Estágio 2 sugerindo criação de nova matéria (`suggested_new_subject`), comandos de exportação/importação/reset JSON.
+  - `crates/webfacul-core/src/bin/build_catalog.rs`: CLI offline (dev-only) para gerar/atualizar `default_catalog.json` em lote a partir de pastas de documentos via TF-IDF inter-matérias.
+  - `src-tauri/src/lib.rs`, `src/tauri.ts`: comandos Tauri `get_catalog_summary`, `export_catalog_json`, `import_catalog_json`, `reset_catalog`.
+  - `src/ui/forms.ts`, `src/views/home.ts`, `src/styles.css`: `suggestAddDialog` exibe `+ Criar "<Matéria>"` quando o banco padrão reconhece o documento (inclusive em semestres vazios), cria a matéria já com `keywords` (deduplicando no mesmo lote) e salva o arquivo.
+- tests: `cargo test -p webfacul-core` (13/13 PASS), `cargo check --workspace` (PASS), `npx.cmd tsc --noEmit` (PASS), `npm run build` (PASS)
+
 ### 2026-12-08 | Sprint 1 — Encerramento & Merge na `main` | `main`
 - commits: `57b34fd` `Chore: merge sprint/1-mvp-desktop (MVP Desktop TatuNotes) na main`
 - delta:

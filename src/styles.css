@@ -1594,6 +1594,12 @@ dialog::backdrop {
   color: var(--c-moss);
 }
 
+.suggest-badge.is-new {
+  background: var(--c-moss-soft);
+  color: var(--c-moss);
+  border: 1px solid var(--c-moss);
+}
+
 .suggest-badge.is-maybe {
   background: var(--c-terracotta-soft);
   color: var(--c-terracotta);
@@ -1602,6 +1608,119 @@ dialog::backdrop {
 .suggest-badge.is-manual {
   background: var(--c-surface-2);
   color: var(--c-ink-soft);
+}
+
+/* ---------- Organização em lote: Popups em Stack ---------- */
+.batch-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  font-size: 0.85rem;
+  color: var(--c-ink-soft);
+}
+
+.batch-progress strong {
+  color: var(--c-ink);
+}
+
+.batch-stack {
+  position: relative;
+  padding-bottom: 18px;
+}
+
+.batch-card {
+  background: var(--c-surface);
+  border: 1px solid var(--c-border-strong);
+  border-radius: var(--r-md);
+  padding: 1rem 1.05rem;
+  box-shadow: var(--shadow-md);
+  display: grid;
+  gap: 0.7rem;
+}
+
+.batch-card.is-front {
+  position: relative;
+  z-index: 3;
+}
+
+.batch-card.is-back-1,
+.batch-card.is-back-2 {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: calc(100% - 18px);
+  pointer-events: none;
+  background: var(--c-surface-2);
+  border-color: var(--c-border);
+  box-shadow: var(--shadow-sm);
+}
+
+.batch-card.is-back-1 {
+  z-index: 2;
+  transform: translateY(8px) scale(0.975);
+  opacity: 0.85;
+  display: flex;
+  align-items: flex-end;
+  padding: 0.45rem 0.9rem;
+  font-size: 0.78rem;
+  color: var(--c-ink-muted);
+}
+
+.batch-card.is-back-2 {
+  z-index: 1;
+  transform: translateY(16px) scale(0.95);
+  opacity: 0.55;
+}
+
+.batch-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.batch-card-title {
+  min-width: 0;
+  display: grid;
+  gap: 0.15rem;
+}
+
+.batch-card-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding-top: 0.35rem;
+  border-top: 1px solid var(--c-border);
+}
+
+.batch-loading {
+  text-align: center;
+  padding: 2rem 1rem;
+  justify-items: center;
+}
+
+#toast.has-action {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.toast-action {
+  appearance: none;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.14);
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  padding: 0.2rem 0.65rem;
+  border-radius: var(--r-pill);
+  cursor: pointer;
+}
+
+.toast-action:hover {
+  background: rgba(255, 255, 255, 0.24);
 }
 
 .suggest-reasons {

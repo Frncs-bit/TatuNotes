@@ -1,13 +1,13 @@
 // Formulários de entidades: semestre, matéria, adicionar item, editar item.
 import { type Item, type Subject, countItemsInSemester, get, listItems, listSemesters, listSubjects, type Semester } from '../db';
 import {
-  ACCEPT, addFile, addFileFromPath, addYouTube, analyzeFile, createMarkdownNote, createSemester, createSubject,
+  ACCEPT, addFile, addFileFromPath, addYouTube, adoptRootFolder, analyzeFile, analyzeFileBatch, createMarkdownNote, createSemester, createSubject,
   deleteSemester, deleteSubject, kindOf, normalizeTags, renameSemester, updateItem, updateSubject,
 } from '../repo';
-import type { ParseSuggestion } from '../tauri';
+import type { BatchUndoRequest, FolderScanListing, NewSubjectSuggestion, ParseSuggestion, UndoItemOp, UntrackedFolder } from '../tauri';
 import { parseYouTubeId, ytThumb } from '../youtube';
 import { confirmDialog, fail, openDialog, promptText } from './dialogs';
-import { esc } from './dom';
+import { esc, fmtBytes } from './dom';
 import { NATURE_ICONS, SUBJECT_COLORS, icon, natureIcon } from './icons';
 
 const plural = (n: number, s: string, p: string) => `${n} ${n === 1 ? s : p}`;
@@ -256,10 +256,9 @@ export async function editItemDialog(item: Item): Promise<boolean> {
   return r === true;
 }
 
-// ---------- Adicionar pela Home com sugestão do parser (F7) ----------
+// ---------- Adicionar pela Home com sugestão do parser (F7 + Banco Padrão) ----------
 export async function suggestAddDialog(semesterId: string, filePaths: string[]): Promise<number | null> {
   const subjects = await listSubjects(semesterId);
-  if (!subjects.length) return null;
 
   const suggestions: ParseSuggestion[] = [];
   for (const fp of filePaths) {
@@ -271,19 +270,69 @@ export async function suggestAddDialog(semesterId: string, filePaths: string[]):
   }
   if (!suggestions.length) return null;
 
+  const catalogOptsOf = (s: ParseSuggestion) =>
+    s.suggestedNewSubjects?.length ? s.suggestedNewSubjects : s.suggestedNewSubject ? [s.suggestedNewSubject] : [];
+
+  const hasAnyTarget = subjects.length > 0 || suggestions.some((s) => catalogOptsOf(s).length > 0);
+  if (!hasAnyTarget) return null;
+
   const rowsHTML = suggestions
     .map((s, idx) => {
+      const catOpts = s.confident ? [] : catalogOptsOf(s);
+      const topCat = catOpts[0] ?? null;
+      // Prioridade: diretório existente se convergente; caso contrário, se o catálogo tem match
+      // confiante ou é mais forte que o match fraco local (ou não há match local), pré-seleciona criar a matéria.
+      const selectNewFirst =
+        !s.confident &&
+        !!topCat &&
+        (topCat.confident || !s.suggestedSubjectId || topCat.score > s.score + 0.05);
+
       const badge = s.confident
         ? `<span class="suggest-badge is-ok">Sugestão confiável</span>`
-        : s.suggestedSubjectId
-          ? `<span class="suggest-badge is-maybe">Sugestão fraca</span>`
-          : `<span class="suggest-badge is-manual">${s.hasText ? 'Escolher destino' : 'Sem texto — manual'}</span>`;
-      const reasons = s.reasons.length
-        ? `<p class="suggest-reasons">Termos: ${s.reasons.map((r) => `<span>${esc(r)}</span>`).join(', ')}</p>`
+        : selectNewFirst && topCat?.confident
+          ? `<span class="suggest-badge is-new">Criar matéria automaticamente</span>`
+          : selectNewFirst
+            ? `<span class="suggest-badge is-new">Opções próximas (Banco padrão)</span>`
+            : s.suggestedSubjectId
+              ? `<span class="suggest-badge is-maybe">Sugestão fraca</span>`
+              : `<span class="suggest-badge is-manual">${s.hasText ? 'Escolher destino' : 'Sem texto — manual'}</span>`;
+
+      const reasonTerms = s.confident
+        ? s.reasons
+        : selectNewFirst && topCat?.reasons.length
+          ? topCat.reasons
+          : s.reasons.length
+            ? s.reasons
+            : topCat?.reasons ?? [];
+      const reasons = reasonTerms.length
+        ? `<p class="suggest-reasons">Termos: ${reasonTerms.map((r) => `<span>${esc(r)}</span>`).join(', ')}</p>`
         : '';
       const dup = s.duplicate
         ? `<p class="dup-warn">Já existe em <strong>${esc(s.duplicate.subjectName)}</strong> (${esc(s.duplicate.itemName)})</p>`
         : '';
+
+      const existingOptionsHTML = subjects
+        .map(
+          (sub) =>
+            `<option value="${sub.id}" ${!selectNewFirst && sub.id === s.suggestedSubjectId ? 'selected' : ''}>${esc(sub.name)}</option>`,
+        )
+        .join('');
+      const newOptionsHTML = catOpts
+        .map(
+          (ns, optIdx) =>
+            `<option value="__new__:${idx}:${optIdx}" ${selectNewFirst && optIdx === 0 ? 'selected' : ''}>+ Criar “${esc(ns.name)}”${ns.code ? ` (${esc(ns.code)})` : ''}</option>`,
+        )
+        .join('');
+
+      const selectBody =
+        catOpts.length && subjects.length
+          ? `${selectNewFirst
+              ? `<optgroup label="Criar nova matéria (Banco padrão)">${newOptionsHTML}</optgroup>
+                 <optgroup label="Matérias do semestre">${existingOptionsHTML}</optgroup>`
+              : `<optgroup label="Matérias do semestre">${existingOptionsHTML}</optgroup>
+                 <optgroup label="Criar nova matéria (Banco padrão)">${newOptionsHTML}</optgroup>`}`
+          : `${newOptionsHTML}${existingOptionsHTML}`;
+
       return `
         <li class="suggest-row">
           <div class="suggest-head">
@@ -299,12 +348,7 @@ export async function suggestAddDialog(semesterId: string, filePaths: string[]):
             <label class="field-label">Matéria de destino
               <select class="field select" name="sub_${idx}">
                 <option value="">— Escolha uma matéria —</option>
-                ${subjects
-                  .map(
-                    (sub) =>
-                      `<option value="${sub.id}" ${sub.id === s.suggestedSubjectId ? 'selected' : ''}>${esc(sub.name)}</option>`,
-                  )
-                  .join('')}
+                ${selectBody}
               </select>
             </label>
             <label class="field-label">Tags <small>opcional</small>
@@ -328,17 +372,17 @@ export async function suggestAddDialog(semesterId: string, filePaths: string[]):
     submit: async (f) => {
       const fd = new FormData(f);
       const moveFile = fd.get('move') === 'on';
-      const chosen: { s: ParseSuggestion; subjectId: string; tags: string[] }[] = [];
+      const chosen: { s: ParseSuggestion; rawTarget: string; tags: string[] }[] = [];
 
       for (let i = 0; i < suggestions.length; i++) {
         if (fd.get(`inc_${i}`) !== 'on') continue;
-        const subjectId = String(fd.get(`sub_${i}`) ?? '').trim();
-        if (!subjectId) {
+        const rawTarget = String(fd.get(`sub_${i}`) ?? '').trim();
+        if (!rawTarget) {
           return fail(f, `Escolha a matéria de destino para “${suggestions[i].fileName}”.`, `[name=sub_${i}]`);
         }
         chosen.push({
           s: suggestions[i],
-          subjectId,
+          rawTarget,
           tags: normalizeTags(String(fd.get(`tags_${i}`) ?? '')),
         });
       }
@@ -346,10 +390,28 @@ export async function suggestAddDialog(semesterId: string, filePaths: string[]):
       if (!chosen.length) return fail(f, 'Selecione ao menos um arquivo para adicionar.');
 
       const submitBtn = f.querySelector<HTMLButtonElement>('[type=submit]')!;
+      const createdByName = new Map<string, string>();
       let added = 0;
       for (const entry of chosen) {
         submitBtn.textContent = `Adicionando ${added + 1}/${chosen.length}…`;
-        await addFileFromPath(entry.subjectId, entry.s.filePath, {
+        let subjectId = entry.rawTarget;
+        if (entry.rawTarget.startsWith('__new__:')) {
+          const parts = entry.rawTarget.split(':');
+          const optIdx = Number(parts[2] ?? 0);
+          const ns = catalogOptsOf(entry.s)[optIdx] ?? entry.s.suggestedNewSubject;
+          if (!ns) return fail(f, `Sugestão de nova matéria indisponível para “${entry.s.fileName}”.`);
+          const dedupKey = ns.name.trim().toLowerCase();
+          const existingId = createdByName.get(dedupKey);
+          if (existingId) {
+            subjectId = existingId;
+          } else {
+            const seedKeywords = Array.from(new Set([...ns.aliases, ...ns.keywords]));
+            const created = await createSubject(semesterId, ns.name, ns.color, ns.icon, seedKeywords);
+            createdByName.set(dedupKey, created.id);
+            subjectId = created.id;
+          }
+        }
+        await addFileFromPath(subjectId, entry.s.filePath, {
           moveFile,
           tags: entry.tags,
         });
@@ -391,6 +453,493 @@ export async function newMarkdownNoteDialog(opts: { subjectId?: string; semester
       if (!subjectId) return fail(f, 'Escolha uma matéria.');
       const tags = normalizeTags(String(fd.get('tags') ?? ''));
       return createMarkdownNote(subjectId, name, `# ${name}\n\n`, tags);
+    },
+  });
+}
+
+// ---------- Organização de pasta em lote — Popups em Stack (Sprint 2) ----------
+export interface BatchSortSummary {
+  added: number;
+  createdSubjects: number;
+  skipped: number;
+  undo: BatchUndoRequest;
+}
+
+function defaultTargetForSuggestion(s: ParseSuggestion): {
+  target: string;
+  catOpts: NewSubjectSuggestion[];
+  selectNewFirst: boolean;
+} {
+  const catOpts = s.confident
+    ? []
+    : s.suggestedNewSubjects?.length
+      ? s.suggestedNewSubjects
+      : s.suggestedNewSubject
+        ? [s.suggestedNewSubject]
+        : [];
+  const topCat = catOpts[0] ?? null;
+  const selectNewFirst =
+    !s.confident &&
+    !!topCat &&
+    (topCat.confident || !s.suggestedSubjectId || topCat.score > s.score + 0.05);
+
+  const target = selectNewFirst
+    ? '__new__:0'
+    : s.suggestedSubjectId ?? '';
+  return { target, catOpts, selectNewFirst };
+}
+
+const BATCH_QUEUE_LIMIT = 8;
+
+export async function batchStackDialog(
+  semesterId: string,
+  listing: FolderScanListing,
+): Promise<BatchSortSummary | null> {
+  if (!listing.filePaths.length) return null;
+
+  const subjects: Subject[] = await listSubjects(semesterId);
+  const createdByName = new Map<string, string>();
+  for (const sub of subjects) {
+    createdByName.set(sub.name.trim().toLowerCase(), sub.id);
+  }
+
+  const pendingPaths: string[] = [...listing.filePaths];
+  let readyQueue: ParseSuggestion[] = [];
+  const deferredNoText: ParseSuggestion[] = [];
+  const undoItems: UndoItemOp[] = [];
+  const createdSubjectIds: string[] = [];
+  let added = 0;
+  let createdSubjects = 0;
+  let skipped = 0;
+  let failedRead = 0;
+  let pumping = false;
+  let busyAll = false;
+  let closed = false;
+  let renderedFrontPath: string | null = null;
+
+  const makeSummary = (): BatchSortSummary => ({
+    added,
+    createdSubjects,
+    skipped,
+    undo: {
+      items: [...undoItems],
+      createdSubjectIds: [...createdSubjectIds],
+    },
+  });
+
+  const ensureSubject = async (ns: NewSubjectSuggestion): Promise<string> => {
+    const key = ns.name.trim().toLowerCase();
+    const existing = createdByName.get(key);
+    if (existing) return existing;
+    const seedKeywords = Array.from(new Set([...ns.aliases, ...ns.keywords]));
+    const created = await createSubject(semesterId, ns.name, ns.color, ns.icon, seedKeywords);
+    createdByName.set(key, created.id);
+    createdSubjectIds.push(created.id);
+    subjects.push(created);
+    createdSubjects++;
+    return created.id;
+  };
+
+  const countReadyAuto = () =>
+    readyQueue.filter((s) => !s.duplicate && !!defaultTargetForSuggestion(s).target).length;
+
+  const renderCardHTML = (s: ParseSuggestion): string => {
+    const { catOpts, selectNewFirst } = defaultTargetForSuggestion(s);
+    const topCat = catOpts[0] ?? null;
+    const badge = s.confident
+      ? `<span class="suggest-badge is-ok">Sugestão confiável</span>`
+      : selectNewFirst && topCat?.confident
+        ? `<span class="suggest-badge is-new">Criar matéria automaticamente</span>`
+        : selectNewFirst
+          ? `<span class="suggest-badge is-new">Opções próximas (Banco padrão)</span>`
+          : s.suggestedSubjectId
+            ? `<span class="suggest-badge is-maybe">Sugestão fraca</span>`
+            : `<span class="suggest-badge is-manual">${s.hasText ? 'Escolher destino' : 'Sem texto — manual'}</span>`;
+
+    const reasonTerms = s.confident
+      ? s.reasons
+      : selectNewFirst && topCat?.reasons.length
+        ? topCat.reasons
+        : s.reasons.length
+          ? s.reasons
+          : topCat?.reasons ?? [];
+    const reasons = reasonTerms.length
+      ? `<p class="suggest-reasons">Termos: ${reasonTerms.map((r) => `<span>${esc(r)}</span>`).join(', ')}</p>`
+      : '';
+    const dup = s.duplicate
+      ? `<p class="dup-warn">Já existe em <strong>${esc(s.duplicate.subjectName)}</strong> (${esc(s.duplicate.itemName)})</p>`
+      : '';
+
+    const existingOptionsHTML = subjects
+      .map(
+        (sub) =>
+          `<option value="${sub.id}" ${!selectNewFirst && sub.id === s.suggestedSubjectId ? 'selected' : ''}>${esc(sub.name)}</option>`,
+      )
+      .join('');
+    const newOptionsHTML = catOpts
+      .map((ns, optIdx) => {
+        const alreadyCreatedId = createdByName.get(ns.name.trim().toLowerCase());
+        if (alreadyCreatedId) return '';
+        return `<option value="__new__:${optIdx}" ${selectNewFirst && optIdx === 0 ? 'selected' : ''}>+ Criar “${esc(ns.name)}”${ns.code ? ` (${esc(ns.code)})` : ''}</option>`;
+      })
+      .filter(Boolean)
+      .join('');
+
+    const selectBody =
+      newOptionsHTML && existingOptionsHTML
+        ? selectNewFirst
+          ? `<optgroup label="Criar nova matéria (Banco padrão)">${newOptionsHTML}</optgroup>
+             <optgroup label="Matérias do semestre">${existingOptionsHTML}</optgroup>`
+          : `<optgroup label="Matérias do semestre">${existingOptionsHTML}</optgroup>
+             <optgroup label="Criar nova matéria (Banco padrão)">${newOptionsHTML}</optgroup>`
+        : `${newOptionsHTML}${existingOptionsHTML}`;
+
+    return `
+      <div class="batch-card-head">
+        <div class="batch-card-title">
+          <strong class="truncate" title="${esc(s.fileName)}">${esc(s.fileName)}</strong>
+          <span class="card-meta">${esc(s.kind.toUpperCase())} · ${fmtBytes(s.size)}</span>
+        </div>
+        ${badge}
+      </div>
+      ${reasons}
+      ${dup}
+      <div class="suggest-fields">
+        <label class="field-label">Matéria de destino
+          <select class="field select" name="target">
+            <option value="">— Escolha uma matéria —</option>
+            ${selectBody}
+          </select>
+        </label>
+        <label class="field-label">Tags <small>opcional</small>
+          <input class="field" name="tags" autocomplete="off" placeholder="Prova 1, Slides">
+        </label>
+      </div>
+      <div class="batch-card-actions">
+        <button type="submit" class="btn ghost" value="skip" formnovalidate>Pular</button>
+        <button type="submit" class="btn primary" value="accept">Aceitar e próximo</button>
+      </div>`;
+  };
+
+  let dialogRef: HTMLDialogElement | null = null;
+
+  const paintMetaAndBackCards = () => {
+    if (!dialogRef || closed) return;
+    const metaEl = dialogRef.querySelector<HTMLElement>('#batch-meta');
+    const acceptAllBtn = dialogRef.querySelector<HTMLButtonElement>('#batch-accept-all');
+    const waitingTotal = pendingPaths.length + deferredNoText.length;
+    const totalRemaining = readyQueue.length + waitingTotal;
+    const ignored = listing.skippedCount + failedRead;
+    if (metaEl) {
+      metaEl.innerHTML = `
+        <span class="batch-progress">Fila: <strong>${readyQueue.length}/${BATCH_QUEUE_LIMIT}</strong> prontos${waitingTotal ? ` · Na espera: ${waitingTotal}` : ''}</span>
+        <span class="batch-stats">Alocados: ${added} · Pulados: ${skipped}${ignored ? ` · Ignorados: ${ignored}` : ''}</span>`;
+    }
+    if (acceptAllBtn && !busyAll) {
+      const readyAuto = countReadyAuto();
+      const labelCount = waitingTotal ? `${readyAuto}+` : `${readyAuto}`;
+      acceptAllBtn.textContent = `Aceitar todos (${labelCount})`;
+      acceptAllBtn.disabled = totalRemaining === 0 || (readyAuto === 0 && waitingTotal === 0);
+    }
+
+    // Atualiza camadas de trás da pilha sem recriar o card frontal ativo
+    const stackEl = dialogRef.querySelector<HTMLElement>('#batch-stack');
+    if (stackEl && renderedFrontPath && readyQueue[0]?.filePath === renderedFrontPath) {
+      stackEl.querySelector('.is-back-1')?.remove();
+      stackEl.querySelector('.is-back-2')?.remove();
+      if (readyQueue.length >= 2) {
+        const b1 = document.createElement('div');
+        b1.className = 'batch-card is-back-1';
+        b1.setAttribute('aria-hidden', 'true');
+        b1.innerHTML = `<span class="truncate">${esc(readyQueue[1].fileName)}</span>`;
+        stackEl.prepend(b1);
+      }
+      if (readyQueue.length >= 3) {
+        const b2 = document.createElement('div');
+        b2.className = 'batch-card is-back-2';
+        b2.setAttribute('aria-hidden', 'true');
+        stackEl.prepend(b2);
+      }
+    }
+  };
+
+  const paintStack = () => {
+    if (!dialogRef || closed) return;
+    const stackEl = dialogRef.querySelector<HTMLElement>('#batch-stack')!;
+
+    if (!readyQueue.length) {
+      renderedFrontPath = null;
+      if (pendingPaths.length) {
+        stackEl.innerHTML = `
+          <div class="batch-card is-front batch-loading">
+            <strong>Analisando documentos…</strong>
+            <span class="card-meta">Preparando até ${BATCH_QUEUE_LIMIT} arquivos por vez (${pendingPaths.length} na fila)</span>
+          </div>`;
+      } else {
+        stackEl.innerHTML = '';
+      }
+      paintMetaAndBackCards();
+      return;
+    }
+
+    renderedFrontPath = readyQueue[0].filePath;
+    const back2 = readyQueue.length >= 3 ? `<div class="batch-card is-back-2" aria-hidden="true"></div>` : '';
+    const back1 = readyQueue.length >= 2
+      ? `<div class="batch-card is-back-1" aria-hidden="true"><span class="truncate">${esc(readyQueue[1].fileName)}</span></div>`
+      : '';
+    const front = `<div class="batch-card is-front">${renderCardHTML(readyQueue[0])}</div>`;
+
+    stackEl.innerHTML = `${back2}${back1}${front}`;
+    paintMetaAndBackCards();
+  };
+
+  // Preenche a janela deslizante até 8 arquivos prontos, um de cada vez em background.
+  // PDFs sem texto e imagens são deslocados para o final da fila (organizados apenas pelo título).
+  const pumpQueue = async () => {
+    if (pumping || closed || busyAll) return;
+    pumping = true;
+    try {
+      while (!closed && !busyAll && readyQueue.length < BATCH_QUEUE_LIMIT) {
+        if (pendingPaths.length > 0) {
+          const nextPath = pendingPaths.shift()!;
+          try {
+            const sug = await analyzeFileBatch(semesterId, nextPath);
+            if (closed) break;
+            if ((!sug.hasText || sug.kind === 'image') && pendingPaths.length > 0) {
+              deferredNoText.push(sug);
+              paintMetaAndBackCards();
+              continue;
+            }
+            readyQueue.push(sug);
+            if (!renderedFrontPath) {
+              paintStack();
+            } else {
+              paintMetaAndBackCards();
+            }
+          } catch {
+            failedRead++;
+            paintMetaAndBackCards();
+          }
+        } else if (deferredNoText.length > 0) {
+          readyQueue.push(deferredNoText.shift()!);
+          if (!renderedFrontPath) {
+            paintStack();
+          } else {
+            paintMetaAndBackCards();
+          }
+        } else {
+          break;
+        }
+      }
+      if (!closed && !readyQueue.length && !pendingPaths.length && !deferredNoText.length) {
+        dialogRef?.close();
+      }
+    } finally {
+      pumping = false;
+    }
+  };
+
+  const res = await openDialog<BatchSortSummary>({
+    title: 'Organizar pasta em lote',
+    submitLabel: 'Concluir',
+    cancelLabel: 'Fechar',
+    wide: true,
+    extra: `<button type="submit" class="btn primary" id="batch-accept-all" value="accept_all" formnovalidate>Aceitar todos</button>`,
+    body: `
+      <div class="batch-meta" id="batch-meta"></div>
+      <div class="batch-stack" id="batch-stack"></div>
+      <label class="check-row">
+        <input type="checkbox" name="move">
+        <span>Mover arquivos originais em vez de copiar</span>
+      </label>`,
+    setup: (d) => {
+      dialogRef = d;
+      const defaultSubmit = d.querySelector<HTMLButtonElement>('footer.dialog-foot button[value="ok"]');
+      if (defaultSubmit) defaultSubmit.hidden = true;
+      d.addEventListener('close', () => {
+        closed = true;
+      });
+      paintStack();
+      void pumpQueue();
+    },
+    submit: async (f, submitter) => {
+      const action = submitter?.value ?? 'accept';
+      const moveFile = new FormData(f).get('move') === 'on';
+
+      if (action === 'skip') {
+        if (readyQueue.length) {
+          readyQueue.shift();
+          skipped++;
+        }
+        if (!readyQueue.length && !pendingPaths.length && !deferredNoText.length) return makeSummary();
+        paintStack();
+        void pumpQueue();
+        return false;
+      }
+
+      if (action === 'accept_all') {
+        busyAll = true;
+        const acceptAllBtn = f.querySelector<HTMLButtonElement>('#batch-accept-all');
+        const manualRemainder: ParseSuggestion[] = [];
+        let processed = 0;
+        let allocatedNow = 0;
+        const totalToScan = readyQueue.length + pendingPaths.length + deferredNoText.length;
+
+        const handleOne = async (s: ParseSuggestion) => {
+          processed++;
+          if (acceptAllBtn) acceptAllBtn.textContent = `Processando ${processed}/${totalToScan}…`;
+          if (s.duplicate) {
+            manualRemainder.push(s);
+            return;
+          }
+          const { target, catOpts } = defaultTargetForSuggestion(s);
+          if (!target) {
+            manualRemainder.push(s);
+            return;
+          }
+          let subjectId = target;
+          if (target.startsWith('__new__:')) {
+            const optIdx = Number(target.split(':')[1] ?? 0);
+            const ns = catOpts[optIdx];
+            if (!ns) {
+              manualRemainder.push(s);
+              return;
+            }
+            subjectId = await ensureSubject(ns);
+          }
+          const createdItem = await addFileFromPath(subjectId, s.filePath, { moveFile, tags: [] });
+          undoItems.push({ itemId: createdItem.id, sourcePath: s.filePath, movedFile: moveFile });
+          added++;
+          allocatedNow++;
+        };
+
+        try {
+          while (!closed && readyQueue.length > 0) {
+            await handleOne(readyQueue.shift()!);
+          }
+          while (!closed && pendingPaths.length > 0) {
+            const nextPath = pendingPaths.shift()!;
+            try {
+              const sug = await analyzeFileBatch(semesterId, nextPath);
+              if (!sug.hasText || sug.kind === 'image') {
+                deferredNoText.push(sug);
+              } else {
+                await handleOne(sug);
+              }
+            } catch {
+              failedRead++;
+            }
+          }
+          while (!closed && deferredNoText.length > 0) {
+            await handleOne(deferredNoText.shift()!);
+          }
+        } finally {
+          busyAll = false;
+        }
+
+        readyQueue = manualRemainder;
+        if (!readyQueue.length) return makeSummary();
+        paintStack();
+        return fail(
+          f,
+          `${allocatedNow} arquivo(s) alocado(s). Restam ${readyQueue.length} para revisão manual (duplicatas ou sem destino automático).`,
+        );
+      }
+
+      // action === 'accept' (card atual da pilha)
+      const current = readyQueue[0];
+      if (!current) {
+        if (!pendingPaths.length && !deferredNoText.length) return makeSummary();
+        return false;
+      }
+
+      const fd = new FormData(f);
+      const rawTarget = String(fd.get('target') ?? '').trim();
+      if (!rawTarget) {
+        return fail(f, `Escolha a matéria de destino para “${current.fileName}” ou clique em Pular.`, '[name=target]');
+      }
+
+      let subjectId = rawTarget;
+      if (rawTarget.startsWith('__new__:')) {
+        const optIdx = Number(rawTarget.split(':')[1] ?? 0);
+        const { catOpts } = defaultTargetForSuggestion(current);
+        const ns = catOpts[optIdx] ?? current.suggestedNewSubject;
+        if (!ns) return fail(f, 'Sugestão de nova matéria indisponível.');
+        subjectId = await ensureSubject(ns);
+      }
+
+      const tags = normalizeTags(String(fd.get('tags') ?? ''));
+      const createdItem = await addFileFromPath(subjectId, current.filePath, { moveFile, tags });
+      undoItems.push({ itemId: createdItem.id, sourcePath: current.filePath, movedFile: moveFile });
+      added++;
+      readyQueue.shift();
+
+      if (!readyQueue.length && !pendingPaths.length && !deferredNoText.length) return makeSummary();
+      paintStack();
+      void pumpQueue();
+      return false;
+    },
+  });
+  closed = true;
+  return res ?? (added > 0 || createdSubjects > 0 ? makeSummary() : null);
+}
+
+// ---------- Alocar pastas novas encontradas na raiz da biblioteca ----------
+export async function adoptRootFoldersDialog(
+  folders: UntrackedFolder[],
+  defaultSemesterId: string | null,
+): Promise<{ adopted: number; filesIndexed: number } | null> {
+  if (!folders.length) return null;
+  const semesters = await listSemesters();
+  const hasSemesters = semesters.length > 0;
+  const preferredSem =
+    (defaultSemesterId && semesters.some((s) => s.id === defaultSemesterId) ? defaultSemesterId : semesters[0]?.id) ?? null;
+
+  const rowsHTML = folders
+    .map((folder, idx) => {
+      const semOptions = semesters
+        .map(
+          (sem) =>
+            `<option value="${sem.id}" ${sem.id === preferredSem ? 'selected' : ''}>Alocar em: ${esc(sem.name)}</option>`,
+        )
+        .join('');
+      return `
+        <li class="suggest-row">
+          <div class="suggest-head">
+            <span class="truncate"><strong>${esc(folder.folderName)}</strong></span>
+            <span class="suggest-badge is-new">${plural(folder.fileCount, 'arquivo', 'arquivos')}</span>
+          </div>
+          <label class="field-label">Em qual semestre alocar?
+            <select class="field select" name="dest_${idx}">
+              ${semOptions}
+              <option value="__new_sem__" ${!hasSemesters ? 'selected' : ''}>+ Importar como novo semestre</option>
+              <option value="">Ignorar por enquanto</option>
+            </select>
+          </label>
+        </li>`;
+    })
+    .join('');
+
+  return openDialog({
+    title: folders.length === 1 ? 'Nova pasta encontrada na biblioteca' : `${folders.length} novas pastas encontradas na biblioteca`,
+    submitLabel: 'Alocar selecionadas',
+    cancelLabel: 'Depois',
+    wide: true,
+    body: `
+      <p class="dialog-text">Encontramos ${plural(folders.length, 'pasta nova', 'pastas novas')} diretamente no diretório da biblioteca. Escolha em qual semestre cada pasta deve ser alocada:</p>
+      <ul class="suggest-list" role="list">${rowsHTML}</ul>`,
+    submit: async (f) => {
+      const fd = new FormData(f);
+      let adopted = 0;
+      let filesIndexed = 0;
+      for (let i = 0; i < folders.length; i++) {
+        const dest = String(fd.get(`dest_${i}`) ?? '').trim();
+        if (!dest) continue;
+        const rep = await adoptRootFolder(folders[i].folderName, dest === '__new_sem__' ? null : dest);
+        adopted++;
+        filesIndexed += rep.filesIndexed;
+      }
+      return { adopted, filesIndexed };
     },
   });
 }

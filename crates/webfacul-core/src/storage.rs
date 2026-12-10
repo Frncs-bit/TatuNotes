@@ -8,8 +8,20 @@ use rusqlite::{params, Connection, OptionalExtension};
 use sha2::{Digest, Sha256};
 use uuid::Uuid;
 
-use crate::models::{CoreError, CoreResult, DuplicateInfo, Item, ItemKind, ParseSuggestion, Semester, Subject, SyncReport};
-use crate::parser::{classify, extract_pdf_text, merge_terms, tokenize, SubjectProfile};
+use crate::catalog::{
+    catalog_entry_terms, contains_normalized_phrase, custom_catalog_path, load_active_catalog,
+    match_existing_subjects_to_catalog_family, normalize_lookup_key, rank_catalog_candidates,
+    score_title_familiarity, validate_catalog_json,
+};
+use crate::models::{
+    AdoptFolderReport, BatchScanResult, BatchUndoReport, BatchUndoRequest, CatalogSummary,
+    CoreError, CoreResult, DuplicateInfo, FolderScanListing, Item, ItemKind, ParseSuggestion,
+    Semester, Subject, SyncReport, UntrackedFolder,
+};
+use crate::parser::{
+    classify, extract_pdf_text, extract_pdf_text_limited, first_non_empty_lines, merge_terms,
+    tokenize, SubjectProfile,
+};
 
 const RECENT_MAX: usize = 7;
 
@@ -1219,14 +1231,15 @@ impl Library {
         Ok(row)
     }
 
-    fn build_subject_profiles(&self, semester_id: &str) -> CoreResult<Vec<SubjectProfile>> {
+    fn build_subject_profiles(&self, semester_id: &str) -> CoreResult<(Vec<Subject>, Vec<SubjectProfile>)> {
         let subjects = self.list_subjects(semester_id)?;
+        let (catalog, _) = load_active_catalog(&self.root);
         let mut profiles = Vec::with_capacity(subjects.len());
         let mut stmt = self.conn.prepare(
             "SELECT t.terms FROM item_text t JOIN items i ON i.id = t.item_id WHERE i.subject_id = ?1",
         )?;
 
-        for sub in subjects {
+        for sub in &subjects {
             let mut terms: HashMap<String, f64> = HashMap::new();
             merge_terms(&mut terms, &tokenize(&sub.name, 3.0).terms, 1.0);
             if !sub.keywords.is_empty() {
@@ -1234,21 +1247,48 @@ impl Library {
                 merge_terms(&mut terms, &tokenize(&kw_joined, 4.0).terms, 1.0);
             }
             let doc_rows = stmt.query_map(params![sub.id], |r| r.get::<_, String>(0))?;
+            let mut doc_count = 0usize;
             for row in doc_rows.flatten() {
                 if let Ok(doc_terms) = serde_json::from_str::<HashMap<String, f64>>(&row) {
-                    merge_terms(&mut terms, &doc_terms, 1.0);
+                    if !doc_terms.is_empty() {
+                        doc_count += 1;
+                        merge_terms(&mut terms, &doc_terms, 1.0);
+                    }
+                }
+            }
+            // Enriquecimento silencioso: analisa se a pasta já representa uma disciplina ou família
+            // (ex.: "Métodos" / "Métodos Numéricos" -> Métodos Numéricos I e II) e mescla seus termos.
+            let family = match_existing_subjects_to_catalog_family(&sub.name, &catalog);
+            if !family.is_empty() && (doc_count < 3 || sub.keywords.len() < 5) {
+                let scale = if doc_count == 0 { 0.65 } else { 0.45 };
+                for cat_entry in family {
+                    let cat_terms = catalog_entry_terms(cat_entry);
+                    merge_terms(&mut terms, &cat_terms, scale);
                 }
             }
             profiles.push(SubjectProfile {
-                id: sub.id,
-                name: sub.name,
+                id: sub.id.clone(),
+                name: sub.name.clone(),
                 terms,
             });
         }
-        Ok(profiles)
+        Ok((subjects, profiles))
     }
 
     pub fn analyze_file(&self, semester_id: &str, file_path: &Path) -> CoreResult<ParseSuggestion> {
+        self.analyze_file_with_options(semester_id, file_path, 5)
+    }
+
+    pub fn analyze_file_batch(&self, semester_id: &str, file_path: &Path) -> CoreResult<ParseSuggestion> {
+        self.analyze_file_with_options(semester_id, file_path, 2)
+    }
+
+    pub fn analyze_file_with_options(
+        &self,
+        semester_id: &str,
+        file_path: &Path,
+        max_pdf_pages: usize,
+    ) -> CoreResult<ParseSuggestion> {
         let file_name = file_path
             .file_name()
             .and_then(|n| n.to_str())
@@ -1261,25 +1301,102 @@ impl Library {
         let duplicate = self.find_duplicate_by_sha256_in_semester(&sha, semester_id)?;
 
         let raw_text = match kind {
-            ItemKind::Pdf => extract_pdf_text(file_path),
+            ItemKind::Pdf => extract_pdf_text_limited(file_path, max_pdf_pages),
             ItemKind::Markdown | ItemKind::Code => read_text_preview(file_path),
             _ => String::new(),
         };
         let has_text = raw_text.trim().len() >= 20;
+        let top10 = if has_text {
+            first_non_empty_lines(&raw_text, 10)
+        } else {
+            String::new()
+        };
 
         let stem_name = Path::new(&file_name)
             .file_stem()
             .and_then(|s| s.to_str())
             .unwrap_or(&file_name);
+
+        // Corpo (1.0x) + 10 primeiras linhas (+1.0x -> peso dobrado 2.0x) + título do arquivo (4.5x).
         let mut doc_tok = tokenize(&raw_text, 1.0);
-        let name_tok = tokenize(stem_name, 3.0);
+        if !top10.is_empty() {
+            let top10_tok = tokenize(&top10, 1.0);
+            merge_terms(&mut doc_tok.terms, &top10_tok.terms, 1.0);
+            for (k, v) in top10_tok.surface {
+                doc_tok.surface.entry(k).or_insert(v);
+            }
+        }
+        let name_tok = tokenize(stem_name, 4.5);
         merge_terms(&mut doc_tok.terms, &name_tok.terms, 1.0);
         for (k, v) in name_tok.surface {
             doc_tok.surface.entry(k).or_insert(v);
         }
 
-        let profiles = self.build_subject_profiles(semester_id)?;
+        let (subjects, profiles) = self.build_subject_profiles(semester_id)?;
+        let (catalog, _) = load_active_catalog(&self.root);
+
+        // Reforço triplicado se o título ou as 10 primeiras linhas contiverem o nome/código
+        // de alguma matéria existente (ou de sua família no catálogo).
+        let norm_stem = normalize_lookup_key(stem_name);
+        let norm_top10 = normalize_lookup_key(&top10);
+        for sub in &subjects {
+            let sub_norm = normalize_lookup_key(&sub.name);
+            let mut hit_phrase: Option<String> = None;
+            if sub_norm.len() >= 3
+                && (contains_normalized_phrase(&norm_stem, &sub_norm)
+                    || contains_normalized_phrase(&norm_top10, &sub_norm))
+            {
+                hit_phrase = Some(sub.name.clone());
+            } else {
+                for fam in match_existing_subjects_to_catalog_family(&sub.name, &catalog) {
+                    if let Some(code) = &fam.code {
+                        let nc = normalize_lookup_key(code);
+                        if contains_normalized_phrase(&norm_top10, &nc)
+                            || contains_normalized_phrase(&norm_stem, &nc)
+                        {
+                            hit_phrase = Some(format!("{} {}", sub.name, code));
+                            break;
+                        }
+                    }
+                    let fnm = normalize_lookup_key(&fam.name);
+                    if fnm.len() >= 5
+                        && (contains_normalized_phrase(&norm_top10, &fnm)
+                            || contains_normalized_phrase(&norm_stem, &fnm))
+                    {
+                        hit_phrase = Some(format!("{} {}", sub.name, fam.name));
+                        break;
+                    }
+                }
+            }
+            if let Some(phrase) = hit_phrase {
+                let boost_tok = tokenize(&phrase, 6.0);
+                merge_terms(&mut doc_tok.terms, &boost_tok.terms, 1.0);
+                for (k, v) in boost_tok.surface {
+                    doc_tok.surface.entry(k).or_insert(v);
+                }
+            }
+        }
+
         let cls = classify(&doc_tok, &profiles);
+
+        // Estágio 2: o catálogo padrão (mesclado com o local) só é ignorado quando há
+        // convergência garantida (`cls.confident`) para um diretório que já existe no semestre.
+        // Caso contrário (convergência moderada, fraca ou semestre vazio), sugere as opções mais próximas.
+        let suggested_new_subjects = if !cls.confident && !doc_tok.terms.is_empty() {
+            let existing_names: Vec<String> = subjects.iter().map(|s| s.name.clone()).collect();
+            rank_catalog_candidates(
+                &doc_tok,
+                stem_name,
+                &top10,
+                &raw_text,
+                &catalog,
+                &existing_names,
+                3,
+            )
+        } else {
+            vec![]
+        };
+        let suggested_new_subject = suggested_new_subjects.first().cloned();
 
         Ok(ParseSuggestion {
             file_path: file_path.to_string_lossy().to_string(),
@@ -1295,7 +1412,429 @@ impl Library {
             confident: cls.confident,
             reasons: cls.reasons,
             duplicate,
+            suggested_new_subject,
+            suggested_new_subjects,
         })
+    }
+
+    // ---------- Organização em lote (pasta) ----------
+    fn collect_folder_files(
+        dir: &Path,
+        recursive: bool,
+        supported: &mut Vec<PathBuf>,
+        skipped: &mut usize,
+    ) -> CoreResult<()> {
+        for entry in fs::read_dir(dir)? {
+            let entry = entry?;
+            let path = entry.path();
+            let Some(name) = path.file_name().and_then(|n| n.to_str()) else {
+                continue;
+            };
+            if name.starts_with('.') {
+                continue;
+            }
+            if path.is_dir() {
+                if recursive {
+                    Self::collect_folder_files(&path, true, supported, skipped)?;
+                }
+                continue;
+            }
+            if !path.is_file() {
+                continue;
+            }
+            if infer_kind_and_mime(name, None).is_some() {
+                supported.push(path);
+            } else {
+                *skipped += 1;
+            }
+        }
+        Ok(())
+    }
+
+    /// Lista rapidamente os arquivos suportados de uma pasta (sem extrair texto nem calcular hash),
+    /// permitindo ao frontend processar uma fila limitada (ex.: 8 arquivos por vez).
+    pub fn scan_folder(&self, folder_path: &Path, recursive: bool) -> CoreResult<FolderScanListing> {
+        if !folder_path.is_dir() {
+            return Err(CoreError::InvalidInput("A pasta selecionada não existe".into()));
+        }
+        let mut supported = Vec::new();
+        let mut skipped_count = 0usize;
+        Self::collect_folder_files(folder_path, recursive, &mut supported, &mut skipped_count)?;
+        supported.sort_by(|a, b| {
+            a.file_name()
+                .and_then(|n| n.to_str())
+                .unwrap_or("")
+                .to_lowercase()
+                .cmp(
+                    &b.file_name()
+                        .and_then(|n| n.to_str())
+                        .unwrap_or("")
+                        .to_lowercase(),
+                )
+        });
+        let file_paths = supported
+            .into_iter()
+            .map(|p| p.to_string_lossy().to_string())
+            .collect();
+        Ok(FolderScanListing {
+            folder_path: folder_path.to_string_lossy().to_string(),
+            file_paths,
+            skipped_count,
+        })
+    }
+
+    /// Lista os arquivos suportados e realiza pré-análise de títulos em lotes de 50:
+    /// - Documentos com texto (PDF/Markdown/Código) vêm primeiro, ordenados da maior para a menor familiaridade de título.
+    /// - Imagens ficam sempre no final da fila (também ordenadas por familiaridade de título).
+    pub fn scan_folder_for_semester(
+        &self,
+        semester_id: &str,
+        folder_path: &Path,
+        recursive: bool,
+    ) -> CoreResult<FolderScanListing> {
+        let raw = self.scan_folder(folder_path, recursive)?;
+        let existing_names: Vec<String> = self
+            .list_subjects(semester_id)?
+            .into_iter()
+            .map(|s| s.name)
+            .collect();
+        let (catalog, _) = load_active_catalog(&self.root);
+
+        let mut text_docs: Vec<(f64, String)> = Vec::new();
+        let mut images: Vec<(f64, String)> = Vec::new();
+
+        // Pré-análise em lotes de 50 títulos por vez (zero I/O de conteúdo)
+        for chunk in raw.file_paths.chunks(50) {
+            for p_str in chunk {
+                let p = Path::new(p_str);
+                let file_name = p.file_name().and_then(|n| n.to_str()).unwrap_or("");
+                let stem = p.file_stem().and_then(|n| n.to_str()).unwrap_or(file_name);
+                let familiarity = score_title_familiarity(stem, &existing_names, &catalog);
+                let is_image = infer_kind_and_mime(file_name, None)
+                    .is_some_and(|(k, _, _)| k == ItemKind::Image);
+                if is_image {
+                    images.push((familiarity, p_str.clone()));
+                } else {
+                    text_docs.push((familiarity, p_str.clone()));
+                }
+            }
+        }
+
+        let cmp_desc = |a: &(f64, String), b: &(f64, String)| {
+            b.0.partial_cmp(&a.0)
+                .unwrap_or(std::cmp::Ordering::Equal)
+                .then_with(|| a.1.to_lowercase().cmp(&b.1.to_lowercase()))
+        };
+        text_docs.sort_by(cmp_desc);
+        images.sort_by(cmp_desc);
+
+        let mut ordered = Vec::with_capacity(text_docs.len() + images.len());
+        ordered.extend(text_docs.into_iter().map(|(_, p)| p));
+        ordered.extend(images.into_iter().map(|(_, p)| p));
+
+        Ok(FolderScanListing {
+            folder_path: raw.folder_path,
+            file_paths: ordered,
+            skipped_count: raw.skipped_count,
+        })
+    }
+
+    /// Desfaz uma organização em lote: devolve arquivos movidos à origem (via `safe_move`),
+    /// remove itens copiados da biblioteca e apaga matérias criadas que ficaram vazias.
+    pub fn undo_batch_action(&self, req: &BatchUndoRequest) -> CoreResult<BatchUndoReport> {
+        let mut restored_files = 0usize;
+        let mut removed_items = 0usize;
+        let mut removed_subjects = 0usize;
+
+        for op in &req.items {
+            if let Some(item) = self.get_item(&op.item_id)? {
+                if op.moved_file {
+                    if let Some(rel) = &item.rel_path {
+                        let abs_dest = self.root.join(rel);
+                        let orig = Path::new(&op.source_path);
+                        if abs_dest.exists() {
+                            if let Some(parent) = orig.parent() {
+                                let _ = fs::create_dir_all(parent);
+                            }
+                            if safe_move(&abs_dest, orig).is_ok() {
+                                restored_files += 1;
+                            }
+                        }
+                    }
+                }
+                self.delete_item(&op.item_id)?;
+                removed_items += 1;
+            }
+        }
+
+        for sub_id in &req.created_subject_ids {
+            if let Ok(items) = self.list_items(sub_id) {
+                if items.is_empty() {
+                    self.delete_subject(sub_id)?;
+                    removed_subjects += 1;
+                }
+            }
+        }
+
+        Ok(BatchUndoReport {
+            restored_files,
+            removed_items,
+            removed_subjects,
+        })
+    }
+
+    pub fn analyze_folder(
+        &self,
+        semester_id: &str,
+        folder_path: &Path,
+        recursive: bool,
+    ) -> CoreResult<BatchScanResult> {
+        if !folder_path.is_dir() {
+            return Err(CoreError::InvalidInput("A pasta selecionada não existe".into()));
+        }
+        let mut supported = Vec::new();
+        let mut skipped_count = 0usize;
+        Self::collect_folder_files(folder_path, recursive, &mut supported, &mut skipped_count)?;
+        supported.sort_by(|a, b| {
+            a.file_name()
+                .and_then(|n| n.to_str())
+                .unwrap_or("")
+                .to_lowercase()
+                .cmp(
+                    &b.file_name()
+                        .and_then(|n| n.to_str())
+                        .unwrap_or("")
+                        .to_lowercase(),
+                )
+        });
+
+        let total_files = supported.len() + skipped_count;
+        let mut suggestions = Vec::with_capacity(supported.len());
+        for p in supported {
+            match self.analyze_file(semester_id, &p) {
+                Ok(sug) => suggestions.push(sug),
+                Err(_) => skipped_count += 1,
+            }
+        }
+
+        Ok(BatchScanResult {
+            folder_path: folder_path.to_string_lossy().to_string(),
+            total_files,
+            skipped_count,
+            suggestions,
+        })
+    }
+
+    // ---------- Pastas novas na raiz da biblioteca ----------
+    /// Lista pastas presentes diretamente na raiz da biblioteca (`<Lib>/`) que ainda não
+    /// estão registradas como semestres no SQLite (ignorando pastas ocultas como `.tatunotes`).
+    pub fn list_untracked_root_folders(&self) -> CoreResult<Vec<UntrackedFolder>> {
+        let known_semesters: std::collections::HashSet<String> = self
+            .list_semesters()?
+            .into_iter()
+            .map(|s| s.folder_name.to_lowercase())
+            .collect();
+
+        let mut found = Vec::new();
+        for entry in fs::read_dir(&self.root)? {
+            let entry = entry?;
+            let path = entry.path();
+            if !path.is_dir() {
+                continue;
+            }
+            let Some(name) = path.file_name().and_then(|n| n.to_str()) else {
+                continue;
+            };
+            if name.starts_with('.') {
+                continue;
+            }
+            if known_semesters.contains(&name.to_lowercase()) {
+                continue;
+            }
+            let mut files = Vec::new();
+            let mut skipped = 0usize;
+            let _ = Self::collect_folder_files(&path, true, &mut files, &mut skipped);
+            found.push(UntrackedFolder {
+                folder_name: name.to_string(),
+                file_count: files.len(),
+            });
+        }
+
+        found.sort_by(|a, b| a.folder_name.to_lowercase().cmp(&b.folder_name.to_lowercase()));
+        Ok(found)
+    }
+
+    fn insert_adopted_subject(&self, semester_id: &str, name: &str, folder_name: &str) -> CoreResult<Subject> {
+        let (catalog, _) = load_active_catalog(&self.root);
+        let family = match_existing_subjects_to_catalog_family(name, &catalog);
+        let (color, icon, keywords) = if let Some(first) = family.first() {
+            let mut kw: Vec<String> = Vec::new();
+            for entry in &family {
+                for a in &entry.aliases {
+                    if !kw.iter().any(|x| x.eq_ignore_ascii_case(a)) {
+                        kw.push(a.clone());
+                    }
+                }
+                for k in &entry.keywords {
+                    if !kw.iter().any(|x| x.eq_ignore_ascii_case(k)) {
+                        kw.push(k.clone());
+                    }
+                }
+            }
+            (first.color.clone(), first.icon.clone(), kw)
+        } else {
+            ("#6B7F4E".to_string(), "folha".to_string(), vec![])
+        };
+
+        let sub = Subject {
+            id: Uuid::new_v4().to_string(),
+            semester_id: semester_id.to_string(),
+            name: name.trim().to_string(),
+            folder_name: folder_name.to_string(),
+            color,
+            icon,
+            keywords,
+            created_at: now_ms(),
+        };
+        let kw_json = serde_json::to_string(&sub.keywords)?;
+        self.conn.execute(
+            "INSERT INTO subjects(id, semester_id, name, folder_name, color, icon, keywords, created_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
+            params![
+                sub.id,
+                sub.semester_id,
+                sub.name,
+                sub.folder_name,
+                sub.color,
+                sub.icon,
+                kw_json,
+                sub.created_at
+            ],
+        )?;
+        Ok(sub)
+    }
+
+    /// Adota uma pasta solta encontrada na raiz `<Lib>/<folder_name>`:
+    /// - Se `target_semester_id` for `Some(id)`: move a pasta para dentro daquele semestre como uma Matéria e indexa seus arquivos.
+    /// - Se `target_semester_id` for `None`: registra a pasta como um novo Semestre e importa suas subpastas como Matérias.
+    pub fn adopt_root_folder(
+        &self,
+        folder_name: &str,
+        target_semester_id: Option<&str>,
+    ) -> CoreResult<AdoptFolderReport> {
+        let clean = folder_name.trim();
+        if clean.is_empty() || clean.contains('/') || clean.contains('\\') || clean.starts_with('.') {
+            return Err(CoreError::InvalidInput("Nome de pasta inválido".into()));
+        }
+        let src_dir = self.root.join(clean);
+        if !src_dir.is_dir() {
+            return Err(CoreError::NotFound(format!("Pasta {clean}")));
+        }
+
+        if let Some(sem_id) = target_semester_id {
+            let sem = self
+                .get_semester(sem_id)?
+                .ok_or_else(|| CoreError::NotFound(format!("Semestre {sem_id}")))?;
+            let sem_dir = self.root.join(&sem.folder_name);
+            fs::create_dir_all(&sem_dir)?;
+            let dest_folder = unique_folder_name(&sem_dir, clean, None);
+            let dest_dir = sem_dir.join(&dest_folder);
+            fs::rename(&src_dir, &dest_dir)?;
+
+            let sub = self.insert_adopted_subject(&sem.id, clean, &dest_folder)?;
+            let sync = self.sync_subject_folder(&sub.id)?;
+            return Ok(AdoptFolderReport {
+                semester_id: sem.id,
+                subjects_added: 1,
+                files_indexed: sync.added,
+            });
+        }
+
+        // Importar como novo semestre no lugar atual
+        let sem = Semester {
+            id: Uuid::new_v4().to_string(),
+            name: clean.to_string(),
+            folder_name: clean.to_string(),
+            created_at: now_ms(),
+        };
+        self.conn.execute(
+            "INSERT INTO semesters(id, name, folder_name, created_at) VALUES (?1, ?2, ?3, ?4)",
+            params![sem.id, sem.name, sem.folder_name, sem.created_at],
+        )?;
+
+        let mut subjects_added = 0usize;
+        let mut files_indexed = 0usize;
+        let mut loose_files: Vec<PathBuf> = Vec::new();
+
+        for entry in fs::read_dir(&src_dir)? {
+            let entry = entry?;
+            let path = entry.path();
+            let Some(name) = path.file_name().and_then(|n| n.to_str()) else {
+                continue;
+            };
+            if name.starts_with('.') {
+                continue;
+            }
+            if path.is_dir() {
+                let sub = self.insert_adopted_subject(&sem.id, name, name)?;
+                let sync = self.sync_subject_folder(&sub.id)?;
+                subjects_added += 1;
+                files_indexed += sync.added;
+            } else if path.is_file() && infer_kind_and_mime(name, None).is_some() {
+                loose_files.push(path);
+            }
+        }
+
+        if !loose_files.is_empty() {
+            let geral_folder = unique_folder_name(&src_dir, "Geral", None);
+            let geral_dir = src_dir.join(&geral_folder);
+            fs::create_dir_all(&geral_dir)?;
+            for lf in loose_files {
+                if let Some(fname) = lf.file_name() {
+                    let _ = safe_move(&lf, &geral_dir.join(fname));
+                }
+            }
+            let sub = self.insert_adopted_subject(&sem.id, "Geral", &geral_folder)?;
+            let sync = self.sync_subject_folder(&sub.id)?;
+            subjects_added += 1;
+            files_indexed += sync.added;
+        }
+
+        Ok(AdoptFolderReport {
+            semester_id: sem.id,
+            subjects_added,
+            files_indexed,
+        })
+    }
+
+    // ---------- Catálogo Padrão (Export / Import / Reset) ----------
+    pub fn get_catalog_summary(&self) -> CatalogSummary {
+        let (cat, custom) = load_active_catalog(&self.root);
+        cat.summary(custom)
+    }
+
+    pub fn export_catalog_json(&self) -> CoreResult<String> {
+        let (cat, _) = load_active_catalog(&self.root);
+        Ok(serde_json::to_string_pretty(&cat)?)
+    }
+
+    pub fn import_catalog_json(&self, raw_json: &str) -> CoreResult<CatalogSummary> {
+        let cat = validate_catalog_json(raw_json)?;
+        let path = custom_catalog_path(&self.root);
+        if let Some(parent) = path.parent() {
+            fs::create_dir_all(parent)?;
+        }
+        let pretty = serde_json::to_string_pretty(&cat)?;
+        fs::write(&path, pretty.as_bytes())?;
+        Ok(self.get_catalog_summary())
+    }
+
+    pub fn reset_catalog(&self) -> CoreResult<CatalogSummary> {
+        let path = custom_catalog_path(&self.root);
+        if path.exists() {
+            fs::remove_file(&path)?;
+        }
+        Ok(self.get_catalog_summary())
     }
 }
 
@@ -1466,5 +2005,266 @@ mod tests {
         let json_item = items.iter().find(|i| i.name == "gramatica").unwrap();
         assert_eq!(json_item.kind, ItemKind::Code);
         assert!(lib.read_item_snippet(&json_item.id, 128).unwrap().contains("tokens"));
+    }
+
+    #[test]
+    fn storage_catalog_enriches_empty_subject_and_suggests_new_subject() {
+        let tmp = tempdir().unwrap();
+        let lib = Library::open(tmp.path().to_path_buf()).unwrap();
+        let sem = lib.create_semester("2026.2").unwrap();
+
+        // 1) Semestre vazio -> analisa arquivo de Banco de Dados -> sugere criar "Fundamentos de Bancos de Dados"
+        let src_dir = tempdir().unwrap();
+        let sql_doc = src_dir.path().join("lista_fbd.md");
+        fs::write(
+            &sql_doc,
+            "# CK0443 Fundamentos de Bancos de Dados\nModelo entidade relacionamento, normalização 1fn 2fn 3fn bcnf, álgebra relacional, chave primária, chave estrangeira, sql join.\n",
+        )
+        .unwrap();
+        let sug_empty = lib.analyze_file(&sem.id, &sql_doc).unwrap();
+        assert!(sug_empty.suggested_subject_id.is_none());
+        let new_sub = sug_empty
+            .suggested_new_subject
+            .expect("esperava sugestão de nova matéria do catálogo padrão");
+        assert_eq!(new_sub.name, "Fundamentos de Bancos de Dados");
+        assert!(!new_sub.keywords.is_empty());
+
+        // 2) Arquivo genérico sem relação -> não inventa matéria
+        let generic_doc = src_dir.path().join("boleto_luz.txt");
+        fs::write(&generic_doc, "Fatura mensal de energia elétrica vencimento código de barras pagamento").unwrap();
+        let sug_gen = lib.analyze_file(&sem.id, &generic_doc).unwrap();
+        assert!(sug_gen.suggested_new_subject.is_none());
+
+        // 3) Matéria criada apenas com sigla ("FBD"), sem keywords e sem arquivos -> enriquecida pelo catálogo
+        let fbd = lib
+            .create_subject(&sem.id, "FBD", "#6B7F4E", "folha", vec![])
+            .unwrap();
+        let _fis = lib
+            .create_subject(&sem.id, "Física I", "#C2703D", "sol", vec![])
+            .unwrap();
+        let sug_enriched = lib.analyze_file(&sem.id, &sql_doc).unwrap();
+        assert_eq!(sug_enriched.suggested_subject_id.as_deref(), Some(fbd.id.as_str()));
+        assert!(sug_enriched.confident);
+        assert!(sug_enriched.suggested_new_subject.is_none());
+    }
+
+    #[test]
+    fn storage_catalog_import_export_reset_roundtrip() {
+        let tmp = tempdir().unwrap();
+        let lib = Library::open(tmp.path().to_path_buf()).unwrap();
+        let summary_default = lib.get_catalog_summary();
+        assert!(!summary_default.custom);
+        assert!(summary_default.subject_count >= 100);
+
+        let exported = lib.export_catalog_json().unwrap();
+        assert!(exported.contains("Fundamentos de Bancos de Dados"));
+
+        let custom_json = r#"{
+            "schemaVersion": 1,
+            "id": "custom-med",
+            "name": "Medicina Custom",
+            "institution": "Teste",
+            "course": "Medicina",
+            "language": "pt-BR",
+            "subjects": [
+                {
+                    "code": "MED01",
+                    "name": "Anatomia Humana",
+                    "aliases": ["ANAT", "MED01"],
+                    "keywords": ["osteologia", "miologia", "sistema nervoso", "anatomia", "músculo", "osso"]
+                }
+            ]
+        }"#;
+        let summary_custom = lib.import_catalog_json(custom_json).unwrap();
+        assert!(summary_custom.custom);
+        assert!(
+            summary_custom.subject_count >= 100,
+            "catálogo local deve mesclar sobre o padrão sem descartá-lo"
+        );
+
+        let sem = lib.create_semester("2026.2").unwrap();
+        let src_dir = tempdir().unwrap();
+        // Local customizado tem prioridade e funciona
+        let doc = src_dir.path().join("resumo_anatomia.md");
+        fs::write(&doc, "Resumo de Anatomia Humana: osteologia, miologia, osso e músculo.").unwrap();
+        let sug = lib.analyze_file(&sem.id, &doc).unwrap();
+        assert_eq!(
+            sug.suggested_new_subject.as_ref().map(|s| s.name.as_str()),
+            Some("Anatomia Humana")
+        );
+
+        // E o padrão UFC continua ativo mesmo com catálogo local importado
+        let ufc_doc = src_dir.path().join("lista_01.md");
+        let filler = "Texto geral de aula exemplo observacao importante aluno turma semestre atividade ".repeat(40);
+        fs::write(
+            &ufc_doc,
+            format!("{filler}\nSQL, normalização 1fn 2fn 3fn bcnf, modelo relacional, chave primária, chave estrangeira, álgebra relacional, join.\n"),
+        )
+        .unwrap();
+        let sug_ufc = lib.analyze_file(&sem.id, &ufc_doc).unwrap();
+        assert_eq!(
+            sug_ufc.suggested_new_subject.as_ref().map(|s| s.name.as_str()),
+            Some("Fundamentos de Bancos de Dados")
+        );
+        assert!(!sug_ufc.suggested_new_subjects.is_empty());
+
+        let reset = lib.reset_catalog().unwrap();
+        assert!(!reset.custom);
+        assert!(reset.subject_count >= 100);
+    }
+
+    #[test]
+    fn storage_analyze_folder_scans_supported_and_skips_unsupported() {
+        let tmp = tempdir().unwrap();
+        let lib = Library::open(tmp.path().to_path_buf()).unwrap();
+        let sem = lib.create_semester("2026.2").unwrap();
+        let _calc = lib
+            .create_subject(&sem.id, "Cálculo I", "#6B7F4E", "folha", vec!["integral".into(), "derivada".into()])
+            .unwrap();
+
+        let inbox = tempdir().unwrap();
+        fs::write(inbox.path().join("lista_derivadas.md"), "Lista de integral definida e derivada parcial").unwrap();
+        fs::write(
+            inbox.path().join("fbd_normalizacao.txt"),
+            "CK0443 SQL normalização 1fn 2fn 3fn bcnf chave primária chave estrangeira álgebra relacional",
+        )
+        .unwrap();
+        fs::write(inbox.path().join("instalador.exe"), b"binary").unwrap();
+        fs::create_dir_all(inbox.path().join("sub")).unwrap();
+        fs::write(inbox.path().join("sub").join("nested.md"), "Nota em subpasta sobre dijkstra bfs grafos").unwrap();
+
+        // Não recursivo: 2 suportados + 1 ignorado (.exe)
+        let res_flat = lib.analyze_folder(&sem.id, inbox.path(), false).unwrap();
+        assert_eq!(res_flat.suggestions.len(), 2);
+        assert_eq!(res_flat.skipped_count, 1);
+        assert_eq!(res_flat.total_files, 3);
+        let fbd_sug = res_flat
+            .suggestions
+            .iter()
+            .find(|s| s.file_name == "fbd_normalizacao.txt")
+            .unwrap();
+        assert_eq!(
+            fbd_sug.suggested_new_subject.as_ref().map(|s| s.name.as_str()),
+            Some("Fundamentos de Bancos de Dados")
+        );
+
+        // Recursivo: inclui nested.md da subpasta
+        let res_rec = lib.analyze_folder(&sem.id, inbox.path(), true).unwrap();
+        assert_eq!(res_rec.suggestions.len(), 3);
+        assert_eq!(res_rec.skipped_count, 1);
+
+        // Listagem rápida (sem extração) retorna os mesmos 2 arquivos no modo plano
+        let listing = lib.scan_folder(inbox.path(), false).unwrap();
+        assert_eq!(listing.file_paths.len(), 2);
+        assert_eq!(listing.skipped_count, 1);
+
+        // Pré-análise de títulos coloca imagens no final e ordena por familiaridade
+        fs::write(inbox.path().join("foto_quadro.png"), b"png").unwrap();
+        fs::write(inbox.path().join("anotacoes_gerais.md"), "texto generico").unwrap();
+        let prioritized = lib.scan_folder_for_semester(&sem.id, inbox.path(), false).unwrap();
+        assert!(
+            prioritized.file_paths.last().unwrap().ends_with("foto_quadro.png"),
+            "imagens devem ficar no final da fila"
+        );
+        let fbd_pos = prioritized
+            .file_paths
+            .iter()
+            .position(|p| p.ends_with("fbd_normalizacao.txt"))
+            .unwrap();
+        let gen_pos = prioritized
+            .file_paths
+            .iter()
+            .position(|p| p.ends_with("anotacoes_gerais.md"))
+            .unwrap();
+        assert!(fbd_pos < gen_pos, "título familiar (fbd) deve vir antes de título genérico");
+    }
+
+    #[test]
+    fn storage_family_folder_and_batch_undo_work() {
+        let tmp = tempdir().unwrap();
+        let lib = Library::open(tmp.path().to_path_buf()).unwrap();
+        let sem = lib.create_semester("2026.2").unwrap();
+
+        // Pasta existente "Métodos" deve representar Métodos Numéricos I e II
+        let metodos = lib
+            .create_subject(&sem.id, "Métodos", "#6B7F4E", "folha", vec![])
+            .unwrap();
+        let _redes = lib
+            .create_subject(&sem.id, "Redes I", "#5E7275", "onda", vec![])
+            .unwrap();
+
+        let src_dir = tempdir().unwrap();
+        let mn_doc = src_dir.path().join("lista_runge_kutta.md");
+        fs::write(
+            &mn_doc,
+            "CK0048 Métodos Numéricos II\nIntegração numérica regra de simpson método de euler runge-kutta diferenças finitas.\n",
+        )
+        .unwrap();
+        let sug = lib.analyze_file_batch(&sem.id, &mn_doc).unwrap();
+        assert_eq!(sug.suggested_subject_id.as_deref(), Some(metodos.id.as_str()));
+        assert!(sug.confident, "pasta 'Métodos' deveria absorver documentos de Métodos Numéricos I/II");
+        assert!(sug.suggested_new_subjects.is_empty());
+
+        // Testar undo de lote (move arquivo + cria nova matéria -> desfaz tudo)
+        let new_sub = lib
+            .create_subject(&sem.id, "Compiladores", "#C2703D", "sol", vec![])
+            .unwrap();
+        let movable = src_dir.path().join("aula_comp.md");
+        fs::write(&movable, "Análise léxica e sintática AST").unwrap();
+        let item = lib
+            .add_file_from_path(&new_sub.id, &movable, true, None, vec![])
+            .unwrap();
+        assert!(!movable.exists());
+
+        let report = lib
+            .undo_batch_action(&BatchUndoRequest {
+                items: vec![crate::models::UndoItemOp {
+                    item_id: item.id,
+                    source_path: movable.to_string_lossy().to_string(),
+                    moved_file: true,
+                }],
+                created_subject_ids: vec![new_sub.id.clone()],
+            })
+            .unwrap();
+        assert_eq!(report.restored_files, 1);
+        assert_eq!(report.removed_items, 1);
+        assert_eq!(report.removed_subjects, 1);
+        assert!(movable.exists(), "arquivo movido deveria ter sido devolvido à origem");
+        assert!(lib.get_subject(&new_sub.id).unwrap().is_none());
+    }
+
+    #[test]
+    fn storage_detects_and_adopts_untracked_root_folders() {
+        let tmp = tempdir().unwrap();
+        let lib = Library::open(tmp.path().to_path_buf()).unwrap();
+        let sem = lib.create_semester("2026.1").unwrap();
+
+        // Usuário coloca duas pastas soltas na raiz da biblioteca
+        let loose_sub = tmp.path().join("FBD");
+        fs::create_dir_all(&loose_sub).unwrap();
+        fs::write(loose_sub.join("aula1.md"), "# SQL e Normalização").unwrap();
+
+        let loose_sem = tmp.path().join("2026.2");
+        fs::create_dir_all(loose_sem.join("Compiladores")).unwrap();
+        fs::write(loose_sem.join("Compiladores").join("lexico.md"), "# Análise Léxica").unwrap();
+
+        let untracked = lib.list_untracked_root_folders().unwrap();
+        assert_eq!(untracked.len(), 2);
+        assert!(untracked.iter().any(|f| f.folder_name == "FBD" && f.file_count == 1));
+        assert!(untracked.iter().any(|f| f.folder_name == "2026.2" && f.file_count == 1));
+
+        // 1) Alocar "FBD" dentro do semestre 2026.1
+        let rep1 = lib.adopt_root_folder("FBD", Some(&sem.id)).unwrap();
+        assert_eq!(rep1.semester_id, sem.id);
+        assert_eq!(rep1.subjects_added, 1);
+        assert_eq!(rep1.files_indexed, 1);
+        assert!(!tmp.path().join("FBD").exists());
+        assert!(tmp.path().join("2026.1").join("FBD").join("aula1.md").is_file());
+
+        // 2) Importar "2026.2" como novo semestre
+        let rep2 = lib.adopt_root_folder("2026.2", None).unwrap();
+        assert_eq!(rep2.subjects_added, 1);
+        assert_eq!(rep2.files_indexed, 1);
+        assert!(lib.list_untracked_root_folders().unwrap().is_empty());
     }
 }

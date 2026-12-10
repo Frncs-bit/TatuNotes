@@ -16,13 +16,14 @@
 ## MAP [CURRENT]
 | Path | Exports / Responsibility |
 |---|---|
+| `README.md` | Portfolio README: system architecture, local-first disk truth, 2-stage hybrid classification algorithm & catalog JSON |
 | `index.html` | Shell: `#sidebar` (sidebar/drawer), `.topbar`, `main#view`, `#drop-overlay`, `#toast` |
 | `package.json` | Scripts `dev|build|preview`; deps `pdfjs-dist`, `fflate`, `@fontsource-variable/*`, `vite-plugin-pwa` |
 | `vite.config.ts` | `base: './'`, PWA manifest + Workbox (6 MB max precache) |
 | `tsconfig.json` | Strict TS (`ES2022`, `noUnusedLocals`, `noUnusedParameters`) |
 | `public/{tatu-mark.png,icon-192.png,icon-512.png}` | App & PWA icons (custom TatuNotes armadillo mark) |
 | `src/main.ts` | Entry, `ensureLibraryReady()`, fonts/CSS, web-only `registerSW`/`storage.persist()`, hash router + View Transitions |
-| `src/tauri.ts` | Tauri 2 bridge (`isTauri`, `invoke`, `convertFileSrc`, `pickFolder`, `pickDocumentFiles`, `LibraryStatus`, `ParseSuggestion`) |
+| `src/tauri.ts` | Tauri 2 bridge (`isTauri`, `invoke`, `convertFileSrc`, `pickFolder`, `pickDocumentFiles`, `LibraryStatus`, `ParseSuggestion`, `NewSubjectSuggestion`, `CatalogSummary`, catalog export/import/reset) |
 | `src/state.ts` | `state`, `loadState`, `setCurrentSemester`, `currentSemester`, `notifyChanged` (`wf:changed`) |
 | `src/db.ts` | Metadata adapter: Tauri SQLite via `invoke` on desktop; IDB fallback on web. Types `Semester`, `Subject` (+`keywords`), `Item` (+`sha256`,`relPath`), `ItemKind` |
 | `src/files.ts` | Binary adapter: Tauri `convertFileSrc`/`read_item_bytes`/`save_thumb` on desktop; OPFS/IDB fallback on web |
@@ -31,13 +32,13 @@
 | `src/youtube.ts` | `parseYouTubeId`, `ytThumb`, `ytEmbed` (`youtube-nocookie`), `ytWatch`, `ytTitle` (oEmbed) |
 | `src/backup.ts` | `exportBackup`, `importBackup` via `fflate` (**INACTIVE** in MVP — unimported) |
 | `src/styles.css` | Forest light theme tokens, responsive sidebar/drawer, dialogs, viewer, View Transitions |
-| `src/ui/dom.ts` | `esc`, `$`, `$$`, `fmtDate`, `fmtBytes`, `greeting`, `toast`, `downloadBlob`, `extFor` |
+| `src/ui/dom.ts` | `esc`, `$`, `$$`, `fmtDate`, `fmtBytes`, `greeting`, `toast`, `toastWithAction`, `downloadBlob`, `extFor` |
 | `src/ui/icons.ts` | `NATURE_ICONS`, `natureIcon`, `SUBJECT_COLORS`, `icon.*` (incl. `tatu` Brazilian three-banded armadillo, `markdown`, `code`, `note`, `sidebarCollapse/Expand`), `kindIcon`, `foliage` |
 | `src/ui/markdown.ts` | `renderMarkdownInto` (`marked` + KaTeX + `DOMPurify`), `highlightCodeFile` (`highlight.js`: Python, C, C++, Java, JS, SQL, JSON, LaTeX), `codeLanguageLabel` |
 | `src/ui/editor.ts` | Obsidian-style Live Preview Markdown editor (`@codemirror/view` + `@codemirror/lang-markdown` GFM + KaTeX widgets) — active line reveals raw syntax (`#`, `**`, `- [ ]`, `$...$`), inactive lines render cleanly |
 | `src/ui/fuzzy.ts` | `fuzzyMatch(query, target)` (Damerau-Levenshtein + subsequence + accent normalization) |
 | `src/ui/dialogs.ts` | Native `<dialog>` (`showModal`, `closedby="any"` + fallback): `openDialog`, `confirmDialog`, `promptText`, `fail` |
-| `src/ui/forms.ts` | `newSemesterDialog`, `editSemesterDialog`, `newSubjectDialog` (+`keywords`), `editSubjectDialog`, `addItemDialog`, `editItemDialog`, `suggestAddDialog`, `newMarkdownNoteDialog` |
+| `src/ui/forms.ts` | `newSemesterDialog`, `editSemesterDialog`, `newSubjectDialog` (+`keywords`), `editSubjectDialog`, `addItemDialog`, `editItemDialog`, `suggestAddDialog`, `batchStackDialog`, `adoptRootFoldersDialog`, `newMarkdownNoteDialog` |
 | `src/ui/wizard.ts` | First-run library folder picker + missing-folder recovery screen (`ensureLibraryReady`) |
 | `src/ui/sidebar.ts` | Collapsible desktop sidebar rail (`.app.is-collapsed`) / Mobile `popover="manual"` scroll-snap drawer; `initSidebar`, `renderSidebar`, `openDrawer`, `closeDrawer` |
 | `src/ui/breadcrumb.ts` | `trailFor`, `breadcrumbHTML`, `wireBreadcrumb` |
@@ -47,8 +48,10 @@
 | `src/views/item.ts` | `itemView`: seamless borderless note page (`.note-page`) for `.md`; `.viewer-card` + minimal integrated notes below for PDF/video/image/code |
 | `src/views/settings.ts` | `settingsView`: storage meter, persist, backup, flush (**INACTIVE** in MVP — unrouted) |
 | `Cargo.toml` | Rust workspace (`crates/webfacul-core`, `src-tauri`) |
-| `crates/webfacul-core/src/{lib,models,parser,storage}.rs` | OS-agnostic Rust core: SQLite WAL (`.tatunotes/index.db`), real disk folders, `sync_subject_folder`, `read_item_snippet`, `safe_move` SHA-256, `pdf-extract` + UTF-8 text + PT stemmer + TF-IDF, markdown/code/json/latex/notes CRUD |
-| `src-tauri/src/{main,lib}.rs` | Tauri 2 shell, NVIDIA/Wayland `WEBKIT_DISABLE_DMABUF_RENDERER=1` guard, `AppState` + `config.json`, 35 `invoke` commands |
+| `crates/webfacul-core/src/{lib,models,parser,storage,catalog}.rs` | OS-agnostic Rust core: SQLite WAL (`.tatunotes/index.db`), real disk folders, `sync_subject_folder`, `read_item_snippet`, `safe_move` SHA-256, `pdf-extract` + UTF-8 text + PT stemmer + TF-IDF, embedded default catalog (`catalog.rs`, enrichment + new-subject suggestion + JSON export/import/reset), markdown/code/json/latex/notes CRUD |
+| `crates/webfacul-core/data/default_catalog.json` | Embedded UFC Ciência da Computação default subject catalog (`tatunotes-catalog/v1`, 146 subjects: 32 obrigatórias + 114 optativas) |
+| `crates/webfacul-core/src/bin/build_catalog.rs` | Dev-only offline batch CLI to generate/upgrade `default_catalog.json` from subject document folders via corpus-wide TF-IDF |
+| `src-tauri/src/{main,lib}.rs` | Tauri 2 shell, NVIDIA/Wayland `WEBKIT_DISABLE_DMABUF_RENDERER=1` guard, runtime tatu window icon (`set_icon`), `AppState` + `config.json`, 45 `invoke` commands (incl. `list_untracked_root_folders`, `adopt_root_folder`) |
 | `src-tauri/{tauri.conf.json,capabilities/default.json}` | Window (`TatuNotes`), `assetProtocol`, NSIS bundle, dialog permissions |
 | `packaging/arch/{PKGBUILD,tatunotes.desktop}` | Arch/CachyOS/Manjaro pacman & AUR (`tatunotes-bin`) recipe + desktop entry |
 

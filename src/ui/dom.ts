@@ -26,10 +26,38 @@ export function greeting(): string {
 let toastTimer = 0;
 export function toast(message: string, ms = 3200) {
   const el = $('#toast');
+  el.classList.remove('has-action');
   el.textContent = message;
   el.classList.add('is-visible');
   clearTimeout(toastTimer);
   toastTimer = window.setTimeout(() => el.classList.remove('is-visible'), ms);
+}
+
+export function toastWithAction(
+  message: string,
+  actionLabel: string,
+  onAction: () => void | Promise<void>,
+  ms = 10_000,
+) {
+  const el = $('#toast');
+  el.innerHTML = `<span>${esc(message)}</span><button type="button" class="toast-action">${esc(actionLabel)}</button>`;
+  el.classList.add('is-visible', 'has-action');
+  clearTimeout(toastTimer);
+
+  const btn = el.querySelector<HTMLButtonElement>('.toast-action')!;
+  btn.addEventListener('click', async () => {
+    btn.disabled = true;
+    clearTimeout(toastTimer);
+    try {
+      await onAction();
+    } finally {
+      el.classList.remove('is-visible', 'has-action');
+    }
+  });
+
+  toastTimer = window.setTimeout(() => {
+    el.classList.remove('is-visible', 'has-action');
+  }, ms);
 }
 
 export function downloadBlob(blob: Blob, filename: string) {

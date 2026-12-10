@@ -5,7 +5,24 @@ import {
 } from './db';
 import { deleteBlob, fileKey, loadBlob, revokeURL, saveBlob, thumbKey } from './files';
 import { imageThumbnail, pdfThumbnail } from './pdf';
-import { invoke, isTauri, type ParseSuggestion, type SyncReport } from './tauri';
+import {
+  adoptRootFolder as tauriAdoptRootFolder,
+  type AdoptFolderReport,
+  analyzeFileBatch as tauriAnalyzeFileBatch,
+  analyzeFolder as tauriAnalyzeFolder,
+  type BatchScanResult,
+  type BatchUndoReport,
+  type BatchUndoRequest,
+  type FolderScanListing,
+  invoke,
+  isTauri,
+  listUntrackedRootFolders as tauriListUntrackedRootFolders,
+  type ParseSuggestion,
+  scanFolder as tauriScanFolder,
+  type SyncReport,
+  undoBatchAction as tauriUndoBatchAction,
+  type UntrackedFolder,
+} from './tauri';
 import { ytTitle } from './youtube';
 
 export const ACCEPT = 'application/pdf,image/*,.md,.markdown,.txt,.py,.c,.h,.cpp,.cc,.cxx,.hpp,.java,.js,.mjs,.cjs,.ts,.sql,.json,.tex,.latex,.bib';
@@ -150,6 +167,31 @@ export async function addFileFromPath(
 
 export async function analyzeFile(semesterId: string, filePath: string): Promise<ParseSuggestion> {
   return invoke<ParseSuggestion>('analyze_file', { semesterId, filePath });
+}
+
+export async function analyzeFileBatch(semesterId: string, filePath: string): Promise<ParseSuggestion> {
+  return tauriAnalyzeFileBatch(semesterId, filePath);
+}
+
+export async function scanFolder(semesterId: string, folderPath: string, recursive = false): Promise<FolderScanListing> {
+  return tauriScanFolder(semesterId, folderPath, recursive);
+}
+
+export async function undoBatchAction(request: BatchUndoRequest): Promise<BatchUndoReport> {
+  return tauriUndoBatchAction(request);
+}
+
+export async function listUntrackedRootFolders(): Promise<UntrackedFolder[]> {
+  if (!isTauri()) return [];
+  return tauriListUntrackedRootFolders();
+}
+
+export async function adoptRootFolder(folderName: string, semesterId: string | null): Promise<AdoptFolderReport> {
+  return tauriAdoptRootFolder(folderName, semesterId);
+}
+
+export async function analyzeFolder(semesterId: string, folderPath: string, recursive = false): Promise<BatchScanResult> {
+  return tauriAnalyzeFolder(semesterId, folderPath, recursive);
 }
 
 export async function addYouTube(subjectId: string, youtubeId: string, name?: string): Promise<Item> {

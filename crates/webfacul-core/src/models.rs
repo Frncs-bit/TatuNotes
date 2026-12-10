@@ -101,6 +101,31 @@ pub struct DuplicateInfo {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub struct NewSubjectSuggestion {
+    pub code: Option<String>,
+    pub name: String,
+    pub aliases: Vec<String>,
+    pub keywords: Vec<String>,
+    pub color: String,
+    pub icon: String,
+    pub score: f64,
+    pub confident: bool,
+    pub reasons: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CatalogSummary {
+    pub id: String,
+    pub name: String,
+    pub institution: String,
+    pub course: String,
+    pub subject_count: usize,
+    pub custom: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct ParseSuggestion {
     pub file_path: String,
     pub file_name: String,
@@ -115,6 +140,63 @@ pub struct ParseSuggestion {
     pub confident: bool,
     pub reasons: Vec<String>,
     pub duplicate: Option<DuplicateInfo>,
+    pub suggested_new_subject: Option<NewSubjectSuggestion>,
+    pub suggested_new_subjects: Vec<NewSubjectSuggestion>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UndoItemOp {
+    pub item_id: String,
+    pub source_path: String,
+    pub moved_file: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BatchUndoRequest {
+    pub items: Vec<UndoItemOp>,
+    pub created_subject_ids: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BatchUndoReport {
+    pub restored_files: usize,
+    pub removed_items: usize,
+    pub removed_subjects: usize,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FolderScanListing {
+    pub folder_path: String,
+    pub file_paths: Vec<String>,
+    pub skipped_count: usize,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BatchScanResult {
+    pub folder_path: String,
+    pub total_files: usize,
+    pub skipped_count: usize,
+    pub suggestions: Vec<ParseSuggestion>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UntrackedFolder {
+    pub folder_name: String,
+    pub file_count: usize,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AdoptFolderReport {
+    pub semester_id: String,
+    pub subjects_added: usize,
+    pub files_indexed: usize,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

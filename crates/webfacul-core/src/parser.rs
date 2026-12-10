@@ -24,6 +24,8 @@ const STOPWORDS: &[&str] = &[
 pub const CONFIDENT_MIN_SCORE: f64 = 0.18;
 pub const CONFIDENT_MIN_MARGIN: f64 = 0.06;
 pub const MIN_SUGGESTION_SCORE: f64 = 0.08;
+pub const CATALOG_MIN_SCORE: f64 = 0.16;
+pub const CATALOG_MIN_MARGIN: f64 = 0.05;
 
 /// Resultado da tokenização: mapa stem -> frequência e stem -> forma legível mais frequente.
 pub struct Tokenized {
@@ -89,10 +91,40 @@ pub fn merge_terms(target: &mut HashMap<String, f64>, src: &HashMap<String, f64>
     }
 }
 
-/// Extrai texto de um PDF com `pdf-extract`. Retorna string vazia se não houver texto ou falhar.
+/// Limite de tamanho (25 MB) para extração de texto em PDF, evitando travamentos/OOM em livros escaneados gigantes.
+const MAX_PDF_EXTRACT_BYTES: u64 = 25 * 1024 * 1024;
+
+/// Extrai texto das primeiras `max_pages` páginas de um PDF com `pdf-extract`.
+/// Retorna string vazia se não houver texto, exceder o limite de tamanho ou falhar.
+pub fn extract_pdf_text_limited(path: &Path, max_pages: usize) -> String {
+    if max_pages == 0 {
+        return String::new();
+    }
+    if let Ok(meta) = std::fs::metadata(path) {
+        if meta.len() > MAX_PDF_EXTRACT_BYTES {
+            return String::new();
+        }
+    }
+    std::panic::catch_unwind(|| match pdf_extract::extract_text_by_pages(path) {
+        Ok(pages) => pages.into_iter().take(max_pages).collect::<Vec<_>>().join("\n"),
+        Err(_) => String::new(),
+    })
+    .unwrap_or_default()
+}
+
+/// Extrai texto de um PDF (até 5 páginas por padrão).
 pub fn extract_pdf_text(path: &Path) -> String {
-    std::panic::catch_unwind(|| pdf_extract::extract_text(path).unwrap_or_default())
-        .unwrap_or_default()
+    extract_pdf_text_limited(path, 5)
+}
+
+/// Retorna as primeiras `count` linhas não vazias do texto (para ponderação de cabeçalho/título).
+pub fn first_non_empty_lines(text: &str, count: usize) -> String {
+    text.lines()
+        .map(str::trim)
+        .filter(|l| !l.is_empty())
+        .take(count)
+        .collect::<Vec<_>>()
+        .join("\n")
 }
 
 pub struct SubjectProfile {
@@ -112,6 +144,16 @@ pub struct Classification {
 
 /// Classifica um vetor de termos do documento contra os perfis das matérias de um semestre.
 pub fn classify(doc: &Tokenized, profiles: &[SubjectProfile]) -> Classification {
+    classify_with_thresholds(doc, profiles, CONFIDENT_MIN_SCORE, CONFIDENT_MIN_MARGIN)
+}
+
+/// Classifica um documento contra perfis usando limiares configuráveis de confiança.
+pub fn classify_with_thresholds(
+    doc: &Tokenized,
+    profiles: &[SubjectProfile],
+    confident_min_score: f64,
+    confident_min_margin: f64,
+) -> Classification {
     if doc.terms.is_empty() || profiles.is_empty() {
         return Classification {
             subject_id: None,
@@ -204,8 +246,8 @@ pub fn classify(doc: &Tokenized, profiles: &[SubjectProfile]) -> Classification 
         };
     }
 
-    let confident = *best_score >= CONFIDENT_MIN_SCORE
-        && (profiles.len() == 1 || margin >= CONFIDENT_MIN_MARGIN);
+    let confident = *best_score >= confident_min_score
+        && (profiles.len() == 1 || margin >= confident_min_margin);
 
     let reasons = best_contrib
         .iter()
@@ -221,6 +263,57 @@ pub fn classify(doc: &Tokenized, profiles: &[SubjectProfile]) -> Classification 
         confident,
         reasons,
     }
+}
+
+/// Extrai os `max_terms` termos legíveis mais discriminativos (TF-IDF inter-matérias)
+/// para cada matéria de um corpus em lote. Usado pelo gerador offline `build_catalog`.
+pub fn extract_top_terms_per_corpus(
+    docs_by_subject: &[(String, String)],
+    max_terms: usize,
+) -> HashMap<String, Vec<String>> {
+    if docs_by_subject.is_empty() || max_terms == 0 {
+        return HashMap::new();
+    }
+
+    let tokenized: Vec<(&str, Tokenized)> = docs_by_subject
+        .iter()
+        .map(|(name, text)| (name.as_str(), tokenize(text, 1.0)))
+        .collect();
+
+    let n_docs = tokenized.len() as f64;
+    let mut df: HashMap<&str, usize> = HashMap::new();
+    for (_, tok) in &tokenized {
+        for k in tok.terms.keys() {
+            *df.entry(k.as_str()).or_insert(0) += 1;
+        }
+    }
+
+    let mut result = HashMap::with_capacity(tokenized.len());
+    for (name, tok) in &tokenized {
+        let mut scored: Vec<(String, f64)> = tok
+            .terms
+            .iter()
+            .filter_map(|(stem, &tf)| {
+                let d = *df.get(stem.as_str()).unwrap_or(&1) as f64;
+                // Ignora termos presentes em >70% das matérias quando o corpus tem >= 4 matérias.
+                if tokenized.len() >= 4 && (d / n_docs) > 0.70 {
+                    return None;
+                }
+                let idf = ((n_docs + 1.0) / (d + 1.0)).ln() + 1.0;
+                let w = (1.0 + tf.ln()).max(0.0) * idf;
+                let surface = tok.surface.get(stem).cloned().unwrap_or_else(|| stem.clone());
+                Some((surface, w))
+            })
+            .collect();
+        scored.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap_or(std::cmp::Ordering::Equal));
+        let top = scored
+            .into_iter()
+            .take(max_terms)
+            .map(|(w, _)| w)
+            .collect();
+        result.insert((*name).to_string(), top);
+    }
+    result
 }
 
 #[cfg(test)]
@@ -265,5 +358,19 @@ mod tests {
         let res = classify(&doc, &profiles);
         assert!(!res.confident);
         assert!(res.subject_id.is_none());
+    }
+
+    #[test]
+    fn parser_extract_top_terms_filters_common_words() {
+        let corpus = vec![
+            ("Banco de Dados".into(), "universidade sql normalizacao chave primaria sql relacional".into()),
+            ("Redes".into(), "universidade tcp udp roteamento protocolo ethernet tcp".into()),
+            ("Compiladores".into(), "universidade lexico sintatico ast gramatica parser".into()),
+            ("Grafos".into(), "universidade dijkstra kruskal aresta vertice bfs".into()),
+        ];
+        let top = extract_top_terms_per_corpus(&corpus, 5);
+        let bd = &top["Banco de Dados"];
+        assert!(bd.iter().any(|w| w == "sql"));
+        assert!(!bd.iter().any(|w| w == "universidade"), "termo comum a todas as matérias deveria ser filtrado");
     }
 }

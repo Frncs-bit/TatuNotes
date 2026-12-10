@@ -1,9 +1,10 @@
 import { getRecent } from '../db';
+import { scanFolder, undoBatchAction } from '../repo';
 import { notifyChanged, setCurrentSemester, state } from '../state';
-import { isTauri, pickDocumentFiles } from '../tauri';
+import { isTauri, pickDocumentFiles, pickFolder } from '../tauri';
 import { trailFor } from '../ui/breadcrumb';
-import { esc, fmtDate, greeting, toast } from '../ui/dom';
-import { newMarkdownNoteDialog, newSubjectDialog, suggestAddDialog } from '../ui/forms';
+import { esc, fmtDate, greeting, toast, toastWithAction } from '../ui/dom';
+import { batchStackDialog, newMarkdownNoteDialog, newSubjectDialog, suggestAddDialog } from '../ui/forms';
 import { foliage, icon, natureIcon } from '../ui/icons';
 import { codeLanguageLabel } from '../ui/markdown';
 import { thumbHTML } from '../ui/viewer';
@@ -35,6 +36,7 @@ export async function homeView(root: HTMLElement) {
         ${hasSemester ? `
         <div class="head-actions">
           ${canSuggestAdd ? `<button type="button" class="btn primary" id="home-add-doc">${icon.plus} Adicionar documento</button>` : ''}
+          ${canSuggestAdd ? `<button type="button" class="btn ghost" id="home-sort-folder">${icon.upload} Organizar pasta</button>` : ''}
           <button type="button" class="btn ghost" id="home-new-note">Nova nota</button>
         </div>` : ''}
       </div>
@@ -66,13 +68,47 @@ export async function homeView(root: HTMLElement) {
       document.getElementById('subject-add')?.click(),
     );
     root.querySelector('#home-add-doc')?.addEventListener('click', async () => {
-      if (!(await ensureSubjectInCurrentSemester()) || !state.currentSemesterId) return;
+      if (!state.currentSemesterId) return;
       const paths = await pickDocumentFiles('Adicionar documentos ao semestre');
       if (!paths.length) return;
       const n = await suggestAddDialog(state.currentSemesterId, paths);
       if (n) {
         toast(n === 1 ? 'Documento adicionado' : `${n} documentos adicionados`);
         notifyChanged();
+      } else if (state.subjects.length === 0) {
+        toast('Nenhuma matéria reconhecida no banco padrão. Crie uma matéria neste semestre primeiro.');
+      }
+    });
+    root.querySelector('#home-sort-folder')?.addEventListener('click', async () => {
+      if (!state.currentSemesterId) return;
+      const folder = await pickFolder('Escolher pasta para organizar em lote');
+      if (!folder) return;
+      try {
+        const listing = await scanFolder(state.currentSemesterId, folder, false);
+        if (!listing.filePaths.length) {
+          toast('Nenhum arquivo suportado encontrado nessa pasta.');
+          return;
+        }
+        const summary = await batchStackDialog(state.currentSemesterId, listing);
+        if (summary && (summary.added > 0 || summary.createdSubjects > 0)) {
+          const createdMsg = summary.createdSubjects
+            ? ` (${summary.createdSubjects} ${summary.createdSubjects === 1 ? 'matéria criada' : 'matérias criadas'})`
+            : '';
+          const msg = `${summary.added} ${summary.added === 1 ? 'arquivo alocado' : 'arquivos alocados'}${createdMsg}`;
+          notifyChanged();
+          toastWithAction(
+            msg,
+            'Desfazer',
+            async () => {
+              await undoBatchAction(summary.undo);
+              notifyChanged();
+              toast('Alterações do lote desfeitas');
+            },
+            10_000,
+          );
+        }
+      } catch (err) {
+        toast(err instanceof Error ? err.message : 'Erro ao listar pasta');
       }
     });
     root.querySelector('#home-new-note')?.addEventListener('click', async () => {
