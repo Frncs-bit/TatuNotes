@@ -12,6 +12,17 @@
 
 ## LOG
 
+### 2026-12-10 | Sprint 4a — 3 Iterações de UI/UX, Temas (Floresta/Lazuli/Grimório), Editor Pro & Polimento | `sprint/4-mudancas-iteracoes`
+- commits:
+  - `edac19b` `Feature: sistema multi-tema Floresta, Lazuli com ornamentos/fantasminhas, Grimorio com fundos CC0 e tela #/configuracoes em src/ui/theme.ts, ornaments.ts, settings.ts e styles.css`
+  - `028b5cc` `Feature: atalhos pro no editor Markdown, menu slash e widget interativo de blocos de codigo com copiar e linhas em editor.ts, markdown.ts, item.ts e styles.css`
+  - `9620b79` `Feature: icones Lucide uniformes, quadro #/grafo maior com busca debounce 1.5s e canvas tematico, e correcoes de alinhamento e contraste em icons.ts, graph.ts e styles.css`
+- delta:
+  - **Iteração 1:** `src/ui/theme.ts`, `src/ui/ornaments.ts`, `src/views/settings.ts`, `public/themes/{grimoire-desk,grimoire-horizon}.jpg` (Wikimedia Commons CC0/Public Domain), `@fontsource/{cinzel,cormorant-garamond,plus-jakarta-sans,jetbrains-mono}`, prevenção de FOUC + `color-scheme` em `index.html`, ornamentos SVG exclusivos (`BotanicalCornerSvg`, `HangingLanternSvg`, `SpectralGhostSvg`, `GrimoireFiligreeSvg`) com toggle, e tela `#/configuracoes`.
+  - **Iteração 2:** `src/ui/editor.ts`, `src/ui/markdown.ts`, `src/views/item.ts`: atalhos completos (`Ctrl+B/I/E/K`, `Ctrl+Shift+C/X/L/M`, `Ctrl+1..4`, `Ctrl+S`, continuação inteligente de listas), menu flutuante `/`, diálogo de cola de atalhos e widget especial de bloco de código (`CodeBlockWidget` via `StateField`) com syntax highlight, badge da linguagem, numeração de linhas opcional e botão Copiar.
+  - **Iteração 3:** `src/ui/icons.ts` migrado para `lucide` oficial (`stroke-width="1.85"`, `currentColor`), `src/views/graph.ts` com quadro maior (`min-height: 600px`), busca com debounce de `1,5s`, canvas reativo aos 3 temas (`getThemeCanvasPalette`), correção do input de busca sem `.field`, eliminação de fundos `#fff` hardcoded em modo escuro e foco acessível `:focus-visible`.
+- tests: `cargo test -p webfacul-core` (20/20 PASS), `npx.cmd tsc --noEmit` (PASS), `npm run build` (PASS)
+
 ### 2026-12-10 | Sprint 3a — Encerramento & Merge na `main` | `main`
 - commits: `3fd483d` `Chore: merge sprint/3-grafo-catalogo (catalogo 20+ keywords, grafo bipartido 2-passos e visualizacao #/grafo) na main`
 - delta:
