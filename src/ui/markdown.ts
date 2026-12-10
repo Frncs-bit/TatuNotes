@@ -70,17 +70,29 @@ export function codeLanguageLabel(relPathOrName = '', mime = ''): string {
   return 'Texto';
 }
 
+export function highlightCodeBlock(code: string, langHint = ''): { html: string; label: string; lang: string } {
+  const clean = langHint.trim().toLowerCase();
+  const mapped = EXT_TO_LANG[clean];
+  const langId = mapped?.id || (clean && hljs.getLanguage(clean) ? clean : '');
+  const label = mapped?.label || (langId ? langId.toUpperCase() : 'Código');
+  const highlighted =
+    langId && hljs.getLanguage(langId)
+      ? hljs.highlight(code, { language: langId }).value
+      : esc(code);
+  const lines = highlighted.split(/\r?\n/);
+  const html = lines
+    .map((ln) => `<span class="md-code-line">${ln || '&nbsp;'}</span>`)
+    .join('');
+  return { html, label, lang: langId || 'text' };
+}
+
 const marked = new Marked({
   gfm: true,
   breaks: true,
   renderer: {
     code({ text, lang }) {
-      const cleanLang = (lang ?? '').trim().toLowerCase();
-      if (cleanLang && hljs.getLanguage(cleanLang)) {
-        const html = hljs.highlight(text, { language: cleanLang }).value;
-        return `<pre class="code-block"><code class="hljs language-${esc(cleanLang)}">${html}</code></pre>`;
-      }
-      return `<pre class="code-block"><code>${esc(text)}</code></pre>`;
+      const { html, label, lang: langId } = highlightCodeBlock(text, lang ?? '');
+      return `<div class="md-code-card"><div class="md-code-head"><span class="md-code-lang">${esc(label)}</span></div><pre class="md-code-pre"><code class="hljs language-${esc(langId)}">${html}</code></pre></div>`;
     },
   },
 });
