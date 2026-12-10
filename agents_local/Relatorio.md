@@ -12,6 +12,14 @@
 
 ## LOG
 
+### 2026-12-10 | Sprint 3a — Catálogo 20+ keywords + pré-requisitos, Grafo Bipartido 2-passos e Visualização `#/grafo` | `sprint/3-grafo-catalogo`
+- commits: `4346373` `Feature: catalogo UFC 20+ keywords e pre-requisitos, motor 2-passos em grafo bipartido com deduplicacao e visualizacao interativa #/grafo em webfacul-core, src-tauri e src`
+- delta:
+  - `crates/webfacul-core/data/default_catalog.json`: todas as 146 disciplinas atualizadas para baseline `>= 20` keywords técnicas (média 26,4, min 20, max 37) + 147 arestas oficiais de `prerequisites` + `keywordWeights` opcional.
+  - `crates/webfacul-core/src/{catalog,models,storage}.rs`: motor em 2 passos sobre grafo bipartido `Termo <-> Matéria` (Top-8 por IDF + sinergia multiplicativa saturada + desempate por termos exclusivos + suporte direcional de pré-requisitos `A -> B`), `merge_terms_dedup` anti-dupla contagem semântica (`local_override` usando `max`), `compute_similarity_colors` (seriação por semelhança de termos para colorir matérias irmãs com tons próximos), `get_knowledge_graph` e `upsert_catalog_subject`.
+  - `src-tauri/src/lib.rs`, `src/{tauri,repo,main,styles}.*`, `index.html`, `src/ui/icons.ts`, `src/views/graph.ts`: nova tela `#/grafo` em `d3-force` + Canvas 2D sem separação de semestre, com destaque visual para peso/origem local, cores dinâmicas por semelhança, busca, modos de exibição, painel lateral de edição de termos/pesos/pré-requisitos e exportação JSON / PNG + importação JSON.
+- tests: `cargo test -p webfacul-core` (20/20 PASS), `cargo check --workspace` (PASS), `npx.cmd tsc --noEmit` (PASS), `npm run build` (PASS)
+
 ### 2026-12-10 | Sprint 2 — Encerramento & Merge na `main` | `main`
 - commits: `faf9cb5` `Chore: merge sprint/2-sort-lote (banco padrao UFC, README, lote em stack com fila de 8, desfazer 10s, icone tatu e adocao de pastas) na main`
 - delta:
