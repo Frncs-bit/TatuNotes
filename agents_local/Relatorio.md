@@ -12,6 +12,15 @@
 
 ## LOG
 
+### 2026-12-11 | Sprint 4a — Correção de tela preta no startup (WebView2) + Build Release Windows `.exe` | `sprint/4-mudancas-iteracoes`
+- commits: `40e1243` `Fix: failsafe de saida e viewport no splash Manim, clamp de threshold na sidebar e recuperacao de erro no boot em splash.ts, sidebar.ts e main.ts`
+- delta:
+  - `src/ui/splash.ts`: adicionados timers failsafe rígidos independentes do `requestAnimationFrame` (`leaveFailsafe` + `hardFailsafe`), sincronização dinâmica do tamanho do viewport dentro de `drawFrame` (evita canvas `0x0` no boot inicial do HWND WebView2), captura do `start` no 1º frame real (impede pulo da vinheta em cold-start) e `try/catch` defensivo.
+  - `src/ui/sidebar.ts`: clamp no `threshold` do `IntersectionObserver` (`1 / Math.max(1, window.innerWidth)`) impedindo `RangeError` (`Infinity`) quando `window.innerWidth === 0` no carregamento inicial do WebView2.
+  - `src/main.ts`: tratamento `.catch()` no `boot()` garantindo remoção da splash e exibição de erro explícito com botão de recarregar em vez de tela preta silenciosa.
+  - Build release Tauri gerado em `target/release/webfacul.exe` e instalador NSIS em `target/release/bundle/nsis/TatuNotes_0.1.0_x64-setup.exe`.
+- tests: `npx.cmd tsc --noEmit` (PASS), `npm.cmd run build` (PASS), `cargo test -p webfacul-core` (20/20 PASS), `npm.cmd run tauri build` (PASS)
+
 ### 2026-12-11 | Sprint 4a — Editor (Tabelas GFM + Menu Surround), Grafo (Apenas Disciplinas + Quadro Amplo), Splash Manim & Portfolio Log | `sprint/4-mudancas-iteracoes`
 - commits: `eb4f302` `Feature: tabelas GFM e menu rapido surround no editor, modo apenas disciplinas e quadro amplo no grafo, splash Manim e secao autoral em editor.ts, graph.ts, splash.ts, styles.css, README.md e AGENTS.md`
 - delta:
