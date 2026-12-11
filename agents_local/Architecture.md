@@ -59,6 +59,7 @@
 | `src-tauri/{tauri.conf.json,capabilities/default.json}` | Window (`TatuNotes`), `assetProtocol`, NSIS bundle, dialog permissions |
 | `packaging/arch/{PKGBUILD,tatunotes.desktop}` | Arch/CachyOS/Manjaro pacman & AUR (`tatunotes-bin`) recipe + desktop entry |
 | `scripts/tatu_intro.py` | Optional standalone Manim Community Python scene (`TatuNotesIntro`) using `public/tatu-mark.png` for external MP4/WebM export |
+| `agents_local/skills/train-dataset/SKILL.md` | Local skill: train/update/generate `tatunotes-catalog/v1` JSON dataset from user-attached curricula, syllabi, PDFs, or document folders |
 
 ## MAP [PLANNED_NEXT_SPRINTS]
 | Path | Responsibility |

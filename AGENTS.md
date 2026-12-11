@@ -28,6 +28,7 @@
 | Add/change Rust<->TS Tauri command or `webfacul-core` API | `tauri-command` | `agents_local/skills/tauri-command/SKILL.md` |
 | Create/edit modal, form, view, or UI pattern | `ui-dialog` | `agents_local/skills/ui-dialog/SKILL.md` |
 | Build/update Arch `PKGBUILD`, `.pkg.tar.zst`, AppImage, Wayland/NVIDIA | `arch-packaging` | `agents_local/skills/arch-packaging/SKILL.md` |
+| Train/update/generate `tatunotes-catalog/v1` dataset from user attachments | `train-dataset` | `agents_local/skills/train-dataset/SKILL.md` |
 | Web platform HTML/CSS/DOM APIs (dialog, popover, view-transitions, a11y) | `modern-web-guidance` (external) | Plugin `modern-web-guidance-plugin` |
 
 ## ITERATION_LOOP

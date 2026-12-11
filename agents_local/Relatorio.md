@@ -12,6 +12,15 @@
 
 ## LOG
 
+### 2026-12-11 | Sprint 4a — Encerramento & Merge na `main` + Skill Local `train-dataset` | `main`
+- commits: `b10989b` `Chore: merge sprint/4-mudancas-iteracoes (multi-tema, editor pro, grafo amplo, splash Manim e portfolio log) na main`
+- delta:
+  - Merged `sprint/4-mudancas-iteracoes` (24 arquivos) na `main` após aprovação explícita do usuário.
+  - `agents_local/Sprints.md`: status da Sprint `4a` atualizado para `DONE (b10989b)`.
+  - `agents_local/skills/train-dataset/SKILL.md`, `AGENTS.md`, `agents_local/Architecture.md`: criada e registrada a skill local `train-dataset` para treinar/atualizar catálogos `tatunotes-catalog/v1` a partir de anexos do usuário.
+  - Criada também skill global fora do repo em `C:\Users\franc\.gemini\config\skills\tatu-animations\` (+ `resources/tatu-mark.png`).
+- tests: `npx.cmd tsc --noEmit` (PASS), `npm.cmd run build` (PASS), `cargo test -p webfacul-core` (20/20 PASS), `npm.cmd run tauri build` (PASS)
+
 ### 2026-12-11 | Sprint 4a — Splash Minimalista (Contraste & Centralização do Tatu) + Rebuild Release `.exe` | `sprint/4-mudancas-iteracoes`
 - commits: `348261e` `Fix: animacao de entrada minimalista com emblema do tatu em alto contraste e centralizado no anel em splash.ts, styles.css e tatu_intro.py`
 - delta:
