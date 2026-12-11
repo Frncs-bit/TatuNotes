@@ -12,6 +12,13 @@
 
 ## LOG
 
+### 2026-12-11 | Sprint 5 — Merge na `main` (README Técnico + 3 Prints de Surround) | `main`
+- commits: `0ea6792` `Chore: merge sprint/5-readme-docs (README tecnico passo a passo com prints limpos e regra README_DOCS) na main` (inclui `ebc7af2` substituindo `editor-surround.gif` por `editor-surround-{1,2,3}.png`)
+- delta:
+  - Removido `docs/images/editor-surround.gif` e adicionada sequência de 3 prints (`editor-surround-{1,2,3}.png`) no `README.md` e `agents_local/Architecture.md`.
+  - Merged `sprint/5-readme-docs` (16 arquivos) na `main` após aprovação explícita do usuário.
+- tests: revisão visual das imagens e estrutura Markdown (PASS)
+
 ### 2026-12-11 | Sprint 5 — Reescrita Técnica do README + Prints Limpos + GIF Surround + Regra `README_DOCS` | `sprint/5-readme-docs`
 - commits: `40eb4ce` `Feature: reescrita tecnica passo a passo do README com prints limpos, GIF de surround pelo teclado e regra README_DOCS em README.md, AGENTS.md, Architecture.md e docs/images`
 - delta:
