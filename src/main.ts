@@ -9,7 +9,7 @@ import { get, type Item, type Subject } from './db';
 import { listUntrackedRootFolders } from './repo';
 import { loadState, notifyChanged, setCurrentSemester, state } from './state';
 import { isTauri } from './tauri';
-import { $, toast } from './ui/dom';
+import { $, esc, toast } from './ui/dom';
 import { adoptRootFoldersDialog } from './ui/forms';
 import { mountThemeOrnaments } from './ui/ornaments';
 import { initSidebar, renderSidebar } from './ui/sidebar';
@@ -109,7 +109,11 @@ async function render(withTransition: boolean) {
 
 async function boot() {
   initTheme();
-  playEntranceSplash();
+  try {
+    playEntranceSplash();
+  } catch {
+    document.getElementById('tatu-splash')?.remove();
+  }
   const ornHost = document.getElementById('theme-ornaments');
   if (ornHost) mountThemeOrnaments(ornHost);
   await ensureLibraryReady();
@@ -144,4 +148,18 @@ async function boot() {
   }
 }
 
-void boot();
+boot().catch((err) => {
+  document.getElementById('tatu-splash')?.remove();
+  const appEl = document.querySelector<HTMLElement>('.app');
+  if (appEl) appEl.hidden = false;
+  const view = document.getElementById('view');
+  const msg = err instanceof Error ? err.message : String(err);
+  if (view) {
+    view.innerHTML = `
+      <section class="empty-card">
+        <h2>Erro ao inicializar o TatuNotes</h2>
+        <p>${esc(msg)}</p>
+        <button type="button" class="btn primary" onclick="location.reload()">Tentar novamente</button>
+      </section>`;
+  }
+});

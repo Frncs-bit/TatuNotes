@@ -77,7 +77,7 @@ function setupDrawer() {
     if (e.key === 'Escape' && isOpen() && !document.querySelector('dialog[open]')) closeDrawer();
   });
 
-  const threshold = 1 / window.innerWidth;
+  const threshold = Math.min(0.5, Math.max(0.001, 1 / Math.max(1, window.innerWidth)));
   new IntersectionObserver(
     (entries) => {
       const entry = entries.at(-1)!;
