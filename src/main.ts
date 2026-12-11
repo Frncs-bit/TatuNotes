@@ -13,6 +13,7 @@ import { $, toast } from './ui/dom';
 import { adoptRootFoldersDialog } from './ui/forms';
 import { mountThemeOrnaments } from './ui/ornaments';
 import { initSidebar, renderSidebar } from './ui/sidebar';
+import { playEntranceSplash } from './ui/splash';
 import { initTheme } from './ui/theme';
 import { disposeViewer } from './ui/viewer';
 import { ensureLibraryReady } from './ui/wizard';
@@ -108,6 +109,7 @@ async function render(withTransition: boolean) {
 
 async function boot() {
   initTheme();
+  playEntranceSplash();
   const ornHost = document.getElementById('theme-ornaments');
   if (ornHost) mountThemeOrnaments(ornHost);
   await ensureLibraryReady();

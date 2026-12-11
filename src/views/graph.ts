@@ -7,6 +7,8 @@ import {
   forceLink,
   forceManyBody,
   forceSimulation,
+  forceX,
+  forceY,
   type Simulation,
   type SimulationLinkDatum,
   type SimulationNodeDatum,
@@ -30,7 +32,7 @@ import { downloadBlob, esc, toast } from '../ui/dom';
 import { icon } from '../ui/icons';
 import { getThemeCanvasPalette } from '../ui/theme';
 
-type DisplayMode = 'bridges' | 'all' | 'prereqs';
+type DisplayMode = 'bridges' | 'all' | 'subjects' | 'prereqs';
 
 interface SimNode extends SimulationNodeDatum {
   id: string;
@@ -97,6 +99,7 @@ export async function graphView(root: HTMLElement): Promise<(() => void) | void>
         <div class="chips" role="group" aria-label="Modo do grafo">
           <button type="button" class="chip" data-mode="bridges" aria-pressed="true">Overview (Pontes + Locais)</button>
           <button type="button" class="chip" data-mode="all" aria-pressed="false">Todos os termos</button>
+          <button type="button" class="chip" data-mode="subjects" aria-pressed="false">Apenas disciplinas</button>
           <button type="button" class="chip" data-mode="prereqs" aria-pressed="false">Só pré-requisitos</button>
           <button type="button" class="chip" id="g-toggle-prereq" aria-pressed="true">Setas de pré-requisito</button>
         </div>
@@ -219,8 +222,9 @@ export async function graphView(root: HTMLElement): Promise<(() => void) | void>
     // Decide quais termos incluir no canvas conforme o modo ativo
     const includedTermIds = new Set<string>();
     const qNorm = normStr(searchQuery);
+    const showTerms = mode !== 'prereqs' && mode !== 'subjects';
 
-    if (mode !== 'prereqs') {
+    if (showTerms) {
       for (const t of graphData.terms) {
         const isLocalTerm = t.origin === 'local' || t.origin === 'local_override';
         const matchesQuery = qNorm.length >= 2 && normStr(t.label).includes(qNorm);
@@ -264,7 +268,7 @@ export async function graphView(root: HTMLElement): Promise<(() => void) | void>
     neighborMap = new Map(nodes.map((n) => [n.id, new Set<string>()]));
 
     links = [];
-    if (mode !== 'prereqs') {
+    if (showTerms) {
       for (const e of graphData.termEdges) {
         if (!nodeById.has(e.source) || !nodeById.has(e.target)) continue;
         links.push({
@@ -294,7 +298,19 @@ export async function graphView(root: HTMLElement): Promise<(() => void) | void>
       }
     }
 
-    statsEl.textContent = `${subjectNodes.length} matérias · ${termNodes.length} termos visíveis (${graphData.terms.length} total) · ${links.length} ligações`;
+    statsEl.textContent =
+      mode === 'subjects'
+        ? `${subjectNodes.length} disciplinas · termos ocultos · ${links.length} pré-requisitos`
+        : `${subjectNodes.length} matérias · ${termNodes.length} termos visíveis (${graphData.terms.length} total) · ${links.length} ligações`;
+
+    // No modo "Apenas disciplinas", agrupa levemente pelo matiz de semelhança para manter disciplinas irmãs próximas
+    const parseHueAngle = (color: string, idx: number, total: number): number => {
+      const m = /hsl\(\s*([\d.]+)/i.exec(color);
+      if (m) return (parseFloat(m[1]) * Math.PI) / 180;
+      return (idx / Math.max(1, total)) * Math.PI * 2;
+    };
+    const subjectIndexMap = new Map(subjectNodes.map((n, i) => [n.id, i]));
+    const ringRadius = Math.max(220, Math.min(420, subjectNodes.length * 2.4));
 
     sim?.stop();
     sim = forceSimulation<SimNode>(nodes)
@@ -302,25 +318,46 @@ export async function graphView(root: HTMLElement): Promise<(() => void) | void>
         'link',
         forceLink<SimNode, SimLink>(links)
           .id((d) => d.id)
-          .distance((l) => (l.kind === 'prereq' ? 92 : Math.max(42, 84 - l.weight * 7)))
-          .strength((l) => (l.kind === 'prereq' ? 0.32 : Math.min(0.85, 0.14 + l.weight * 0.08))),
+          .distance((l) => (l.kind === 'prereq' ? (mode === 'subjects' ? 110 : 92) : Math.max(42, 84 - l.weight * 7)))
+          .strength((l) => (l.kind === 'prereq' ? 0.34 : Math.min(0.85, 0.14 + l.weight * 0.08))),
       )
       .force(
         'charge',
         forceManyBody<SimNode>()
-          .strength((n) => (n.kind === 'subject' ? -220 : -55))
+          .strength((n) => {
+            if (mode === 'subjects') return -180;
+            return n.kind === 'subject' ? -220 : -55;
+          })
           .theta(0.92),
       )
       .force('center', forceCenter(0, 0).strength(0.08))
       .force(
         'collide',
-        forceCollide<SimNode>((n) => n.radius + (n.kind === 'subject' ? 9 : 4)).iterations(1),
+        forceCollide<SimNode>((n) => n.radius + (mode === 'subjects' ? 18 : n.kind === 'subject' ? 9 : 4)).iterations(2),
       )
       .alphaDecay(0.035)
       .on('tick', scheduleDraw);
 
+    if (mode === 'subjects' || mode === 'prereqs') {
+      sim
+        .force(
+          'x',
+          forceX<SimNode>((n) => {
+            const idx = subjectIndexMap.get(n.id) ?? 0;
+            return Math.cos(parseHueAngle(n.color, idx, subjectNodes.length)) * ringRadius;
+          }).strength(mode === 'subjects' ? 0.09 : 0.045),
+        )
+        .force(
+          'y',
+          forceY<SimNode>((n) => {
+            const idx = subjectIndexMap.get(n.id) ?? 0;
+            return Math.sin(parseHueAngle(n.color, idx, subjectNodes.length)) * ringRadius;
+          }).strength(mode === 'subjects' ? 0.09 : 0.045),
+        );
+    }
+
     // Pré-estabiliza rapidamente para abrir já organizado
-    sim.tick(95);
+    sim.tick(100);
     scheduleDraw();
   };
 
@@ -374,7 +411,8 @@ export async function graphView(root: HTMLElement): Promise<(() => void) | void>
       for (const n of nodes) {
         if (
           normStr(n.label).includes(qNorm) ||
-          (n.subject?.aliases.some((a) => normStr(a).includes(qNorm)) ?? false)
+          (n.subject?.aliases.some((a) => normStr(a).includes(qNorm)) ?? false) ||
+          (mode === 'subjects' && (n.subject?.keywords.some((k) => normStr(k).includes(qNorm)) ?? false))
         ) {
           searchMatches.add(n.id);
         }
@@ -499,7 +537,7 @@ export async function graphView(root: HTMLElement): Promise<(() => void) | void>
         n.id === hoveredId ||
         (qNorm.length >= 2 && searchMatches.has(n.id)) ||
         (activeFocus && hot && (n.kind === 'subject' || transform.k >= 0.65)) ||
-        (n.kind === 'subject' && (transform.k >= 0.72 || n.isLocal)) ||
+        (n.kind === 'subject' && (transform.k >= (mode === 'subjects' ? 0.52 : 0.72) || n.isLocal)) ||
         (n.kind === 'term' && (transform.k >= 1.35 || (n.isLocal && transform.k >= 0.95)));
       if (!mustShow) continue;
 
@@ -932,7 +970,10 @@ export async function graphView(root: HTMLElement): Promise<(() => void) | void>
       root.querySelectorAll<HTMLButtonElement>('[data-mode]').forEach((b) =>
         b.setAttribute('aria-pressed', String(b.dataset.mode === mode)),
       );
-      buildScene(true);
+      buildScene(mode !== 'subjects');
+      if (mode === 'subjects' || mode === 'prereqs') {
+        fitView();
+      }
     }),
   );
 

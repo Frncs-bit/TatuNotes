@@ -36,8 +36,9 @@
 | `src/ui/icons.ts` | `NATURE_ICONS`, `natureIcon`, `SUBJECT_COLORS`, `icon.*` (via official `lucide` icons + `tatu` mark), `kindIcon`, `foliage` |
 | `src/ui/theme.ts` | Multi-theme engine (`floresta`, `lazuli`, `grimorio`), `GrimoireBgMode` (`full`/`blend`/`solid`), `getPreferences`, `updatePreferences`, `initTheme`, `getThemeCanvasPalette` |
 | `src/ui/ornaments.ts` | Exclusive non-interactive SVG theme ornaments (`BotanicalCornerSvg`, `HangingLanternSvg`, `SpectralGhostSvg`, `GrimoireFiligreeSvg`, `mountThemeOrnaments`) |
+| `src/ui/splash.ts` | Manim-style HiDPI 60 FPS entrance splash (`playEntranceSplash`: `NumberPlane`, parametric `Create()` rings/spiral, convergence reveal of `tatu-mark.png`, theme-aware, skippable) |
 | `src/ui/markdown.ts` | `renderMarkdownInto` (`marked` + KaTeX + `DOMPurify`), `highlightCodeFile` (`highlight.js`: Python, C, C++, Java, JS, SQL, JSON, LaTeX), `codeLanguageLabel` |
-| `src/ui/editor.ts` | Obsidian-style Live Preview Pro Markdown editor (`@codemirror/view` + GFM + KaTeX + `CodeBlockWidget` StateField w/ syntax highlight, line numbers & Copy button + full shortcuts + `/` slash menu) |
+| `src/ui/editor.ts` | Obsidian-style Live Preview Pro Markdown editor (`@codemirror/view` + GFM + KaTeX + `blockWidgetField` StateField for `CodeBlockWidget` & GFM `TableWidget` + single generic `Código` block + arrow auto-scroll + right-click/ContextMenu-key surround menu) |
 | `src/ui/fuzzy.ts` | `fuzzyMatch(query, target)` (Damerau-Levenshtein + subsequence + accent normalization) |
 | `src/ui/dialogs.ts` | Native `<dialog>` (`showModal`, `closedby="any"` + fallback): `openDialog`, `confirmDialog`, `promptText`, `fail` |
 | `src/ui/forms.ts` | `newSemesterDialog`, `editSemesterDialog`, `newSubjectDialog` (+`keywords`), `editSubjectDialog`, `addItemDialog`, `editItemDialog`, `suggestAddDialog`, `batchStackDialog`, `adoptRootFoldersDialog`, `newMarkdownNoteDialog` |
@@ -46,7 +47,7 @@
 | `src/ui/breadcrumb.ts` | `trailFor`, `breadcrumbHTML`, `wireBreadcrumb` |
 | `src/ui/viewer.ts` | `<wf-thumb>`, `thumbHTML`, `nativePdf`, `renderViewer` (PDF/img/YT/Markdown preview+edit/Code w/ hljs), `disposeViewer` |
 | `src/views/home.ts` | `homeView`: greeting, quick semester pills, "Adicionar documento", "Organizar pasta", "Nova nota .md", minimized recent cards grid |
-| `src/views/graph.ts` | `graphView` (`#/grafo`): interactive global bipartite graph (`d3-force` + Canvas 2D), similarity-based colors, visual weight for local/override terms, side editor + JSON/PNG export |
+| `src/views/graph.ts` | `graphView` (`#/grafo`): interactive global bipartite graph (`d3-force` + Canvas 2D), similarity-based colors, visual weight for local/override terms, "Apenas disciplinas" mode, full-width stretched stage + bottom inspector/editor + JSON/PNG export |
 | `src/views/subject.ts` | `subjectView`: 1x/session folder sync (`syncSubjectFolder`), buttons ("Adicionar arquivo / vídeo", "Nova nota") above search, flicker-free fuzzy search, lang badges, card grid w/ `.md`/code thumb previews |
 | `src/views/item.ts` | `itemView`: seamless borderless note page (`.note-page`) for `.md`; `.viewer-card` + minimal integrated notes below for PDF/video/image/code |
 | `src/views/settings.ts` | `settingsView` (`#/configuracoes`): theme switcher (Floresta/Lazuli/Grimório), Grimoire bg mode, ornaments toggle, editor font size & code line numbers, library folder & catalog JSON actions |
@@ -57,6 +58,7 @@
 | `src-tauri/src/{main,lib}.rs` | Tauri 2 shell, NVIDIA/Wayland `WEBKIT_DISABLE_DMABUF_RENDERER=1` guard, runtime tatu window icon (`set_icon`), `AppState` + `config.json`, 47 `invoke` commands (incl. `get_knowledge_graph`, `upsert_catalog_subject`) |
 | `src-tauri/{tauri.conf.json,capabilities/default.json}` | Window (`TatuNotes`), `assetProtocol`, NSIS bundle, dialog permissions |
 | `packaging/arch/{PKGBUILD,tatunotes.desktop}` | Arch/CachyOS/Manjaro pacman & AUR (`tatunotes-bin`) recipe + desktop entry |
+| `scripts/tatu_intro.py` | Optional standalone Manim Community Python scene (`TatuNotesIntro`) using `public/tatu-mark.png` for external MP4/WebM export |
 
 ## MAP [PLANNED_NEXT_SPRINTS]
 | Path | Responsibility |

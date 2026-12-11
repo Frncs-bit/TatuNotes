@@ -15,7 +15,8 @@
 | Modal / confirm / text prompt / inline error | `openDialog`, `confirmDialog`, `promptText`, `fail` | `src/ui/dialogs.ts` |
 | Entity forms | `newSemesterDialog`, `editSemesterDialog`, `newSubjectDialog`, `editSubjectDialog`, `addItemDialog`, `editItemDialog`, `suggestAddDialog`, `batchStackDialog`, `adoptRootFoldersDialog`, `newMarkdownNoteDialog` | `src/ui/forms.ts` |
 | Markdown / Code highlight | `renderMarkdownInto`, `highlightCodeFile`, `codeLanguageLabel`, `setSanitizedHTML` | `src/ui/markdown.ts` |
-| Live Preview Markdown + KaTeX | `mountMarkdownEditor` (CodeMirror 6 Obsidian-style: active line reveals raw syntax, inactive lines render `.cm-h1..4`, `.cm-task-box`, `.cm-math-widget`) | `src/ui/editor.ts` |
+| Live Preview Markdown + KaTeX | `mountMarkdownEditor` (CodeMirror 6 Obsidian-style: active line reveals raw syntax, inactive lines render `.cm-h1..4`, `.cm-task-box`, `.cm-math-widget`, `.md-code-card`, `.md-table-wrap`; `/` + right-click/ContextMenu-key surround menu) | `src/ui/editor.ts` |
+| Entrance splash (Manim-style) | `playEntranceSplash` (Canvas 2D HiDPI `NumberPlane` + parametric `Create()` + `tatu-mark.png` reveal, theme-aware, skippable) | `src/ui/splash.ts` |
 | Fuzzy search | `fuzzyMatch` (Damerau-Levenshtein + subsequence) | `src/ui/fuzzy.ts` |
 | Toast / escape / selectors / format / download | `toast`, `toastWithAction`, `esc`, `$`, `$$`, `fmtDate`, `fmtBytes`, `greeting`, `downloadBlob`, `extFor` | `src/ui/dom.ts` |
 | SVG icons / subject colors / empty illustration | `icon.*` (via `lucide`), `kindIcon`, `natureIcon`, `NATURE_ICONS`, `SUBJECT_COLORS`, `foliage` | `src/ui/icons.ts` |

@@ -9,6 +9,7 @@
 - TESTS: Any non-pure-design change MUST run ONLY target + direct-regression tests from `Tests.md`.
 - GIT: Local-only (NO `git push`). Min 1 commit per tested feature. Msg format: `Feature: <x> em <file>` | `Fix: <x> em <file>` | `Chore: <x> em <files>`.
 - REPORT: Every code iteration or sprint close MUST append to `agents_local/Relatorio.md` (date, branch, `git log` hash/msg, delta, tests).
+- PORTFOLIO_LOG: Whenever the user proposes a notable algorithm, data-structure, architecture, or system improvement (ignore pure UI/design), update the Authorship/Merit section in `README.md` with honest separation between user merit and AI implementation assistance.
 
 ## ROUTE [READ_ONLY_MATCHING_ROW]
 | Task Intent | Read First | Then Open Only |
@@ -34,4 +35,4 @@
 2. Validate request against sprint scope & tech soundness (push back if flawed).
 3. Verify active branch (`GitWorkflow.md`) and reusable primitives (`Design.md`, `Architecture.md`).
 4. Implement minimal diff.
-5. Execute `sprint_commit` skill (targeted tests -> commit -> sync maps -> append `Relatorio.md`).
+5. Execute `sprint_commit` skill (targeted tests -> commit -> sync maps -> append `Relatorio.md` -> update `README.md` `PORTFOLIO_LOG` if notable algorithm/system decision).

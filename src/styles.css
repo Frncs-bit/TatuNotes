@@ -279,6 +279,11 @@ a {
   view-transition-name: main-view;
 }
 
+.view:has(.graph-page) {
+  max-width: none;
+  padding: 1.5rem clamp(1rem, 2.2vw, 2rem) 3.5rem;
+}
+
 /* ---------- Marca ---------- */
 .brand {
   display: inline-flex;
@@ -1895,20 +1900,21 @@ dialog::backdrop {
 
 .graph-layout {
   display: grid;
-  grid-template-columns: 1fr 312px;
-  gap: 0.9rem;
+  grid-template-columns: 1fr;
+  gap: 1.15rem;
   min-height: 0;
   align-items: stretch;
 }
 
 .graph-stage {
   position: relative;
+  width: 100%;
   background: var(--c-bg);
   border: 1px solid var(--c-border-strong);
   border-radius: var(--r-md);
   overflow: hidden;
-  min-height: 600px;
-  height: calc(100vh - 175px);
+  min-height: 680px;
+  height: calc(100vh - 150px);
   box-shadow: var(--shadow-sm);
 }
 
@@ -2007,12 +2013,23 @@ dialog::backdrop {
   background: var(--c-surface);
   border: 1px solid var(--c-border);
   border-radius: var(--r-md);
-  padding: 1rem;
+  padding: 1.15rem 1.25rem;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 0.85rem;
+  gap: 0.9rem;
   min-height: 0;
+  width: 100%;
+}
+
+.graph-inspector .gi-list {
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  max-height: 260px;
+}
+
+.graph-inspector .gi-kw-list {
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  max-height: 280px;
 }
 
 .graph-inspector-empty {
@@ -2613,6 +2630,165 @@ dialog::backdrop {
 .cm-slash-item.is-active {
   background: var(--c-moss-soft);
   color: var(--c-ink);
+}
+
+/* ---------- Tabelas Markdown (GFM Live Preview) ---------- */
+.md-table-wrap {
+  margin: 0.85rem 0;
+  overflow-x: auto;
+  border: 1px solid var(--c-border-strong);
+  border-radius: var(--r-md);
+  background: var(--c-surface);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  transition: border-color 140ms var(--ease), box-shadow 140ms var(--ease);
+}
+
+.md-table-wrap:hover {
+  border-color: var(--c-moss);
+}
+
+.md-table-wrap table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+  line-height: 1.48;
+  margin: 0;
+}
+
+.md-table-wrap th,
+.md-table-wrap td {
+  padding: 0.55rem 0.85rem;
+  border-bottom: 1px solid var(--c-border);
+  border-right: 1px solid var(--c-border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.md-table-wrap th:last-child,
+.md-table-wrap td:last-child {
+  border-right: 0;
+}
+
+.md-table-wrap tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.md-table-wrap thead th {
+  background: var(--c-surface-2);
+  color: var(--c-ink);
+  font-weight: 700;
+  border-bottom: 1.5px solid var(--c-border-strong);
+}
+
+.md-table-wrap tbody tr:nth-child(even) td {
+  background: color-mix(in srgb, var(--c-surface-2) 48%, transparent);
+}
+
+.md-table-wrap tbody tr:hover td {
+  background: var(--c-surface-hover);
+}
+
+.md-table-wrap code {
+  padding: 0.08rem 0.3rem;
+  border-radius: 4px;
+  background: var(--c-surface-2);
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+}
+
+/* ---------- Splash de Entrada estilo Manim ---------- */
+.tatu-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: var(--c-bg);
+  opacity: 1;
+  transition: opacity 420ms cubic-bezier(0.22, 1, 0.36, 1);
+  user-select: none;
+}
+
+.tatu-splash.is-leaving {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.tatu-splash-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.tatu-splash-center {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.85rem;
+  pointer-events: none;
+}
+
+.tatu-splash-emblem {
+  width: 124px;
+  height: 124px;
+  border-radius: 28px;
+  display: grid;
+  place-items: center;
+  padding: 14px;
+  background: color-mix(in srgb, var(--c-surface) 88%, transparent);
+  border: 1.5px solid var(--c-border-strong);
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.18), 0 0 0 1px color-mix(in srgb, var(--c-moss) 25%, transparent);
+  opacity: 0;
+  transform: scale(0.74);
+  will-change: transform, opacity;
+}
+
+.tatu-splash-emblem img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.tatu-splash-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-variation-settings: 'SOFT' 100;
+  font-weight: 600;
+  font-size: clamp(1.8rem, 3.4vw, 2.35rem);
+  letter-spacing: -0.02em;
+  color: var(--c-ink);
+  opacity: 0;
+  transform: translateY(10px);
+  will-change: transform, opacity;
+}
+
+.tatu-splash-sub {
+  margin: -0.35rem 0 0;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--c-ink-muted);
+  opacity: 0;
+  transform: translateY(6px);
+  will-change: transform, opacity;
+}
+
+.tatu-splash-hint {
+  position: absolute;
+  right: 1.25rem;
+  bottom: 1.1rem;
+  z-index: 1;
+  font-size: 0.76rem;
+  color: var(--c-ink-muted);
+  opacity: 0.65;
 }
 
 .shortcut-list {

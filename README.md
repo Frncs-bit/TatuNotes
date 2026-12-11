@@ -151,3 +151,33 @@ npm run tauri build
 - **Movimentação segura cross-device (`safe_move`):** tenta `fs::rename`; em caso de erro entre partições (`EXDEV`), realiza cópia -> verificação de hash SHA-256 -> remoção da origem.
 - **Busca instantânea sem flicker:** busca fuzzy client-side (Damerau-Levenshtein + subsequência + normalização de acentos) com atualização de DOM sem piscar o foco do campo.
 - **Custo computacional mínimo:** zero runtimes de ML/Python/ONNX embutidos; todo o motor de classificação roda nativamente em Rust puro, pronto para desktop e dispositivos móveis.
+
+---
+
+## Autoria, Decisões de Engenharia & Separação de Mérito (Algoritmos e Sistemas)
+
+Este projeto foi desenvolvido com **assistência de IA como acelerador de codificação**, sob direção técnica contínua do autor. Para total transparência com recrutadores e revisores técnicos, esta seção registra **exclusivamente decisões de algoritmos, arquitetura e sistemas** (ignorando design/UI) e separa de forma criteriosa o que partiu do raciocínio de engenharia do autor do que foi implementado/formalizado pela IA.
+
+### Mérito Direto do Autor (Concepção, Arquitetura, Diagnóstico e Heurísticas)
+
+- **Pivotagem arquitetural do classificador (ML pesado → Catálogo JSON embutido e portável):** Partiu da investigação de um classificador neural/em grafos com a grade da UFC avaliando custo computacional, viabilidade mobile e escassez de dados rotulados; decidiu descartar modelos treinados em runtime e especificar um **banco padrão embutido em JSON aberto/exportável**, permitindo que usuários de outros cursos ou universidades clonem e adaptem o catálogo externamente.
+- **Política de precedência local vs. padrão e alocação direta:** Definiu a regra de decisão do classificador: o índice local tem prioridade absoluta quando há convergência garantida; o catálogo padrão nunca é descartado e entra em convergência moderada/fraca para sugerir as disciplinas mais próximas e **alocar diretamente em uma nova matéria criada sob demanda** mesmo antes da pasta existir.
+- **Diagnóstico de crash em massa e especificação de fila deslizante (`limit = 8`):** Ao testar a organização em lote em uma pasta real com grande volume de arquivos e identificar o travamento, especificou o controle de concorrência em **janela deslizante limitada a 8 documentos**, mantendo os demais em espera e liberando novos cálculos sob demanda conforme o usuário aceita/descarta itens.
+- **Heurísticas de domínio do parser e pipeline batch:**
+  - **Aquecimento progressivo do índice (pré-análise de 50 títulos por lote):** ordena a fila da maior para a menor familiaridade usando apenas os títulos antes de ler o conteúdo, garantindo que documentos claros populem o índice local primeiro e aumentem a precisão nos documentos ambíguos finais.
+  - **Mapeamento por família de pastas existentes:** exigiu a leitura prévia das pastas locais para associar nomes genéricos (ex.: `"Métodos"` / `"Métodos Numéricos"`) à família correspondente (*Métodos Numéricos I/II*), evitando sugestões duplicadas.
+  - **Tratamento dedicado para imagens e PDFs escaneados:** deslocamento automático para o fim da fila e classificação restrita ao título.
+  - **Ponderação estrutural do documento:** peso dobrado nas 10 primeiras linhas e reforço triplicado quando código ou nome específico da disciplina aparece no cabeçalho/título.
+  - **Orçamento de leitura de PDFs grandes:** limite explícito de **2 páginas em batch** e **5 páginas no modo standalone**, equilibrando precisão e latência.
+  - **Segurança operacional e sincronização de raiz:** janela de **Desfazer por 10 segundos** após organização em lote e detecção automática de pastas novas criadas fora do app na raiz da biblioteca ao iniciar, perguntando em qual semestre alocá-las.
+- **Concepção do Grafo Bipartido `Termo ↔ Matéria` com pré-requisitos e anti-duplicação:**
+  - Propôs o modelo de afinidade cumulativa entre termos compartilhados e matérias vizinhas (resolvendo ambiguidades como *"vetor"* + *"determinante"* sem poda precipitada), estabelecendo baseline de 20+ termos + nome + código + arestas de **pré-requisitos**;
+  - Exigiu **deduplicação semântica entre termos locais e do catálogo padrão** para impedir super-influência por contagem dupla, visualização global editável/exportável do grafo sem separação de semestre, **coloração automática por semelhança entre matérias irmãs** e modo de inspeção isolada apenas de disciplinas.
+
+### O que foi Assistência da IA (Implementação e Formalização)
+
+- **Escrita de código, plumbing e testes:** implementação das estruturas em Rust (`crates/webfacul-core`), comandos IPC no Tauri 2, renderização interativa em Canvas 2D + `d3-force`, editor CodeMirror 6 e suíte de testes automatizados.
+- **Formalização matemática e proteção contra armadilhas numéricas:** escolha da fórmula híbrida assimétrica (`0.45 * cosseno + 0.55 * cobertura`), adaptação da proposta multiplicativa/dropout do autor para **ranking em 2 passos com sinergia saturada (`ln(1 + k)`) + desempate por termos exclusivos** (evitando explosão exponencial de pesos e eliminação prematura), e ordenação cromática via seriação **Sørensen-Dice**.
+- **Compilação em lote do dataset inicial:** pesquisa e estruturação das 20+ palavras-chave técnicas e 147 relações de pré-requisitos para as 146 disciplinas a partir da grade curricular da UFC fornecida pelo autor.
+
+> *Registro vivo:* novas decisões relevantes de algoritmos, estruturas de dados e sistemas propostas pelo autor passam a ser incorporadas continuamente nesta seção (conforme a regra `PORTFOLIO_LOG` em `AGENTS.md`).
