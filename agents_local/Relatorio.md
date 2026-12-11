@@ -12,6 +12,15 @@
 
 ## LOG
 
+### 2026-12-11 | Sprint 4a — Editor (Tabelas GFM + Menu Surround), Grafo (Apenas Disciplinas + Quadro Amplo), Splash Manim & Portfolio Log | `sprint/4-mudancas-iteracoes`
+- commits: `eb4f302` `Feature: tabelas GFM e menu rapido surround no editor, modo apenas disciplinas e quadro amplo no grafo, splash Manim e secao autoral em editor.ts, graph.ts, splash.ts, styles.css, README.md e AGENTS.md`
+- delta:
+  - `src/ui/editor.ts`, `src/styles.css`: renderização de tabelas GFM em Live Preview via `TableWidget` no `blockWidgetField` (`StateField`), substituição das opções de linguagens específicas por uma única opção `Código` (` ```text\nbloco de texto\n``` ` com seleção em `bloco de texto`), auto-scroll com setas (`scrollIntoView`), menu rápido no botão direito envolvendo (surround) o texto selecionado (`Shift + Clique direito` preserva o menu nativo) e seleção automática do bloco/parágrafo inteiro ao acionar pela tecla `ContextMenu` / `Shift+F10`.
+  - `src/views/graph.ts`, `src/styles.css`: adicionado modo `"Apenas disciplinas"` (oculta termos e agrupa disciplinas irmãs suavemente por matiz de semelhança), quadro `#/grafo` esticado em largura total (`.view:has(.graph-page)`) e maior altura (`min-height: 680px`), movendo `#g-inspector` para baixo em grade horizontal.
+  - `src/ui/splash.ts`, `src/main.ts`, `src/styles.css`, `scripts/tatu_intro.py`: vinheta de entrada estilo Manim em Canvas 2D HiDPI a 60 FPS (`NumberPlane` + curvas paramétricas `Create()` + convergência revelando `public/tatu-mark.png`), rodando a cada abertura, sensível ao tema ativo e pulável com clique/`Esc` (+ cena Manim Community opcional em Python).
+  - `README.md`, `AGENTS.md`, `agents_local/{Architecture,Design}.md`: adicionada seção criteriosa de autoria e separação de mérito (algoritmos e sistemas vs. assistência da IA) no `README.md` e regra `PORTFOLIO_LOG` em `AGENTS.md`.
+- tests: `npx.cmd tsc --noEmit` (PASS), `npm.cmd run build` (PASS), `cargo test -p webfacul-core` (20/20 PASS)
+
 ### 2026-12-10 | Sprint 4a — Unificação tipográfica do Grimório + Toggle de gradiente no Floresta | `sprint/4-mudancas-iteracoes`
 - commits: `8c627a5` `Fix: unificar fonte e tamanho do Grimorio aos demais temas e adicionar toggle de gradiente no Floresta em theme.ts, settings.ts e styles.css`
 - delta:
