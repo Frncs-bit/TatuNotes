@@ -12,6 +12,12 @@
 
 ## LOG
 
+### 2026-12-11 | Hotfix — Gradiente do tema Floresta desligado por padrão | `main`
+- commits: `5a76b17` `Fix: desativar gradiente de fundo por padrao no tema Floresta em theme.ts, index.html e styles.css`
+- delta:
+  - `src/ui/theme.ts`, `index.html`, `src/styles.css`: `florestaGradient` alterado para `false` por padrão (e CSS do gradiente aplicado apenas com `[data-floresta-gradient='1']`).
+- tests: `npm.cmd run build` (`tsc --noEmit && vite build`) -> PASS
+
 ### 2026-12-11 | Sprint 5 — Merge na `main` (README Técnico + 3 Prints de Surround) | `main`
 - commits: `0ea6792` `Chore: merge sprint/5-readme-docs (README tecnico passo a passo com prints limpos e regra README_DOCS) na main` (inclui `ebc7af2` substituindo `editor-surround.gif` por `editor-surround-{1,2,3}.png`)
 - delta:
