@@ -12,6 +12,14 @@
 
 ## LOG
 
+### 2026-12-11 | Sprint 4a — Splash Minimalista (Contraste & Centralização do Tatu) + Rebuild Release `.exe` | `sprint/4-mudancas-iteracoes`
+- commits: `348261e` `Fix: animacao de entrada minimalista com emblema do tatu em alto contraste e centralizado no anel em splash.ts, styles.css e tatu_intro.py`
+- delta:
+  - `src/styles.css`: corrigido contraste do `tatu-mark.png` (silhueta creme sobre fundo transparente) colocando-o sobre badge `background: var(--c-moss)` (igual ao `.brand-mark`), e ajustado espaçamento do título abaixo do anel.
+  - `src/ui/splash.ts`, `scripts/tatu_intro.py`: simplificada a animação para apenas 2 eixos sutis + 1 anel circular `Create()` + 1 pulso suave, centralizados exatamente no emblema via `getBoundingClientRect()`.
+  - Recompilado release Windows em `target/release/webfacul.exe` e `target/release/bundle/nsis/TatuNotes_0.1.0_x64-setup.exe`.
+- tests: inspeção visual no navegador (PASS), `npm.cmd run tauri build` (PASS)
+
 ### 2026-12-11 | Sprint 4a — Correção de tela preta no startup (WebView2) + Build Release Windows `.exe` | `sprint/4-mudancas-iteracoes`
 - commits: `40e1243` `Fix: failsafe de saida e viewport no splash Manim, clamp de threshold na sidebar e recuperacao de erro no boot em splash.ts, sidebar.ts e main.ts`
 - delta:
