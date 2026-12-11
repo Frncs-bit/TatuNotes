@@ -12,6 +12,50 @@
 
 ## LOG
 
+### 2026-12-11 | Sprint 4a — Splash Minimalista (Contraste & Centralização do Tatu) + Rebuild Release `.exe` | `sprint/4-mudancas-iteracoes`
+- commits: `348261e` `Fix: animacao de entrada minimalista com emblema do tatu em alto contraste e centralizado no anel em splash.ts, styles.css e tatu_intro.py`
+- delta:
+  - `src/styles.css`: corrigido contraste do `tatu-mark.png` (silhueta creme sobre fundo transparente) colocando-o sobre badge `background: var(--c-moss)` (igual ao `.brand-mark`), e ajustado espaçamento do título abaixo do anel.
+  - `src/ui/splash.ts`, `scripts/tatu_intro.py`: simplificada a animação para apenas 2 eixos sutis + 1 anel circular `Create()` + 1 pulso suave, centralizados exatamente no emblema via `getBoundingClientRect()`.
+  - Recompilado release Windows em `target/release/webfacul.exe` e `target/release/bundle/nsis/TatuNotes_0.1.0_x64-setup.exe`.
+- tests: inspeção visual no navegador (PASS), `npm.cmd run tauri build` (PASS)
+
+### 2026-12-11 | Sprint 4a — Correção de tela preta no startup (WebView2) + Build Release Windows `.exe` | `sprint/4-mudancas-iteracoes`
+- commits: `40e1243` `Fix: failsafe de saida e viewport no splash Manim, clamp de threshold na sidebar e recuperacao de erro no boot em splash.ts, sidebar.ts e main.ts`
+- delta:
+  - `src/ui/splash.ts`: adicionados timers failsafe rígidos independentes do `requestAnimationFrame` (`leaveFailsafe` + `hardFailsafe`), sincronização dinâmica do tamanho do viewport dentro de `drawFrame` (evita canvas `0x0` no boot inicial do HWND WebView2), captura do `start` no 1º frame real (impede pulo da vinheta em cold-start) e `try/catch` defensivo.
+  - `src/ui/sidebar.ts`: clamp no `threshold` do `IntersectionObserver` (`1 / Math.max(1, window.innerWidth)`) impedindo `RangeError` (`Infinity`) quando `window.innerWidth === 0` no carregamento inicial do WebView2.
+  - `src/main.ts`: tratamento `.catch()` no `boot()` garantindo remoção da splash e exibição de erro explícito com botão de recarregar em vez de tela preta silenciosa.
+  - Build release Tauri gerado em `target/release/webfacul.exe` e instalador NSIS em `target/release/bundle/nsis/TatuNotes_0.1.0_x64-setup.exe`.
+- tests: `npx.cmd tsc --noEmit` (PASS), `npm.cmd run build` (PASS), `cargo test -p webfacul-core` (20/20 PASS), `npm.cmd run tauri build` (PASS)
+
+### 2026-12-11 | Sprint 4a — Editor (Tabelas GFM + Menu Surround), Grafo (Apenas Disciplinas + Quadro Amplo), Splash Manim & Portfolio Log | `sprint/4-mudancas-iteracoes`
+- commits: `eb4f302` `Feature: tabelas GFM e menu rapido surround no editor, modo apenas disciplinas e quadro amplo no grafo, splash Manim e secao autoral em editor.ts, graph.ts, splash.ts, styles.css, README.md e AGENTS.md`
+- delta:
+  - `src/ui/editor.ts`, `src/styles.css`: renderização de tabelas GFM em Live Preview via `TableWidget` no `blockWidgetField` (`StateField`), substituição das opções de linguagens específicas por uma única opção `Código` (` ```text\nbloco de texto\n``` ` com seleção em `bloco de texto`), auto-scroll com setas (`scrollIntoView`), menu rápido no botão direito envolvendo (surround) o texto selecionado (`Shift + Clique direito` preserva o menu nativo) e seleção automática do bloco/parágrafo inteiro ao acionar pela tecla `ContextMenu` / `Shift+F10`.
+  - `src/views/graph.ts`, `src/styles.css`: adicionado modo `"Apenas disciplinas"` (oculta termos e agrupa disciplinas irmãs suavemente por matiz de semelhança), quadro `#/grafo` esticado em largura total (`.view:has(.graph-page)`) e maior altura (`min-height: 680px`), movendo `#g-inspector` para baixo em grade horizontal.
+  - `src/ui/splash.ts`, `src/main.ts`, `src/styles.css`, `scripts/tatu_intro.py`: vinheta de entrada estilo Manim em Canvas 2D HiDPI a 60 FPS (`NumberPlane` + curvas paramétricas `Create()` + convergência revelando `public/tatu-mark.png`), rodando a cada abertura, sensível ao tema ativo e pulável com clique/`Esc` (+ cena Manim Community opcional em Python).
+  - `README.md`, `AGENTS.md`, `agents_local/{Architecture,Design}.md`: adicionada seção criteriosa de autoria e separação de mérito (algoritmos e sistemas vs. assistência da IA) no `README.md` e regra `PORTFOLIO_LOG` em `AGENTS.md`.
+- tests: `npx.cmd tsc --noEmit` (PASS), `npm.cmd run build` (PASS), `cargo test -p webfacul-core` (20/20 PASS)
+
+### 2026-12-10 | Sprint 4a — Unificação tipográfica do Grimório + Toggle de gradiente no Floresta | `sprint/4-mudancas-iteracoes`
+- commits: `8c627a5` `Fix: unificar fonte e tamanho do Grimorio aos demais temas e adicionar toggle de gradiente no Floresta em theme.ts, settings.ts e styles.css`
+- delta:
+  - `src/styles.css`, `src/main.ts`, `agents_local/Design.md`: removidas fontes customizadas do Grimório (`Cinzel`/`Cormorant`/`Plus Jakarta Sans`) para manter exatamente a mesma família e tamanho (`Fraunces Variable` + `Nunito Sans Variable`) dos outros dois temas.
+  - `src/ui/theme.ts`, `src/views/settings.ts`, `index.html`, `src/styles.css`: adicionado toggle `florestaGradient` (ON/OFF) nas Configurações aplicando gradiente atmosférico radial (padrão Lazuli adaptado ao Floresta) quando ligado e fundo sólido limpo quando desligado.
+- tests: `npx.cmd tsc --noEmit` (PASS), `npm run build` (PASS)
+
+### 2026-12-10 | Sprint 4a — 3 Iterações de UI/UX, Temas (Floresta/Lazuli/Grimório), Editor Pro & Polimento | `sprint/4-mudancas-iteracoes`
+- commits:
+  - `edac19b` `Feature: sistema multi-tema Floresta, Lazuli com ornamentos/fantasminhas, Grimorio com fundos CC0 e tela #/configuracoes em src/ui/theme.ts, ornaments.ts, settings.ts e styles.css`
+  - `028b5cc` `Feature: atalhos pro no editor Markdown, menu slash e widget interativo de blocos de codigo com copiar e linhas em editor.ts, markdown.ts, item.ts e styles.css`
+  - `9620b79` `Feature: icones Lucide uniformes, quadro #/grafo maior com busca debounce 1.5s e canvas tematico, e correcoes de alinhamento e contraste em icons.ts, graph.ts e styles.css`
+- delta:
+  - **Iteração 1:** `src/ui/theme.ts`, `src/ui/ornaments.ts`, `src/views/settings.ts`, `public/themes/{grimoire-desk,grimoire-horizon}.jpg` (Wikimedia Commons CC0/Public Domain), `@fontsource/{cinzel,cormorant-garamond,plus-jakarta-sans,jetbrains-mono}`, prevenção de FOUC + `color-scheme` em `index.html`, ornamentos SVG exclusivos (`BotanicalCornerSvg`, `HangingLanternSvg`, `SpectralGhostSvg`, `GrimoireFiligreeSvg`) com toggle, e tela `#/configuracoes`.
+  - **Iteração 2:** `src/ui/editor.ts`, `src/ui/markdown.ts`, `src/views/item.ts`: atalhos completos (`Ctrl+B/I/E/K`, `Ctrl+Shift+C/X/L/M`, `Ctrl+1..4`, `Ctrl+S`, continuação inteligente de listas), menu flutuante `/`, diálogo de cola de atalhos e widget especial de bloco de código (`CodeBlockWidget` via `StateField`) com syntax highlight, badge da linguagem, numeração de linhas opcional e botão Copiar.
+  - **Iteração 3:** `src/ui/icons.ts` migrado para `lucide` oficial (`stroke-width="1.85"`, `currentColor`), `src/views/graph.ts` com quadro maior (`min-height: 600px`), busca com debounce de `1,5s`, canvas reativo aos 3 temas (`getThemeCanvasPalette`), correção do input de busca sem `.field`, eliminação de fundos `#fff` hardcoded em modo escuro e foco acessível `:focus-visible`.
+- tests: `cargo test -p webfacul-core` (20/20 PASS), `npx.cmd tsc --noEmit` (PASS), `npm run build` (PASS)
+
 ### 2026-12-10 | Sprint 3a — Encerramento & Merge na `main` | `main`
 - commits: `3fd483d` `Chore: merge sprint/3-grafo-catalogo (catalogo 20+ keywords, grafo bipartido 2-passos e visualizacao #/grafo) na main`
 - delta:

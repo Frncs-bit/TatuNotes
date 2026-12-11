@@ -1,5 +1,7 @@
 import '@fontsource-variable/fraunces/soft.css';
 import '@fontsource-variable/nunito-sans';
+import '@fontsource/jetbrains-mono/400.css';
+import '@fontsource/jetbrains-mono/600.css';
 import './styles.css';
 
 import { registerSW } from 'virtual:pwa-register';
@@ -7,19 +9,24 @@ import { get, type Item, type Subject } from './db';
 import { listUntrackedRootFolders } from './repo';
 import { loadState, notifyChanged, setCurrentSemester, state } from './state';
 import { isTauri } from './tauri';
-import { $, toast } from './ui/dom';
+import { $, esc, toast } from './ui/dom';
 import { adoptRootFoldersDialog } from './ui/forms';
+import { mountThemeOrnaments } from './ui/ornaments';
 import { initSidebar, renderSidebar } from './ui/sidebar';
+import { playEntranceSplash } from './ui/splash';
+import { initTheme } from './ui/theme';
 import { disposeViewer } from './ui/viewer';
 import { ensureLibraryReady } from './ui/wizard';
 import { graphView } from './views/graph';
 import { homeView } from './views/home';
 import { itemView } from './views/item';
+import { settingsView } from './views/settings';
 import { subjectView } from './views/subject';
 
 type Route =
   | { name: 'home' }
   | { name: 'graph' }
+  | { name: 'settings' }
   | { name: 'subject'; id: string }
   | { name: 'item'; id: string };
 
@@ -27,6 +34,7 @@ function parseRoute(): Route {
   const hash = location.hash.replace(/^#\/?/, '');
   const [seg, id] = hash.split('/');
   if (seg === 'grafo') return { name: 'graph' };
+  if (seg === 'configuracoes') return { name: 'settings' };
   if (seg === 'm' && id) return { name: 'subject', id: decodeURIComponent(id) };
   if (seg === 'i' && id) return { name: 'item', id: decodeURIComponent(id) };
   return { name: 'home' };
@@ -68,6 +76,8 @@ async function render(withTransition: boolean) {
     if (route.name === 'graph') {
       const cleanup = await graphView(view);
       if (cleanup) disposeView = cleanup;
+    } else if (route.name === 'settings') {
+      await settingsView(view);
     } else if (route.name === 'subject') {
       const cleanup = await subjectView(view, route.id);
       if (cleanup) disposeView = cleanup;
@@ -98,6 +108,14 @@ async function render(withTransition: boolean) {
 }
 
 async function boot() {
+  initTheme();
+  try {
+    playEntranceSplash();
+  } catch {
+    document.getElementById('tatu-splash')?.remove();
+  }
+  const ornHost = document.getElementById('theme-ornaments');
+  if (ornHost) mountThemeOrnaments(ornHost);
   await ensureLibraryReady();
   initSidebar();
 
@@ -130,4 +148,18 @@ async function boot() {
   }
 }
 
-void boot();
+boot().catch((err) => {
+  document.getElementById('tatu-splash')?.remove();
+  const appEl = document.querySelector<HTMLElement>('.app');
+  if (appEl) appEl.hidden = false;
+  const view = document.getElementById('view');
+  const msg = err instanceof Error ? err.message : String(err);
+  if (view) {
+    view.innerHTML = `
+      <section class="empty-card">
+        <h2>Erro ao inicializar o TatuNotes</h2>
+        <p>${esc(msg)}</p>
+        <button type="button" class="btn primary" onclick="location.reload()">Tentar novamente</button>
+      </section>`;
+  }
+});

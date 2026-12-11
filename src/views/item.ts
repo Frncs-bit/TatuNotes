@@ -3,9 +3,9 @@ import { fileKey, loadBlob } from '../files';
 import { deleteItem, saveItemNotes } from '../repo';
 import { notifyChanged } from '../state';
 import { breadcrumbHTML, trailFor, wireBreadcrumb } from '../ui/breadcrumb';
-import { confirmDialog } from '../ui/dialogs';
+import { confirmDialog, openDialog } from '../ui/dialogs';
 import { downloadBlob, esc, extFor, fmtBytes, fmtDate, toast } from '../ui/dom';
-import { mountMarkdownEditor } from '../ui/editor';
+import { EDITOR_SHORTCUTS, mountMarkdownEditor } from '../ui/editor';
 import { editItemDialog } from '../ui/forms';
 import { foliage, icon } from '../ui/icons';
 import { codeLanguageLabel } from '../ui/markdown';
@@ -32,6 +32,7 @@ export async function itemView(root: HTMLElement, itemId: string): Promise<(() =
             ${breadcrumbHTML(trail)}
             <div class="note-page-actions" role="toolbar" aria-label="Ações da nota">
               <span class="md-status" id="md-status" aria-live="polite">Salvo</span>
+              <button type="button" class="btn ghost sm" id="act-shortcuts" title="Atalhos do editor">Atalhos</button>
               <button type="button" class="icon-btn sm" id="act-edit" aria-label="Editar título, tags ou mover" title="Editar / mover">${icon.edit}</button>
               <button type="button" class="icon-btn sm" id="act-download" aria-label="Baixar .md" title="Baixar .md">${icon.download}</button>
               <button type="button" class="icon-btn sm danger-icon" id="act-delete" aria-label="Excluir nota" title="Excluir">${icon.trash}</button>
@@ -77,6 +78,18 @@ export async function itemView(root: HTMLElement, itemId: string): Promise<(() =
   }
 
   wireBreadcrumb(root);
+
+  root.querySelector('#act-shortcuts')?.addEventListener('click', () => {
+    void openDialog({
+      title: 'Atalhos do editor Markdown',
+      submitLabel: 'Entendi',
+      cancelLabel: 'Fechar',
+      body: `<ul class="shortcut-list" role="list">
+        ${EDITOR_SHORTCUTS.map((s) => `<li><span>${esc(s.label)}</span><kbd>${esc(s.keys)}</kbd></li>`).join('')}
+      </ul>`,
+      submit: () => true,
+    });
+  });
 
   root.querySelector('#act-edit')!.addEventListener('click', async () => {
     if (await editItemDialog(item)) {

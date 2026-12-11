@@ -1,7 +1,47 @@
-// Ícones SVG inline (traço 24x24). Natureza para matérias + ícones de interface.
+// Ícones vetoriais oficiais via Lucide (stroke uniforme 1.85, currentColor)
+// + ícones de natureza para matérias e marca oficial TatuNotes.
+import {
+  ChevronRight,
+  Code2,
+  Download,
+  ExternalLink,
+  FileText,
+  FolderInput,
+  Home,
+  Image,
+  Leaf,
+  Menu,
+  Network,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Pencil,
+  Play,
+  Plus,
+  Search,
+  Settings,
+  StickyNote,
+  Tag,
+  Trash2,
+  Upload,
+  X,
+  type IconNode,
+} from 'lucide';
 
 const svg = (body: string, cls = '') =>
-  `<svg class="icon ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+  `<svg class="icon ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${body}</svg>`;
+
+function renderLucide(node: IconNode, cls = ''): string {
+  const inner = node
+    .map(([tag, attrs]) => {
+      const a = Object.entries(attrs)
+        .filter(([k]) => k !== 'key')
+        .map(([k, v]) => `${k}="${String(v)}"`)
+        .join(' ');
+      return `<${tag} ${a}/>`;
+    })
+    .join('');
+  return svg(inner, cls);
+}
 
 export const NATURE_ICONS: Record<string, { label: string; body: string }> = {
   folha: { label: 'Folha', body: '<path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>' },
@@ -34,30 +74,30 @@ export const SUBJECT_COLORS: { value: string; label: string }[] = [
 ];
 
 export const icon = {
-  menu: svg('<path d="M4 6h16M4 12h16M4 18h10"/>'),
-  close: svg('<path d="M18 6 6 18M6 6l12 12"/>'),
-  plus: svg('<path d="M12 5v14M5 12h14"/>'),
-  home: svg('<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/>'),
-  settings: svg('<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>'),
-  search: svg('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>'),
-  download: svg('<path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/>'),
-  upload: svg('<path d="M12 21V9"/><path d="m7 14 5-5 5 5"/><path d="M5 3h14"/>'),
-  trash: svg('<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M10 11v6M14 11v6"/>'),
-  edit: svg('<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>'),
-  move: svg('<path d="M4 20h16a1 1 0 0 0 1-1V8a1 1 0 0 0-1-1h-8l-2-3H4a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1z"/><path d="m12 10 3 3-3 3"/><path d="M8 13h7"/>'),
-  pdf: svg('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 13h6M9 17h4"/>'),
-  image: svg('<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/>'),
-  play: svg('<rect x="2" y="5" width="20" height="14" rx="4"/><path d="m10 9 5 3-5 3z"/>'),
-  markdown: svg('<path d="M4 5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M7 15V9l2.5 3L12 9v6"/><path d="M16.5 9v6m0 0-2-2m2 2 2-2"/>'),
-  code: svg('<path d="m8 9-4 3 4 3"/><path d="m16 9 4 3-4 3"/><path d="m13.5 6-3 12"/>'),
-  note: svg('<path d="M15.5 3H6a2 2 0 0 0-2 2v14c0 1.1.9 2 2 2h12a2 2 0 0 0 2-2V7.5z"/><path d="M15 3v5h5"/><path d="M8 13h8M8 17h5"/>'),
-  sidebarCollapse: svg('<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/><path d="m15 9-3 3 3 3"/>'),
-  sidebarExpand: svg('<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/><path d="m13 9 3 3-3 3"/>'),
-  external: svg('<path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>'),
-  chevron: svg('<path d="m9 18 6-6-6-6"/>'),
-  tag: svg('<path d="M12.6 2.6A2 2 0 0 0 11.2 2H4a2 2 0 0 0-2 2v7.2a2 2 0 0 0 .6 1.4l8.7 8.7a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4z"/><circle cx="7.5" cy="7.5" r="1"/>'),
-  graph: svg('<circle cx="5" cy="6" r="2.5"/><circle cx="19" cy="6" r="2.5"/><circle cx="12" cy="18" r="2.5"/><circle cx="12" cy="9.5" r="1.8"/><path d="M7.2 7.2 10.4 8.8M16.8 7.2 13.6 8.8M12 11.3v4.2M6.4 8.2 10.6 15.8M17.6 8.2 13.4 15.8"/>'),
-  leaf: natureIcon('folha'),
+  menu: renderLucide(Menu),
+  close: renderLucide(X),
+  plus: renderLucide(Plus),
+  home: renderLucide(Home),
+  settings: renderLucide(Settings),
+  search: renderLucide(Search),
+  download: renderLucide(Download),
+  upload: renderLucide(Upload),
+  trash: renderLucide(Trash2),
+  edit: renderLucide(Pencil),
+  move: renderLucide(FolderInput),
+  pdf: renderLucide(FileText),
+  image: renderLucide(Image),
+  play: renderLucide(Play),
+  markdown: renderLucide(StickyNote),
+  code: renderLucide(Code2),
+  note: renderLucide(StickyNote),
+  sidebarCollapse: renderLucide(PanelLeftClose),
+  sidebarExpand: renderLucide(PanelLeftOpen),
+  external: renderLucide(ExternalLink),
+  chevron: renderLucide(ChevronRight),
+  tag: renderLucide(Tag),
+  graph: renderLucide(Network),
+  leaf: renderLucide(Leaf),
   /** Marca TatuNotes (tatu-bola adaptado do ícone oficial) */
   tatu: `<img class="tatu-svg" src="./tatu-mark.png" alt="" decoding="async">`,
 };
@@ -75,7 +115,7 @@ export const kindIcon = (kind: string) =>
 
 /** Ilustração de folhagem para estados vazios. */
 export const foliage = `
-<svg class="foliage" viewBox="0 0 220 140" aria-hidden="true">
+<svg class="foliage" viewBox="0 0 220 140" aria-hidden="true" focusable="false">
   <g fill="none" stroke-linecap="round" stroke-linejoin="round">
     <path d="M20 128C70 112 120 78 150 30" stroke="var(--c-bark)" stroke-width="3"/>
     <path d="M60 114c-6-18-2-34 12-44 6 18 2 34-12 44Z" fill="var(--c-sage)" stroke="var(--c-moss)" stroke-width="1.5"/>

@@ -1,12 +1,16 @@
 /* ==========================================================================
-   Webfacul — Tema claro "Floresta" (tons terrosos, papel quente, natureza)
+   TatuNotes — Sistema Multi-Tema: Floresta (padrão), Lazuli & Grimório
    ========================================================================== */
 
 :root {
+  color-scheme: light dark;
   --c-bg: #f5f0e6;
+  --c-sidebar: #fcf9f3;
   --c-surface: #fcf9f3;
   --c-surface-2: #efe8da;
   --c-surface-hover: #f3ece0;
+  --c-glass: rgba(252, 249, 243, 0.88);
+  --c-glow: transparent;
   --c-border: #e2d8c5;
   --c-border-strong: #cfc1a8;
 
@@ -18,6 +22,7 @@
   --c-moss-hover: #445731;
   --c-moss-soft: #e6edd9;
   --c-sage: #8fa382;
+  --c-teal: #2d7b84;
   --c-terracotta: #c2703d;
   --c-terracotta-soft: #f5e2d5;
   --c-ochre: #c9a04a;
@@ -27,6 +32,8 @@
 
   --font-display: 'Fraunces Variable', Georgia, 'Times New Roman', serif;
   --font-body: 'Nunito Sans Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --editor-font-size: 16px;
 
   --r-sm: 6px;
   --r-md: 10px;
@@ -39,6 +46,85 @@
 
   --sidebar-w: 276px;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  accent-color: var(--c-moss);
+  scrollbar-color: var(--c-border-strong) var(--c-bg);
+}
+
+:root:has(> head > meta[name='color-scheme'][content='light']) {
+  color-scheme: light;
+}
+
+:root:has(> head > meta[name='color-scheme'][content='dark']) {
+  color-scheme: dark;
+}
+
+/* ---------- Tema Lazuli (Cripta Espectral / Fantasma & Lanterna) ---------- */
+:root[data-theme='lazuli'] {
+  color-scheme: dark;
+  --c-bg: #181e1b;
+  --c-sidebar: #121715;
+  --c-surface: #1f2623;
+  --c-surface-2: #161d1a;
+  --c-surface-hover: #27322e;
+  --c-glass: rgba(25, 32, 29, 0.85);
+  --c-glow: rgba(130, 174, 190, 0.22);
+  --c-border: rgba(130, 174, 190, 0.24);
+  --c-border-strong: rgba(130, 174, 190, 0.36);
+
+  --c-ink: #d2e7ea;
+  --c-ink-soft: #c0dde1;
+  --c-ink-muted: #7e9ca1;
+
+  --c-moss: #547183;
+  --c-moss-hover: #66879b;
+  --c-moss-soft: rgba(84, 113, 131, 0.28);
+  --c-sage: #648f7e;
+  --c-teal: #2d7b84;
+  --c-terracotta: #82aebe;
+  --c-terracotta-soft: rgba(130, 174, 190, 0.18);
+  --c-ochre: #82aebe;
+  --c-bark: #4c6469;
+  --c-danger: #c24a42;
+  --c-danger-soft: rgba(194, 74, 66, 0.22);
+
+  --shadow-sm: 0 2px 10px rgb(0 0 0 / 0.28), 0 0 0 1px rgba(130, 174, 190, 0.08);
+  --shadow-md: 0 12px 30px rgb(0 0 0 / 0.42), 0 0 18px var(--c-glow);
+  --shadow-lg: 0 22px 54px rgb(0 0 0 / 0.56), 0 0 26px var(--c-glow);
+}
+
+/* ---------- Tema Grimório (Editorial RPG Quente / Carvalho & Ouro) ---------- */
+:root[data-theme='grimorio'] {
+  color-scheme: dark;
+  --c-bg: #1a1410;
+  --c-sidebar: #140f0c;
+  --c-surface: #251d17;
+  --c-surface-2: #1d1611;
+  --c-surface-hover: #30261f;
+  --c-glass: rgba(34, 26, 20, 0.84);
+  --c-glow: rgba(201, 164, 92, 0.18);
+  --c-border: rgba(201, 164, 92, 0.22);
+  --c-border-strong: rgba(201, 164, 92, 0.34);
+
+  --c-ink: #f3e8d2;
+  --c-ink-soft: #d8c19b;
+  --c-ink-muted: #a79173;
+
+  --c-moss: #7c5836;
+  --c-moss-hover: #946b43;
+  --c-moss-soft: rgba(201, 164, 92, 0.18);
+  --c-sage: #6e9472;
+  --c-teal: #287a75;
+  --c-terracotta: #c9a45c;
+  --c-terracotta-soft: rgba(201, 164, 92, 0.16);
+  --c-ochre: #c9a45c;
+  --c-bark: #8c6b48;
+  --c-danger: #b53b34;
+  --c-danger-soft: rgba(181, 59, 52, 0.24);
+
+  --shadow-sm: 0 2px 10px rgb(0 0 0 / 0.32), 0 0 0 1px rgba(201, 164, 92, 0.08);
+  --shadow-md: 0 12px 30px rgb(0 0 0 / 0.45), 0 0 18px var(--c-glow);
+  --shadow-lg: 0 22px 54px rgb(0 0 0 / 0.58), 0 0 26px var(--c-glow);
 }
 
 *,
@@ -47,8 +133,12 @@
   box-sizing: border-box;
 }
 
+::selection {
+  background: var(--c-moss-soft);
+  color: var(--c-ink);
+}
+
 html {
-  color-scheme: light;
   background: var(--c-bg);
   color: var(--c-ink);
   font-family: var(--font-body);
@@ -60,12 +150,47 @@ body {
   margin: 0;
   min-height: 100svh;
   background-color: var(--c-bg);
-  /* Textura sutil de papel + brilho quente natural */
+  /* Textura sutil de papel + gradiente atmosférico (padrão do Lazuli adaptado ao Floresta) */
   background-image:
-    radial-gradient(ellipse 80% 50% at 100% 0%, rgb(143 163 130 / 0.14), transparent 60%),
-    radial-gradient(ellipse 60% 40% at 0% 100%, rgb(194 112 61 / 0.08), transparent 60%),
+    radial-gradient(ellipse 58% 46% at 88% 8%, rgba(84, 105, 62, 0.2), transparent 62%),
+    radial-gradient(ellipse 62% 50% at 12% 95%, rgba(194, 112, 61, 0.16), transparent 65%),
+    radial-gradient(ellipse 42% 36% at 50% 45%, rgba(143, 163, 130, 0.12), transparent 70%),
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
   background-attachment: fixed;
+}
+
+:root[data-theme='floresta'][data-floresta-gradient='0'] body {
+  background-image: none;
+}
+
+:root[data-theme='lazuli'] body {
+  background-image:
+    radial-gradient(ellipse 55% 45% at 88% 8%, rgba(130, 174, 190, 0.18), transparent 62%),
+    radial-gradient(ellipse 60% 50% at 12% 95%, rgba(45, 123, 132, 0.14), transparent 65%),
+    radial-gradient(ellipse 40% 35% at 50% 45%, rgba(100, 143, 126, 0.06), transparent 70%);
+}
+
+:root[data-theme='grimorio'] body {
+  background-image:
+    radial-gradient(ellipse 65% 48% at 85% 6%, rgba(201, 164, 92, 0.14), transparent 60%),
+    radial-gradient(ellipse 55% 45% at 15% 96%, rgba(124, 88, 54, 0.18), transparent 65%);
+}
+
+:root[data-theme='grimorio'][data-grimoire-bg='full'] body {
+  background-image:
+    linear-gradient(rgba(26, 20, 16, 0.78), rgba(20, 15, 12, 0.86)),
+    url('/themes/grimoire-desk.jpg');
+  background-size: cover;
+  background-position: center;
+}
+
+:root[data-theme='grimorio'][data-grimoire-bg='blend'] body {
+  background-image:
+    linear-gradient(180deg, rgba(26, 20, 16, 0.38) 0%, rgba(26, 20, 16, 0.82) 34%, #1a1410 56%),
+    url('/themes/grimoire-horizon.jpg');
+  background-size: 100% auto, 100% 58vh;
+  background-position: top center, top center;
+  background-repeat: no-repeat;
 }
 
 img,
@@ -152,6 +277,11 @@ a {
   margin: 0 auto;
   padding: 2rem clamp(1.25rem, 3vw, 2.5rem) 5.5rem;
   view-transition-name: main-view;
+}
+
+.view:has(.graph-page) {
+  max-width: none;
+  padding: 1.5rem clamp(1rem, 2.2vw, 2rem) 3.5rem;
 }
 
 /* ---------- Marca ---------- */
@@ -364,7 +494,7 @@ a {
   width: 32px;
   height: 32px;
   border-radius: 11px;
-  background: color-mix(in srgb, var(--subject, var(--c-moss)) 16%, #fff);
+  background: color-mix(in srgb, var(--subject, var(--c-moss)) 22%, var(--c-surface));
   color: var(--subject, var(--c-moss));
   flex-shrink: 0;
 }
@@ -614,7 +744,7 @@ a {
   padding: 0.62rem 0.85rem;
   border-radius: var(--r-sm);
   border: 1.5px solid var(--c-border);
-  background: #fffdf8;
+  background: var(--c-surface);
   color: var(--c-ink);
   font-size: 0.95rem;
   transition: border-color 0.16s var(--ease), box-shadow 0.16s var(--ease);
@@ -622,7 +752,7 @@ a {
 
 .field:focus {
   border-color: var(--c-moss);
-  box-shadow: 0 0 0 3px rgb(84 105 62 / 0.15);
+  box-shadow: 0 0 0 3px var(--c-moss-soft);
   outline: none;
 }
 
@@ -633,6 +763,14 @@ a {
   background-repeat: no-repeat;
   background-position: right 0.7rem center;
   cursor: pointer;
+}
+
+:root[data-theme='lazuli'] .select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23c0dde1' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+
+:root[data-theme='grimorio'] .select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23d8c19b' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 }
 
 .field-label {
@@ -811,6 +949,7 @@ button.crumb:hover {
 }
 
 .search {
+  display: block;
   position: relative;
   max-width: 420px;
 }
@@ -824,7 +963,8 @@ button.crumb:hover {
   pointer-events: none;
 }
 
-.search .field {
+.search .field,
+.search input {
   padding-left: 2.5rem;
   border-radius: var(--r-pill);
 }
@@ -1311,7 +1451,7 @@ dialog::backdrop {
   height: 42px;
   border-radius: 12px;
   border: 1.5px solid var(--c-border);
-  background: #fffdf8;
+  background: var(--c-surface);
   color: var(--c-ink-soft);
   cursor: pointer;
   transition: background 0.15s var(--ease), border-color 0.15s var(--ease);
@@ -1726,8 +1866,8 @@ dialog::backdrop {
 /* ---------- Visualização do Grafo Bipartido (#/grafo) ---------- */
 .graph-page {
   display: grid;
-  gap: 0.9rem;
-  height: calc(100vh - 3.2rem);
+  gap: 0.85rem;
+  min-height: calc(100vh - 2.4rem);
   grid-template-rows: auto auto 1fr;
 }
 
@@ -1754,24 +1894,27 @@ dialog::backdrop {
 }
 
 .graph-search {
-  flex: 1 1 260px;
-  max-width: 420px;
+  flex: 1 1 280px;
+  max-width: 440px;
 }
 
 .graph-layout {
   display: grid;
-  grid-template-columns: 1fr 330px;
-  gap: 0.9rem;
+  grid-template-columns: 1fr;
+  gap: 1.15rem;
   min-height: 0;
+  align-items: stretch;
 }
 
 .graph-stage {
   position: relative;
+  width: 100%;
   background: var(--c-bg);
   border: 1px solid var(--c-border-strong);
   border-radius: var(--r-md);
   overflow: hidden;
-  min-height: 440px;
+  min-height: 680px;
+  height: calc(100vh - 150px);
   box-shadow: var(--shadow-sm);
 }
 
@@ -1792,8 +1935,9 @@ dialog::backdrop {
   display: flex;
   align-items: center;
   gap: 0.35rem;
-  background: rgba(252, 249, 243, 0.92);
-  border: 1px solid var(--c-border);
+  background: var(--c-glass);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--c-border-strong);
   border-radius: var(--r-md);
   padding: 0.25rem;
   box-shadow: var(--shadow-sm);
@@ -1809,8 +1953,9 @@ dialog::backdrop {
   padding: 0.4rem 0.7rem;
   font-size: 0.76rem;
   color: var(--c-ink-soft);
-  background: rgba(252, 249, 243, 0.92);
-  border: 1px solid var(--c-border);
+  background: var(--c-glass);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--c-border-strong);
   border-radius: var(--r-md);
 }
 
@@ -1858,8 +2003,9 @@ dialog::backdrop {
   padding: 0.25rem 0.65rem;
   font-size: 0.76rem;
   color: var(--c-ink-soft);
-  background: rgba(252, 249, 243, 0.92);
-  border: 1px solid var(--c-border);
+  background: var(--c-glass);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--c-border-strong);
   border-radius: var(--r-pill);
 }
 
@@ -1867,12 +2013,23 @@ dialog::backdrop {
   background: var(--c-surface);
   border: 1px solid var(--c-border);
   border-radius: var(--r-md);
-  padding: 1rem;
+  padding: 1.15rem 1.25rem;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 0.85rem;
+  gap: 0.9rem;
   min-height: 0;
+  width: 100%;
+}
+
+.graph-inspector .gi-list {
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  max-height: 260px;
+}
+
+.graph-inspector .gi-kw-list {
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  max-height: 280px;
 }
 
 .graph-inspector-empty {
@@ -2063,6 +2220,644 @@ dialog::backdrop {
   .graph-stage {
     min-height: 420px;
   }
+}
+
+/* ---------- Camada de Ornamentos Temáticos (Lazuli & Grimório) ---------- */
+.theme-ornaments {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.app {
+  position: relative;
+  z-index: 1;
+}
+
+.orn-layer {
+  display: none;
+}
+
+:root[data-theme='lazuli'][data-ornaments='1'] .orn-lazuli,
+:root[data-theme='grimorio'][data-ornaments='1'] .orn-grimorio {
+  display: block;
+}
+
+.orn-pos {
+  position: fixed;
+  pointer-events: none;
+}
+
+.orn-lazuli .orn-pos.is-bl {
+  left: calc(var(--sidebar-w) + 6px);
+  bottom: 0;
+  width: 170px;
+  color: #648f7e;
+  opacity: 0.42;
+}
+
+.orn-lazuli .orn-pos.is-tr {
+  top: -6px;
+  right: 26px;
+  width: 82px;
+  color: #82aebe;
+  transform-origin: top center;
+  animation: lantern-sway 7s ease-in-out infinite;
+}
+
+.orn-lazuli .orn-pos.is-ghost-a {
+  right: 118px;
+  top: 72px;
+  width: 44px;
+  opacity: 0.52;
+  animation: ghost-float 6.2s ease-in-out infinite;
+}
+
+.orn-lazuli .orn-pos.is-ghost-b {
+  right: 34px;
+  bottom: 28px;
+  width: 38px;
+  opacity: 0.38;
+  animation: ghost-float 7.8s ease-in-out infinite reverse;
+}
+
+.orn-grimorio .orn-pos.is-tl {
+  top: 10px;
+  left: calc(var(--sidebar-w) + 12px);
+  width: 96px;
+  color: #c9a45c;
+  opacity: 0.34;
+}
+
+.orn-grimorio .orn-pos.is-br {
+  bottom: 10px;
+  right: 12px;
+  width: 96px;
+  color: #c9a45c;
+  opacity: 0.34;
+  transform: rotate(180deg);
+}
+
+.app.is-collapsed ~ #theme-ornaments .orn-pos.is-bl,
+.app.is-collapsed ~ #theme-ornaments .orn-pos.is-tl {
+  left: 74px;
+}
+
+@media (max-width: 899.98px) {
+  .orn-pos.is-bl,
+  .orn-pos.is-tl {
+    left: 6px !important;
+  }
+}
+
+@keyframes lantern-sway {
+  0%, 100% { transform: rotate(-2.4deg); }
+  50% { transform: rotate(2.4deg); }
+}
+
+@keyframes ghost-float {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-9px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orn-pos {
+    animation: none !important;
+  }
+}
+
+/* Superfícies translúcidas + filigrana sutil nos temas escuros */
+:root[data-theme='lazuli'] .sidebar-sheet,
+:root[data-theme='grimorio'] .sidebar-sheet,
+:root[data-theme='lazuli'] .topbar,
+:root[data-theme='grimorio'] .topbar {
+  background: var(--c-sidebar);
+}
+
+:root[data-theme='lazuli'] .card,
+:root[data-theme='lazuli'] .subject-card,
+:root[data-theme='lazuli'] .panel,
+:root[data-theme='lazuli'] .viewer-card,
+:root[data-theme='lazuli'] .dialog,
+:root[data-theme='grimorio'] .card,
+:root[data-theme='grimorio'] .subject-card,
+:root[data-theme='grimorio'] .panel,
+:root[data-theme='grimorio'] .viewer-card,
+:root[data-theme='grimorio'] .dialog {
+  background: var(--c-glass);
+  backdrop-filter: blur(10px);
+  border-color: var(--c-border-strong);
+}
+
+:root[data-theme='lazuli'] .card:hover,
+:root[data-theme='lazuli'] .subject-card:hover,
+:root[data-theme='grimorio'] .card:hover,
+:root[data-theme='grimorio'] .subject-card:hover {
+  box-shadow: var(--shadow-md);
+}
+
+:root[data-theme='grimorio'] .count,
+:root[data-theme='grimorio'] .card-meta,
+:root[data-theme='grimorio'] .num-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.num-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Tela de Configurações (#/configuracoes) ---------- */
+.settings-grid {
+  display: grid;
+  gap: 1.15rem;
+  max-width: 860px;
+}
+
+.theme-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+
+.theme-card {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0.85rem;
+  border-radius: var(--r-md);
+  border: 1.5px solid var(--c-border);
+  background: var(--c-surface-2);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 140ms var(--ease), box-shadow 140ms var(--ease), transform 140ms var(--ease);
+}
+
+.theme-card:hover {
+  border-color: var(--c-border-strong);
+  transform: translateY(-1px);
+}
+
+.theme-card[aria-pressed='true'] {
+  border-color: var(--c-moss);
+  box-shadow: 0 0 0 2px var(--c-moss-soft), var(--shadow-sm);
+  background: var(--c-surface);
+}
+
+.theme-swatches {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  height: 28px;
+  border-radius: var(--r-sm);
+  overflow: hidden;
+  border: 1px solid var(--c-border);
+}
+
+.theme-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.theme-card-body p {
+  margin: 0.25rem 0 0;
+}
+
+.settings-subrow {
+  display: grid;
+  gap: 0.45rem;
+  margin-top: 1rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--c-border);
+}
+
+.switch-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
+  margin-top: 0.9rem;
+  cursor: pointer;
+}
+
+.switch-row input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+  margin-top: 0.15rem;
+  flex-shrink: 0;
+}
+
+.switch-row span {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.switch-row small {
+  color: var(--c-ink-soft);
+  font-size: 0.84rem;
+}
+
+.settings-range-row {
+  display: grid;
+  gap: 0.35rem;
+  max-width: 340px;
+}
+
+.lib-path-box {
+  margin: 0.4rem 0 0.75rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: var(--r-sm);
+  background: var(--c-surface-2);
+  border: 1px solid var(--c-border);
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 0.84rem;
+}
+
+/* Syntax highlight tokens adaptados aos temas escuros (Lazuli & Grimório) */
+:root[data-theme='lazuli'] .hljs-keyword,
+:root[data-theme='lazuli'] .hljs-selector-tag { color: #82aebe; font-weight: 600; }
+:root[data-theme='lazuli'] .hljs-string,
+:root[data-theme='lazuli'] .hljs-attr { color: #8ec9b0; }
+:root[data-theme='lazuli'] .hljs-number,
+:root[data-theme='lazuli'] .hljs-literal { color: #e2b87b; }
+:root[data-theme='lazuli'] .hljs-title,
+:root[data-theme='lazuli'] .hljs-function { color: #c0dde1; font-weight: 600; }
+:root[data-theme='lazuli'] .hljs-comment { color: #7e9ca1; font-style: italic; }
+
+:root[data-theme='grimorio'] .hljs-keyword,
+:root[data-theme='grimorio'] .hljs-selector-tag { color: #c9a45c; font-weight: 600; }
+:root[data-theme='grimorio'] .hljs-string,
+:root[data-theme='grimorio'] .hljs-attr { color: #8db891; }
+:root[data-theme='grimorio'] .hljs-number,
+:root[data-theme='grimorio'] .hljs-literal { color: #e08d6c; }
+:root[data-theme='grimorio'] .hljs-title,
+:root[data-theme='grimorio'] .hljs-function { color: #f3e8d2; font-weight: 600; }
+:root[data-theme='grimorio'] .hljs-comment { color: #a79173; font-style: italic; }
+
+/* ---------- Blocos de Código Especiais em Markdown + Menu "/" + Atalhos ---------- */
+.cm-editor .cm-content {
+  font-size: var(--editor-font-size, 16px);
+}
+
+.md-code-card {
+  margin: 0.75rem 0;
+  border-radius: var(--r-md);
+  border: 1px solid var(--c-border-strong);
+  background: var(--c-surface-2);
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+}
+
+.md-code-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.35rem 0.7rem;
+  background: var(--c-surface);
+  border-bottom: 1px solid var(--c-border);
+  font-size: 0.76rem;
+}
+
+.md-code-lang {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  color: var(--c-ink-soft);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.md-code-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.md-code-btn {
+  padding: 0.18rem 0.55rem;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--c-border);
+  background: var(--c-surface-2);
+  color: var(--c-ink-soft);
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 120ms var(--ease), color 120ms var(--ease);
+}
+
+.md-code-btn:hover {
+  background: var(--c-surface-hover);
+  color: var(--c-ink);
+}
+
+.md-code-btn.is-copied {
+  border-color: var(--c-moss);
+  color: var(--c-moss);
+  background: var(--c-moss-soft);
+}
+
+.md-code-pre {
+  margin: 0;
+  padding: 0.75rem 0.9rem;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 0.875em;
+  line-height: 1.58;
+  counter-reset: code-ln;
+}
+
+.md-code-pre code {
+  display: grid;
+  font-family: inherit;
+}
+
+.md-code-line {
+  display: block;
+  counter-increment: code-ln;
+}
+
+:root[data-code-lines='1'] .md-code-line::before {
+  content: counter(code-ln);
+  display: inline-block;
+  width: 2.2rem;
+  margin-right: 0.85rem;
+  text-align: right;
+  color: var(--c-ink-muted);
+  opacity: 0.65;
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+}
+
+.cm-slash-menu {
+  position: fixed;
+  z-index: 60;
+  width: 248px;
+  max-height: 280px;
+  overflow-y: auto;
+  padding: 0.35rem;
+  border-radius: var(--r-md);
+  border: 1px solid var(--c-border-strong);
+  background: var(--c-surface);
+  box-shadow: var(--shadow-lg);
+  display: grid;
+  gap: 0.15rem;
+}
+
+.cm-slash-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.42rem 0.6rem;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--c-ink);
+  font-size: 0.86rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cm-slash-item code {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: var(--c-ink-muted);
+}
+
+.cm-slash-item:hover,
+.cm-slash-item.is-active {
+  background: var(--c-moss-soft);
+  color: var(--c-ink);
+}
+
+/* ---------- Tabelas Markdown (GFM Live Preview) ---------- */
+.md-table-wrap {
+  margin: 0.85rem 0;
+  overflow-x: auto;
+  border: 1px solid var(--c-border-strong);
+  border-radius: var(--r-md);
+  background: var(--c-surface);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  transition: border-color 140ms var(--ease), box-shadow 140ms var(--ease);
+}
+
+.md-table-wrap:hover {
+  border-color: var(--c-moss);
+}
+
+.md-table-wrap table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+  line-height: 1.48;
+  margin: 0;
+}
+
+.md-table-wrap th,
+.md-table-wrap td {
+  padding: 0.55rem 0.85rem;
+  border-bottom: 1px solid var(--c-border);
+  border-right: 1px solid var(--c-border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.md-table-wrap th:last-child,
+.md-table-wrap td:last-child {
+  border-right: 0;
+}
+
+.md-table-wrap tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.md-table-wrap thead th {
+  background: var(--c-surface-2);
+  color: var(--c-ink);
+  font-weight: 700;
+  border-bottom: 1.5px solid var(--c-border-strong);
+}
+
+.md-table-wrap tbody tr:nth-child(even) td {
+  background: color-mix(in srgb, var(--c-surface-2) 48%, transparent);
+}
+
+.md-table-wrap tbody tr:hover td {
+  background: var(--c-surface-hover);
+}
+
+.md-table-wrap code {
+  padding: 0.08rem 0.3rem;
+  border-radius: 4px;
+  background: var(--c-surface-2);
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+}
+
+/* ---------- Splash de Entrada estilo Manim ---------- */
+.tatu-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: var(--c-bg);
+  opacity: 1;
+  transition: opacity 420ms cubic-bezier(0.22, 1, 0.36, 1);
+  user-select: none;
+}
+
+.tatu-splash.is-leaving {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.tatu-splash-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.tatu-splash-center {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2.25rem;
+  pointer-events: none;
+}
+
+.tatu-splash-emblem {
+  width: 108px;
+  height: 108px;
+  border-radius: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 15px;
+  background: var(--c-moss);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 16px 38px rgba(0, 0, 0, 0.2);
+  opacity: 0;
+  transform: scale(0.84);
+  will-change: transform, opacity;
+}
+
+.tatu-splash-emblem img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.tatu-splash-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-variation-settings: 'SOFT' 100;
+  font-weight: 600;
+  font-size: clamp(1.65rem, 3vw, 2.1rem);
+  letter-spacing: -0.02em;
+  color: var(--c-ink);
+  opacity: 0;
+  transform: translateY(8px);
+  will-change: transform, opacity;
+}
+
+.shortcut-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.45rem;
+}
+
+.shortcut-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.35rem 0.55rem;
+  border-radius: var(--r-sm);
+  background: var(--c-surface-2);
+  font-size: 0.88rem;
+}
+
+.shortcut-list kbd {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  padding: 0.15rem 0.45rem;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--c-border-strong);
+  background: var(--c-surface);
+  color: var(--c-ink);
+}
+
+/* ---------- Polimento de alinhamento, ícones e foco acessível (Iteração 3) ---------- */
+.icon {
+  display: inline-block;
+  width: 1.125em;
+  height: 1.125em;
+  vertical-align: middle;
+  flex-shrink: 0;
+}
+
+.btn,
+.icon-btn,
+.nav-link,
+.chip,
+.theme-card,
+.gi-jump {
+  line-height: 1.25;
+}
+
+.section-head {
+  align-items: center;
+}
+
+.section-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+}
+
+.gi-add-row .field,
+.gi-add-row .gi-w-input,
+.gi-add-row .btn {
+  height: 36px;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+.gi-kw-row .icon-btn.sm {
+  width: 26px;
+  height: 26px;
+}
+
+.note-page-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.head-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+:is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--c-moss);
+  outline-offset: 2px;
 }
 
 .suggest-reasons {
