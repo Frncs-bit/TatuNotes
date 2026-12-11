@@ -12,6 +12,14 @@
 
 ## LOG
 
+### 2026-12-11 | Sprint 5 — Reescrita Técnica do README + Prints Limpos + GIF Surround + Regra `README_DOCS` | `sprint/5-readme-docs`
+- commits: `40eb4ce` `Feature: reescrita tecnica passo a passo do README com prints limpos, GIF de surround pelo teclado e regra README_DOCS em README.md, AGENTS.md, Architecture.md e docs/images`
+- delta:
+  - `README.md`: reescrito com descrição do app e print da Home no topo, pipeline passo a passo do parser (Individual vs. Em Lote, contagem de tokens, pesos, problemas resolvidos, aplicação concreta do grafo com exemplos `jacobi`/`vetor`/`Métodos` e failsafes), seção dedicada ao editor Markdown com GIF animado do surround pelo teclado (`ContextMenu`/`Shift+F10`), e arquitetura/stack resumidas em menor destaque ao final.
+  - `docs/images/*`: 6 prints limpos + 3 versões limpas sem anotações vermelhas (`graph-jacobi.png`, `graph-overview.png`, `catalog-fallback-dropdown.png`) + `editor-surround.gif` capturado em execução real.
+  - `AGENTS.md`, `agents_local/Architecture.md`: substituída a regra `PORTFOLIO_LOG` por `README_DOCS` refletindo a nova estrutura narrativa do README e mapeados os assets em `docs/images/*`.
+- tests: revisão visual de todas as imagens limpas e do `editor-surround.gif` (PASS)
+
 ### 2026-12-11 | Sprint 4a — Encerramento & Merge na `main` + Skill Local `train-dataset` | `main`
 - commits: `b10989b` `Chore: merge sprint/4-mudancas-iteracoes (multi-tema, editor pro, grafo amplo, splash Manim e portfolio log) na main`
 - delta:
