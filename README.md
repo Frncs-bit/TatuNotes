@@ -1,183 +1,218 @@
 # TatuNotes
 
-> **Organizador acadêmico desktop offline-first**, construído em **Rust + Tauri 2 + TypeScript**, com classificação automática de documentos em dois estágios, catálogo curricular embutido e armazenamento transparente em pastas reais no disco.
+> **Organizador acadêmico desktop *local-first*** que lê seus PDFs, códigos, anotações e imagens, identifica automaticamente a qual disciplina eles pertencem e organiza tudo em pastas reais no seu computador — sem nuvem, sem APIs pagas e sem prender seus arquivos em formatos proprietários.
+
+Estudantes universitários acumulam dezenas de PDFs, listas de exercícios, slides, códigos-fonte e links de aulas espalhados em `Downloads` a cada semestre. O **TatuNotes** resolve esse caos transformando uma pasta comum do computador em uma biblioteca acadêmica viva (`<Biblioteca>/<Semestre>/<Matéria>/<arquivo>`), combinando:
+
+- **Classificador automático offline** (individual e em lote) capaz tanto de alocar documentos em matérias já existentes quanto de sugerir e criar novas disciplinas a partir de um banco curricular embutido;
+- **Grafo interativo `Termo ↔ Matéria`** para visualizar, auditar e ajustar os pesos e relações que guiam a classificação;
+- **Editor Markdown *Live Preview*** com fórmulas LaTeX (KaTeX), tabelas, blocos de código interativos e formatação rápida (*surround*) pelo teclado;
+- **Visualização integrada** de PDFs, imagens, código-fonte e vídeos do YouTube com anotações acopladas logo abaixo do material.
+
+![Tela inicial do TatuNotes mostrando matérias do semestre e itens abertos recentemente](docs/images/home.jpg)
 
 ---
 
-## Visão Geral
+## Como Funciona o Parser de Documentos (Passo a Passo)
 
-Estudantes universitários acumulam dezenas de PDFs, slides, listas de exercícios, códigos e anotações espalhados em `Downloads` a cada semestre. O **TatuNotes** resolve esse problema sem prender o usuário a formatos proprietários nem depender de nuvem ou APIs pagas:
+O coração do TatuNotes é um **motor determinístico e offline de classificação em dois estágios**, projetado para funcionar tanto com semestres já cheios de arquivos quanto no cenário de *cold start* (semestre recém-criado, com poucas ou nenhuma pasta).
 
-- **Disco como fonte da verdade (*Local-First*):** cada semestre e matéria corresponde a uma pasta real no sistema de arquivos (`<Biblioteca>/<Semestre>/<Matéria>/<arquivo>`), indexada por um banco SQLite em modo WAL (`.tatunotes/index.db`).
-- **Suporte multimídia e acadêmico:** visualizador integrado para **PDF** (nativo no WebView2 + fallback PDF.js no WebKitGTK), **imagens**, **vídeos do YouTube** (`youtube-nocookie`), **código-fonte** com syntax highlight (`Python, C, C++, Java, JS, TS, SQL, JSON, LaTeX`) e **editor Markdown Live Preview** (CodeMirror 6 + KaTeX estilo Obsidian).
-- **Zero lock-in & pronto para Mobile:** toda a lógica de negócio (SQLite, SHA-256, movimentação segura entre discos, parser e catálogo) vive em uma crate Rust agnóstica de sistema operacional (`crates/webfacul-core`), preservando a portabilidade futura para Tauri 2 Mobile (Android/iOS).
-- **Empacotamento multiplataforma:** Windows x64 (NSIS) e Arch Linux / CachyOS / Manjaro (`.pkg.tar.zst` / AUR + guarda automática `WEBKIT_DISABLE_DMABUF_RENDERER=1` para Wayland + NVIDIA).
+### 1. Pipeline Individual (*Standalone*) vs. Pipeline em Lote (*Batch*)
 
----
+Embora ambos compartilhem o mesmo motor de pontuação, o tratamento de fila, leitura de páginas e aquecimento de contexto muda de acordo com o volume de arquivos:
 
-## Arquitetura do Sistema
+| Etapa | Modo Individual (*Adicionar documento*) | Modo em Lote (*Organizar pasta*) | Por que existe essa diferença? |
+|---|---|---|---|
+| **Leitura de PDFs** | Até **5 páginas** | Apenas as **2 primeiras páginas** | Em lote (ex.: 100+ PDFs em `Downloads`), cabeçalho, ementa e primeiros exercícios concentram o vocabulário da disciplina; limitar a 2 páginas corta drasticamente latência e memória. |
+| **Ordenação da fila** | Ordem selecionada pelo usuário | **Pré-análise de títulos em blocos de 50** (maior → menor familiaridade) | Documentos óbvios entram primeiro e alimentam o índice local, melhorando a precisão nos arquivos ambíguos que vêm no final. |
+| **Imagens e PDFs sem texto** | Classificados apenas pelo título | Empurrados para o **fim da fila** e classificados apenas pelo título | Evita desperdiçar tempo de extração e mantém os arquivos com menos sinal textual por último. |
+| **Controle de concorrência** | Processamento direto dos arquivos escolhidos | **Fila deslizante limitada a 8 documentos** | Evita travamento/crash de memória e UI em pastas muito grandes. |
+| **Reversão** | Exclusão/movimentação normal do item | Botão **Desfazer por 10 segundos** ao concluir o lote | Garante segurança ao organizar dezenas de arquivos de uma só vez. |
 
-```mermaid
-flowchart LR
-    UI["Frontend (Vite + TypeScript + Web Components)"]
-    Bridge["Tauri 2 IPC Bridge (src-tauri)"]
-    Core["webfacul-core (Rust puro, OS-agnostic)"]
-    Disk["Pastas Reais (<Lib>/<Semestre>/<Matéria>)"]
-    DB["SQLite WAL (.tatunotes/index.db)"]
-    Cat["Catálogo Padrão Embutido (JSON) + Local (.tatunotes/catalog.json)"]
+#### Passo a passo do fluxo em lote (*Organizar pasta*)
+1. **Varredura rápida (`< 10 ms`):** lista os arquivos suportados na pasta escolhida, ignorando formatos não suportados e separando imagens para o final da fila.
+2. **Pré-análise em blocos de 50 títulos:** sem abrir o conteúdo dos arquivos, o motor pontua a familiaridade de cada nome de arquivo em lotes de 50 itens e reordena a fila do mais claro para o mais ambíguo.
+3. **Janela deslizante de 8 documentos:** um worker assíncrono pré-calcula até **8 documentos prontos** por vez. O primeiro card aparece na tela assim que o 1º arquivo termina; cada vez que o usuário clica em **Aceitar e próximo** ou **Pular**, 1 vaga é liberada e o próximo arquivo da fila entra em cálculo.
+4. **PDFs escaneados sem texto:** se durante a extração um PDF não retornar texto (`!hasText`), ele é deslocado dinamicamente para o fim da fila e avaliado apenas pelo título.
+5. **Revisão em pilha + "Aceitar todos":** o usuário pode revisar item a item ou acionar **Aceitar todos**, que processa o restante em *streaming* 1-a-1 (poupando duplicatas e itens sem destino seguro para revisão manual). Ao concluir, um aviso oferece **Desfazer** por 10 segundos.
 
-    UI <--> Bridge
-    Bridge <--> Core
-    Core <--> Disk
-    Core <--> DB
-    Core <--> Cat
-```
-
-| Camada | Tecnologias | Responsabilidade |
-|---|---|---|
-| **Core (`crates/webfacul-core`)** | Rust, `rusqlite` (WAL), `pdf-extract`, `rust-stemmers`, `unicode-normalization`, `sha2` | CRUD de entidades, sincronização de pastas, `safe_move` entre partições (cópia + verificação SHA-256 + remoção), extração de texto, motor de classificação e catálogo JSON |
-| **Shell Desktop (`src-tauri`)** | Tauri 2, `tauri-plugin-dialog` | Comandos IPC finos (`spawn_blocking` para I/O pesado), protocolo de assets locais, diálogos nativos |
-| **Interface (`src/`)** | TypeScript estrito, Vite 8, CodeMirror 6, KaTeX, `pdfjs-dist` v6, `highlight.js`, `marked` + `DOMPurify` | UI responsiva tema *Floresta*, View Transitions API, busca fuzzy (Damerau-Levenshtein), editor Live Preview e diálogos nativos `<dialog>` |
+![Modal de organização em lote com fila deslizante limitada a 8 documentos](docs/images/batch-queue.jpg)
 
 ---
 
-## Lógica do Algoritmo de Classificação (Motor em 2 Estágios)
+### 2. Tratamento de Dados e Contagem de Tokens
 
-O diferencial técnico do TatuNotes é um **motor de classificação leve, determinístico e 100% offline** (~100 KB de catálogo embutido, < 10 MB de RAM, latência de poucos milissegundos), projetado para resolver tanto o uso contínuo quanto o problema de *cold start* (início de semestre sem matérias criadas ou com pastas vazias).
+Antes de comparar um arquivo com qualquer disciplina, o parser normaliza os dados brutos para reduzir ruído linguístico:
 
-### Pipeline de Processamento
+1. **Extração controlada:**
+   - **PDFs:** leitura por página (2 páginas em batch, 5 em standalone), protegida contra arquivos gigantes (**limite de 25 MB**) e PDFs corrompidos (`catch_unwind`).
+   - **Markdown, texto e código (`.md`, `.txt`, `.py`, `.c`, `.cpp`, `.java`, `.js`, `.ts`, `.sql`, `.json`, `.tex`):** leitura UTF-8 limitada aos primeiros **256 KB**.
+   - **Imagens e PDFs sem camada de texto:** seguem apenas com os tokens do nome do arquivo.
+2. **Normalização linguística:**
+   - Decomposição Unicode `NFKD` com remoção de acentos (`"Álgebra"` → `"algebra"`), conversão para minúsculas e filtragem de *stopwords* em português e inglês acadêmico.
+   - Aplicação de *stemming* em português (Snowball), agrupando flexões na mesma raiz (ex.: `normalizacao`, `normalizar` → `normalizaca`), mas preservando as palavras originais (*surface forms*) para mostrar na interface exatamente quais termos motivaram a sugestão.
+3. **Ponderação estrutural dos tokens (por posição no documento):**
+   - **Corpo do documento:** peso `1.0×`.
+   - **10 primeiras linhas não vazias:** peso **dobrado (`2.0×`)** — é onde quase sempre aparecem o cabeçalho da universidade, o título da lista/prova e o nome da disciplina.
+   - **Título do arquivo:** peso **`4.5×`** — nomes como `lista02_metodos_numericos.pdf` carregam altíssimo sinal mesmo em arquivos curtos ou escaneados.
+   - **Código ou nome específico da disciplina nas 10 primeiras linhas ou no título:** aplica **reforço triplicado**, priorizando imediatamente a disciplina correspondente.
+
+---
+
+### 3. Estágio 1 vs. Estágio 2 — Como os Pesos Decidem o Destino
 
 ```mermaid
 flowchart TD
-    A["Arquivo (PDF / Markdown / Código / Imagem)"] --> B["Extração de texto + Normalização PT\n(NFKD sem acentos, stopwords, stemmer RSLP/Snowball)"]
-    B --> C["Estágio 1: Classificação contra Diretórios Locais\n(nome + keywords + histórico de docs do semestre)"]
-    C --> C1["Enriquecimento Silencioso:\nse matéria local tem <2 docs e <5 keywords,\nmescla prior do Catálogo (escala 0.45)"]
+    A["Arquivo (PDF / Markdown / Código / Imagem)"] --> B["Extração (5p standalone / 2p batch) + NFKD + Stemmer PT\nPesos: corpo 1x | 10 primeiras linhas 2x | título 4.5x"]
+    B --> C["Estágio 1: Pastas Locais do Semestre\n(nome 3x + keywords 4x + histórico de docs 1x)"]
+    C --> C1["Famílias de pastas ('Métodos' -> MN I/II)\n+ Enriquecimento silencioso em pastas novas"]
     C1 --> D{"Convergência Garantida?\n(score >= 0.18 e margin >= 0.06)"}
     D -- "Sim" --> E["Aloca diretamente na matéria existente\n(Catálogo padrão ignorado)"]
-    D -- "Não (moderada, fraca ou semestre vazio)" --> F["Estágio 2: Ranking Assimétrico no Catálogo\n(Local mesclado sobre Padrão embutido)"]
-    F --> G["Score Híbrido:\n0.45*Cosseno + 0.55*Cobertura + Bônus Exato"]
+    D -- "Não (moderada, fraca ou semestre vazio)" --> F["Estágio 2: Catálogo Ativo + Grafo\n(Local mesclado sobre Padrão embutido)"]
+    F --> G["Score Híbrido Assimétrico (2 passos)\n0.45*Cosseno + 0.55*Cobertura_IDF + Sinergia + Bônus Exato"]
     G --> H{"Passa na guarda contra ruído?"}
-    H -- "Sim" --> I["Retorna Top-3 opções mais próximas\ne permite criar a matéria + alocar em 1 clique"]
-    H -- "Não (ex: boleto, foto sem texto)" --> J["Escolha manual (sem alucinação)"]
+    H -- "Sim" --> I["Sugere Top-3 matérias próximas\ne cria + aloca a pasta em 1 clique"]
+    H -- "Não (ex: boleto, foto genérica)" --> J["Escolha manual (sem alucinação)"]
 ```
 
-### 1. Pré-processamento e Extração (`parser.rs`)
-- **Extração limitada por páginas:** PDFs passam por `pdf_extract::extract_text_by_pages` (com `catch_unwind` e guarda de **25 MB**), lendo apenas as **2 primeiras páginas** em modo batch (`analyze_file_batch`) e até **5 páginas** em modo standalone (`analyze_file`). Arquivos `.md`, `.txt` e código têm seus primeiros 256 KB lidos em UTF-8.
-- **Normalização linguística:** decomposição Unicode `NFKD` com remoção de diacríticos, filtragem de stopwords em português e inglês acadêmico, e *stemming* em português via `rust_stemmers` (Snowball).
-- **Ponderação estrutural (Título + 10 primeiras linhas):**
-  - Corpo do texto: peso `1.0x`.
-  - **10 primeiras linhas não vazias (`first_non_empty_lines`):** peso **dobrado (`2.0x`)**.
-  - **Título do arquivo (`stem_name`):** peso **`4.5x`**, preservando as formas originais (*surface forms*) para exibir os termos explicativos na UI.
-  - **Código ou nome específico da disciplina nas 10 primeiras linhas (ou título):** aplica **reforço triplicado** para indexação direta daquela disciplina.
-  - **Imagens e PDFs sem texto:** classificados exclusivamente pelo título do arquivo.
+#### Estágio 1 — Prioridade Absoluta ao Contexto Local
+Cada matéria já criada no semestre ativo constrói um perfil vetorial TF-IDF com:
+- **Nome da matéria:** peso `3.0×`
+- **Palavras-chave do usuário:** peso `4.0×`
+- **Histórico de documentos já salvos naquela pasta:** peso `1.0×`
 
-### 2. Estágio 1 — Prioridade Absoluta ao Contexto Local (`storage.rs`)
-- Cada matéria existente no semestre ativo monta um perfil vetorial TF-IDF combinando:
-  - Nome da matéria (`peso 3.0`)
-  - Palavras-chave definidas pelo usuário (`peso 4.0`)
-  - Termos acumulados de todos os documentos já salvos naquela pasta (`item_text.terms`, `peso 1.0`)
-- **Reconhecimento de famílias de pastas existentes (`match_existing_subjects_to_catalog_family`):** antes de recomendar uma nova matéria, o motor lê as pastas atuais e detecta se alguma já representa claramente uma disciplina ou família — por exemplo, uma pasta chamada `"Métodos"` ou `"Métodos Numéricos"` é associada automaticamente a *Métodos Numéricos I* e *Métodos Numéricos II*, absorvendo esses documentos e impedindo sugestões duplicadas no Estágio 2.
-- **Enriquecimento silencioso (*Cold-Start Smoothing*):** se uma pasta criada ainda tem poucos documentos (`< 3`) ou poucas `keywords` (`< 5`), o motor injeta o vocabulário da disciplina/família correspondente do catálogo com escala moderada (`0.65` vazia / `0.45` parcial). Conforme o usuário adiciona arquivos reais, o histórico próprio passa a dominar naturalmente.
-- **Critério de convergência garantida:** utiliza similaridade de cosseno com IDF suave (`log((N+1)/(df+1)) + 1`) e exige `score >= 0.18` **e** margem sobre o segundo colocado `margin >= 0.06`. Quando satisfeito, o catálogo padrão é ignorado.
+Antes de sugerir qualquer nova disciplina, o motor aplica duas proteções importantes:
+- **Reconhecimento de famílias de pastas existentes:** lê as pastas atuais e identifica quando uma pasta genérica representa claramente uma disciplina ou família — por exemplo, uma pasta chamada `"Métodos"` ou `"Métodos Numéricos"` absorve documentos de *Métodos Numéricos I* e *Métodos Numéricos II*, impedindo que o Estágio 2 sugira criar pastas duplicadas.
+- **Enriquecimento silencioso (*Cold-Start Smoothing*):** se uma pasta local acabou de ser criada e ainda tem poucos arquivos (`< 3` docs) ou poucas palavras-chave (`< 5`), o motor injeta temporariamente o vocabulário correspondente do catálogo em escala reduzida (`0.65` quando vazia, `0.45` quando parcial). Conforme você adiciona seus próprios arquivos, o histórico real passa a dominar naturalmente.
 
-### 3. Estágio 2 — Ranking Assimétrico no Catálogo (`catalog.rs`)
-Quando a convergência local é moderada, fraca ou o semestre ainda está vazio, o motor consulta o **Catálogo Ativo** (sempre mesclando eventual `.tatunotes/catalog.json` local com prioridade sobre o catálogo padrão embutido — o padrão nunca é descartado).
+Se a pontuação local atingir **convergência garantida** (`score >= 0.18` **e** margem sobre o 2º colocado `margin >= 0.06`), o documento vai direto para a matéria existente e o catálogo padrão é ignorado.
 
-**Por que não usar cosseno puro nesse estágio?**
-Em PDFs universitários reais (10–40 páginas, 500–1.500 termos únicos) comparados contra perfis enxutos de catálogo (~20–40 palavras-chave), a norma L2 do documento penaliza severamente o cosseno simétrico. Para resolver isso, o `rank_catalog_candidates` usa um **score híbrido assimétrico**:
+#### Estágio 2 — Catálogo Padrão + Local (Fallback e Criação Sob Demanda)
+Quando a convergência local é moderada, fraca ou o semestre ainda está vazio, o motor consulta o **Catálogo Ativo** (sempre mesclando o catálogo local do usuário com prioridade sobre o catálogo padrão embutido — o padrão nunca é descartado).
 
-$$\text{score} = \min\left(1.0,\; 0.45 \cdot \text{cosseno} + 0.55 \cdot \text{cobertura} + \text{bônus\_exato}\right)$$
+**Por que não usar similaridade de cosseno pura aqui?**
+Em PDFs universitários reais (10 a 40 páginas, 500 a 1.500 termos únicos) comparados contra perfis enxutos de catálogo (~20–30 palavras-chave por disciplina), a norma L2 do documento longo penaliza severamente o cosseno simétrico. Para resolver isso, o ranking usa um **score híbrido assimétrico**:
 
-- **Cobertura ponderada por IDF ($\text{cobertura}$):** fração do peso vocabular da disciplina presente no documento — imune ao tamanho do PDF.
-- **Bônus exato com limite de palavra ($\text{bônus\_exato}$):** prioriza código oficial ou nome específico nas 10 primeiras linhas (`+0.75` / `+0.72`), código/nome/sigla no título do arquivo (`+0.60` / `+0.45`) e menções no cabeçalho, evitando falsos positivos por substring.
-- **Guarda contra ruído:** exige ou um match exato ou pelo menos 2 termos distintos com `score >= 0.09`, impedindo sugestões absurdas em documentos genéricos (boletos, comprovantes, imagens sem texto).
-- **Top-3 opções próximas:** retorna até 3 disciplinas candidatas ordenadas por relevância. Ao confirmar, o app cria a pasta real da matéria já populada com `aliases + keywords` e aloca o arquivo diretamente nela.
+$$\text{score} = \min\left(1.0,\; 0.45 \cdot \text{cosseno} + 0.55 \cdot \text{cobertura}_{\text{IDF}} + \text{bônus\_exato}\right)$$
 
-### 4. Catálogo Universal em JSON & Gerador Offline em Lote
-- O catálogo padrão embutido (`crates/webfacul-core/data/default_catalog.json`, schema `tatunotes-catalog/v1`) cobre **146 disciplinas** (32 obrigatórias + 114 optativas) em ~101 KB legíveis.
-- **Extensibilidade:** o formato JSON aberto permite exportar o catálogo padrão como template, adaptá-lo para qualquer universidade/curso com ferramentas externas e importá-lo em `.tatunotes/catalog.json`.
-- **Gerador dev-only (`build_catalog`):** CLI offline em Rust que lê pastas locais de documentos por matéria e extrai automaticamente as top-$N$ palavras mais discriminativas via TF-IDF inter-matérias (`extract_top_terms_per_corpus`), filtrando termos comuns a >70% das disciplinas e nunca armazenando texto bruto de PDFs no catálogo.
+- **Cobertura ponderada por IDF:** mede qual fração do vocabulário característico da disciplina apareceu no documento — tornando a pontuação imune ao tamanho do PDF.
+- **Bônus exato com limite de palavra:** prioriza código oficial ou nome específico nas 10 primeiras linhas (`+0.75` / `+0.72`) e no título (`+0.60` / `+0.45`), evitando falsos positivos por substring.
+- **Top-3 opções próximas:** se nenhuma matéria local bateu com segurança, o seletor exibe as 3 disciplinas mais próximas do catálogo padrão para criar a pasta (já populada com aliases e keywords) e alocar o arquivo em um clique.
+
+![Dropdown sugerindo criação das Top-3 matérias mais próximas do banco padrão](docs/images/catalog-fallback-dropdown.png)
+*Quando o arquivo não converge para nenhuma pasta existente, o Estágio 2 sugere as disciplinas mais próximas do banco padrão pelos tokens encontrados no documento.*
+
+---
+
+### 4. Como o Grafo é Aplicado no Classificador
+
+A tela **Grafo** não separa matérias por semestre: ela exibe a **lógica global** que o classificador segue ao relacionar termos e disciplinas.
+
+![Visão geral do grafo global Termo ↔ Matéria com matérias locais destacadas](docs/images/graph-overview.png)
+*Visão global do grafo (147 matérias e 3.110 termos). As matérias presentes no armazenamento local aparecem destacadas com rótulo e borda dupla, enquanto seus termos locais/override aparecem com maior peso visual.*
+
+Os conceitos de grafo aplicados diretamente no motor são:
+
+1. **Grafo Bipartido `Termo ↔ Matéria` com deduplicação local:**
+   - Cada disciplina conecta-se aos seus termos do catálogo padrão (`2.5×`) e aos termos locais definidos/aprendidos pelo usuário (`4.0×`).
+   - Antes de somar termos locais, o motor verifica o *stem* contra o catálogo padrão: se o termo já existe, ele vira um **`Override local (deduplicado)`** usando `max(peso_local, peso_padrão)` em vez de somar os dois — impedindo que um mesmo conceito dobre de peso e distorça a classificação.
+
+2. **Sinergia multiplicativa saturada + desempate em 2 passos (exemplo real: `jacobi` e `vetor`):**
+   - Termos amplos aparecem em várias matérias ao mesmo tempo. No exemplo abaixo, **`jacobi`** está conectado a *Métodos Numéricos I* (`4.0×`), *Álgebra Linear Computacional* (`2.5×`) e *Teoria dos Números* (`2.5×`).
+   - Em vez de decidir por um único termo ou descartar candidatos cedo demais, o motor avalia primeiro o conjunto de disciplinas candidatas e depois aplica um **fator multiplicativo saturado (`ln(1 + k)`)** sobre os termos compartilhados com o documento + desempate pelos termos exclusivos de cada disciplina.
+   - Na prática: se um documento contém **`jacobi` + `interpolação`**, *Teoria dos Números* perde força rapidamente por ter peso menor e não possuir a combinação adjacente; da mesma forma, o termo genérico **`vetor`** é desambiguado automaticamente ao observar o conjunto **`vetor + lista`** (*Estruturas de Dados*) versus **`vetor + matriz`** (*Álgebra Linear* / *Métodos Numéricos*).
+
+![Inspeção do termo jacobi no grafo mostrando peso local 4.0x em Métodos Numéricos I e conexões 2.5x](docs/images/graph-jacobi.png)
+*Termo `jacobi` como override local deduplicado (`4.0×` em Métodos Numéricos I vs. `2.5×` em Álgebra Linear Computacional e Teoria dos Números). A combinação com termos adjacentes como `interpolação` resolve a ambiguidade.*
+
+3. **Arestas direcionais de pré-requisitos (`A → B`):**
+   - As 147 relações oficiais de pré-requisitos da grade conectam disciplinas encadeadas (ex.: *Técnicas de Programação I* → *Técnicas de Programação II*, *Engenharia de Software I*, *Padrões de Projeto*). Quando uma disciplina forte já aparece no contexto do documento, suas dependentes recebem um suporte direcional moderado que ajuda em casos limítrofes.
+
+![Modo Só pré-requisitos mostrando cadeia direcional a partir de Técnicas de Programação I](docs/images/graph-prereqs.jpg)
+*Visualização das setas direcionais de pré-requisitos saindo de Técnicas de Programação I para disciplinas subsequentes.*
+
+4. **Coloração automática por semelhança e edição manual do grafo:**
+   - Disciplinas irmãs (que compartilham muitos termos entre si) são ordenadas por similaridade (Sørensen-Dice) e recebem automaticamente **cores próximas** no espectro, facilitando enxergar clusters de área (cálculo/numérico, lógica/teoria, engenharia de software).
+   - Clicar em qualquer matéria abre o painel de edição para adicionar/remover termos, ajustar pesos individuais, editar pré-requisitos e exportar o catálogo em JSON ou a visualização em PNG. Também há o modo **Apenas disciplinas** para explorar o mapa curricular sem os nós de termos.
+
+![Editor de termos, pesos e pré-requisitos de uma disciplina diretamente no grafo](docs/images/graph-editor.jpg)
+*Inspeção e edição manual de termos, pesos e pré-requisitos de Lógica para Ciência da Computação diretamente na tela do grafo.*
+
+---
+
+### 5. Problemas Encontrados na Prática e Como Foram Resolvidos
+
+| Problema encontrado | Causa raiz | Solução implementada |
+|---|---|---|
+| **Crash / travamento ao organizar pastas grandes** | Tentar extrair e classificar dezenas/centenas de PDFs simultaneamente estourava memória e travava a interface. | **Fila deslizante limitada a 8 documentos** + pré-análise leve de títulos em blocos de 50 + limite de 2 páginas por PDF no modo batch. |
+| **Cosseno puro dava scores baixíssimos em PDFs longos** | Um PDF de 30 páginas tem ~1.000 tokens únicos; a norma L2 do documento diluía a interseção com ~25 keywords da disciplina. | **Score híbrido assimétrico** (`0.45 * cosseno + 0.55 * cobertura_IDF`) somado ao bônus exato de cabeçalho/título. |
+| **Cold start (pastas novas ou vazias)** | No início do semestre não há histórico de documentos para o TF-IDF local aprender. | **Banco padrão embutido em JSON** (146 disciplinas, `>= 20` keywords cada) + **enriquecimento silencioso** de pastas novas + ordenação da fila batch dos títulos mais claros para os mais ambíguos. |
+| **Dupla influência de termos locais sobre o padrão** | Se o usuário cadastrava uma keyword que já existia no catálogo padrão, o mesmo stem acabava contando duas vezes. | **Deduplicação semântica por stem** (`local_override` aplicando `max` em vez de soma). |
+| **Falsos positivos por aliases genéricos ou arquivos aleatórios** | Aliases de 1 palavra como `"Álgebra"` colidiam com `"álgebra relacional"` (Bancos de Dados), e boletos/fotos recebiam sugestões aleatórias. | Remoção de aliases genéricos amplos, **desempate em 2 passos** e **guarda contra ruído** (exige match exato ou `>= 2` termos distintos com `score >= 0.09`). |
+
+---
+
+### 6. Failsafes e Integridade de Dados
+
+- **Movimentação segura entre partições (`safe_move`):** ao mover um arquivo, tenta `rename` atômico; se origem e destino estiverem em discos/partições diferentes (`EXDEV`), copia o arquivo, verifica o hash **SHA-256** de ponta a ponta e só então remove o original.
+- **Detecção de duplicatas por conteúdo (SHA-256):** impede importar o mesmo arquivo duas vezes no mesmo semestre mesmo que tenha sido renomeado.
+- **Proteção contra PDFs gigantes ou corrompidos:** recusa extração de texto acima de **25 MB** e encapsula o extrator em `catch_unwind` para que um PDF malformado nunca derrube o app.
+- **Desfazer por 10 segundos no lote:** devolve arquivos movidos à pasta de origem via `safe_move`, remove cópias e apaga matérias recém-criadas que ficaram vazias.
+- **Sincronização com o disco real no startup:** se você criar pastas manualmente dentro da pasta da biblioteca pelo Explorer/gerenciador de arquivos, ao abrir o TatuNotes ele detecta as pastas novas na raiz e pergunta em qual semestre alocá-las.
+
+---
+
+## Editor de Notas Markdown & Produtividade
+
+O editor foi desenhado para escrita técnica rápida (resumos, algoritmos, provas e fórmulas) sem caixas pesadas nem alternância manual entre modo "editar" e "visualizar":
+
+- **Live Preview contínuo:** títulos, negrito, checklists clicáveis, **tabelas GFM** e **fórmulas LaTeX (KaTeX)** aparecem renderizados diretamente no texto; a sintaxe Markdown bruta só se revela na linha onde está o cursor.
+- **Bloco de código interativo unificado (`Código`):** em vez de poluir o menu com dezenas de linguagens, há uma única opção `Código` que gera o bloco com o cursor pronto para digitar e renderiza um card dedicado com **numeração de linhas**, botão **Copiar** e botão **Editar**.
+- **Notas integradas aos materiais:** além de notas `.md` avulsas, vídeos do YouTube, PDFs, imagens e códigos têm uma área de notas Markdown logo abaixo do visualizador.
+- **Menu rápido `/` com auto-scroll:** digitar `/` abre o menu de blocos e navegar pelas setas (`↑`/`↓`) rola a lista automaticamente mantendo a opção focada sempre visível.
+- **Surround rápido pelo teclado (`ContextMenu` / `Shift+F10`) e botão direito:**
+  - Clicar com o **botão direito** sobre um trecho selecionado abre o menu rápido e envolve (*surround*) a seleção no formato escolhido — código, negrito, itálico, citação, etc. (`Shift + Clique direito` preserva o menu nativo do sistema).
+  - Acionar pela **tecla de menu de contexto do teclado** (ou `Shift+F10`) sem precisar selecionar manualmente **seleciona automaticamente o bloco de texto inteiro** ao redor do cursor e abre o menu rápido, permitindo transformar um pseudocódigo ou parágrafo em bloco de código ou negrito sem tirar as mãos do teclado.
+
+![Demonstração em GIF do surround pelo teclado transformando um bloco de texto em card de código](docs/images/editor-surround.gif)
+*Fluxo 100% pelo teclado: cursor no meio do bloco → `ContextMenu` / `Shift+F10` seleciona o parágrafo inteiro e abre o menu → `Enter` envolve em bloco `Código` renderizado.*
+
+![Nota Markdown com card de código interativo e fórmulas KaTeX](docs/images/editor-code-katex.jpg)
+*Nota acadêmica combinando bloco de código interativo (com numeração de linhas, Copiar e Editar) e expressões matemáticas renderizadas via KaTeX.*
+
+![Visualizador de vídeo do YouTube com área de notas Markdown acoplada abaixo](docs/images/youtube-notes.jpg)
+*Videoaula do YouTube embutida com notas Markdown e KaTeX integradas logo abaixo do player.*
+
+---
+
+## Catálogo Portável, Arquitetura Resumida & Execução Local
+
+### Catálogo JSON Exportável (para qualquer curso ou faculdade)
+O banco padrão embutido (`tatunotes-catalog/v1`, ~101 KB, 146 disciplinas da UFC com `>= 20` termos e 147 pré-requisitos) pode ser **exportado em JSON** direto pela tela do Grafo ou Configurações, adaptado para qualquer outra universidade/curso e reimportado em `.tatunotes/catalog.json`. Também há um gerador CLI offline (`build_catalog`) que extrai automaticamente os termos mais discriminativos via TF-IDF a partir de pastas locais organizadas por matéria:
 
 ```powershell
 cargo run -p webfacul-core --bin build_catalog -- `
-  --input "C:\meus_docs_por_materia" `
+  --input "C:\caminho\docs_por_materia" `
   --output "crates/webfacul-core/data/default_catalog.json" `
   --institution "UFC" `
   --course "Ciência da Computação" `
   --max-terms 45
 ```
 
-### 5. Organização em Lote com Fila Deslizante (Janela de 8 Documentos)
-Para organizar pastas grandes (como `Downloads` com centenas de PDFs) sem travar a interface nem estourar memória, o fluxo **Organizar pasta** adota um padrão produtor-consumidor limitado:
+### Arquitetura em Resumo
+Todo o armazenamento é *local-first*: os arquivos vivem em pastas legíveis no disco (`<Biblioteca>/<Semestre>/<Matéria>/<arquivo>`), indexados por um SQLite em modo WAL (`.tatunotes/index.db`). O núcleo de regras de negócio, parser e catálogo fica isolado em uma crate Rust agnóstica de sistema operacional (`crates/webfacul-core`), conectada à interface desktop via Tauri 2 (`src-tauri` + `src/`).
 
-- **Pré-análise de títulos em blocos de 50 (`scan_folder_for_semester`):** lista os caminhos suportados (< 10 ms) e pontua a familiaridade dos títulos em lotes de **50 documentos** (zero I/O de conteúdo), ordenando a fila da maior para a menor familiaridade. Assim, documentos claros entram primeiro e alimentam o índice local (`item_text`), melhorando a classificação dos arquivos ambíguos que vêm depois.
-- **Imagens e PDFs sem texto no final da fila:** imagens já são alocadas no fim na listagem inicial, e PDFs escaneados sem texto (`!hasText`) são deslocados dinamicamente para o fim da fila, sendo classificados apenas pelo título.
-- **Janela deslizante limitada a 8 arquivos (`BATCH_QUEUE_LIMIT = 8`):** um worker assíncrono em segundo plano (`analyze_file_batch` como comando `async`, lendo no máximo **2 páginas** por PDF) pré-calcula até **8 documentos prontos** por vez. O primeiro card aparece assim que o 1º arquivo termina, e cada **Aceitar e próximo** ou **Pular** libera 1 vaga e dispara o cálculo do próximo item da fila.
-- **Interface em pilha (*Stacked Popups*) + "Aceitar todos":** exibe os cards empilhados visualmente com pré-seleção da matéria existente ou criação automática pelo banco padrão (deduplicando novas matérias no lote). A ação **Aceitar todos** processa os itens restantes em *streaming* 1-por-1 com progresso ao vivo, preservando apenas duplicatas ou arquivos sem destino automático para revisão manual.
-- **Desfazer por 10 segundos (`undo_batch_action`):** ao concluir um lote, um toast interativo exibe o botão **Desfazer** por 10 segundos — ao clicar, devolve arquivos movidos à origem via `safe_move`, remove cópias e apaga matérias criadas que ficaram vazias.
+### Como Executar Localmente
+Requer **Node.js 20+**, **Rust (Cargo)** e as dependências nativas do Tauri 2 para o seu sistema operacional.
 
----
-
-## Como Executar Localmente
-
-### Pré-requisitos
-- Node.js 20+ e npm
-- Rust (toolchain estável + Cargo)
-- Dependências do Tauri 2 para seu sistema operacional (WebView2 no Windows; `webkit2gtk-4.1`, `gtk3`, `libsoup3`, `librsvg`, `openssl` no Arch Linux)
-
-### Comandos
 ```powershell
-# Instalar dependências frontend
+# Instalar dependências e rodar em modo desenvolvimento
 npm install
-
-# Rodar o app desktop em modo desenvolvimento
 npm run tauri dev
 
-# Executar testes unitários e de integração do core Rust
+# Executar testes do motor de classificação, grafo e armazenamento
 cargo test -p webfacul-core
 
-# Checagem de tipos e build do frontend
-npx tsc --noEmit
-npm run build
-
-# Gerar instalador/binário de produção
+# Gerar executável e instalador de produção
 npm run tauri build
 ```
-
----
-
-## Decisões Técnicas de Destaque
-- **Detecção de duplicatas por conteúdo (SHA-256):** evita importar o mesmo arquivo duas vezes no semestre mesmo se renomeado.
-- **Movimentação segura cross-device (`safe_move`):** tenta `fs::rename`; em caso de erro entre partições (`EXDEV`), realiza cópia -> verificação de hash SHA-256 -> remoção da origem.
-- **Busca instantânea sem flicker:** busca fuzzy client-side (Damerau-Levenshtein + subsequência + normalização de acentos) com atualização de DOM sem piscar o foco do campo.
-- **Custo computacional mínimo:** zero runtimes de ML/Python/ONNX embutidos; todo o motor de classificação roda nativamente em Rust puro, pronto para desktop e dispositivos móveis.
-
----
-
-## Autoria, Decisões de Engenharia & Separação de Mérito (Algoritmos e Sistemas)
-
-Este projeto foi desenvolvido com **assistência de IA como acelerador de codificação**, sob direção técnica contínua do autor. Para total transparência com recrutadores e revisores técnicos, esta seção registra **exclusivamente decisões de algoritmos, arquitetura e sistemas** (ignorando design/UI) e separa de forma criteriosa o que partiu do raciocínio de engenharia do autor do que foi implementado/formalizado pela IA.
-
-### Mérito Direto do Autor (Concepção, Arquitetura, Diagnóstico e Heurísticas)
-
-- **Pivotagem arquitetural do classificador (ML pesado → Catálogo JSON embutido e portável):** Partiu da investigação de um classificador neural/em grafos com a grade da UFC avaliando custo computacional, viabilidade mobile e escassez de dados rotulados; decidiu descartar modelos treinados em runtime e especificar um **banco padrão embutido em JSON aberto/exportável**, permitindo que usuários de outros cursos ou universidades clonem e adaptem o catálogo externamente.
-- **Política de precedência local vs. padrão e alocação direta:** Definiu a regra de decisão do classificador: o índice local tem prioridade absoluta quando há convergência garantida; o catálogo padrão nunca é descartado e entra em convergência moderada/fraca para sugerir as disciplinas mais próximas e **alocar diretamente em uma nova matéria criada sob demanda** mesmo antes da pasta existir.
-- **Diagnóstico de crash em massa e especificação de fila deslizante (`limit = 8`):** Ao testar a organização em lote em uma pasta real com grande volume de arquivos e identificar o travamento, especificou o controle de concorrência em **janela deslizante limitada a 8 documentos**, mantendo os demais em espera e liberando novos cálculos sob demanda conforme o usuário aceita/descarta itens.
-- **Heurísticas de domínio do parser e pipeline batch:**
-  - **Aquecimento progressivo do índice (pré-análise de 50 títulos por lote):** ordena a fila da maior para a menor familiaridade usando apenas os títulos antes de ler o conteúdo, garantindo que documentos claros populem o índice local primeiro e aumentem a precisão nos documentos ambíguos finais.
-  - **Mapeamento por família de pastas existentes:** exigiu a leitura prévia das pastas locais para associar nomes genéricos (ex.: `"Métodos"` / `"Métodos Numéricos"`) à família correspondente (*Métodos Numéricos I/II*), evitando sugestões duplicadas.
-  - **Tratamento dedicado para imagens e PDFs escaneados:** deslocamento automático para o fim da fila e classificação restrita ao título.
-  - **Ponderação estrutural do documento:** peso dobrado nas 10 primeiras linhas e reforço triplicado quando código ou nome específico da disciplina aparece no cabeçalho/título.
-  - **Orçamento de leitura de PDFs grandes:** limite explícito de **2 páginas em batch** e **5 páginas no modo standalone**, equilibrando precisão e latência.
-  - **Segurança operacional e sincronização de raiz:** janela de **Desfazer por 10 segundos** após organização em lote e detecção automática de pastas novas criadas fora do app na raiz da biblioteca ao iniciar, perguntando em qual semestre alocá-las.
-- **Concepção do Grafo Bipartido `Termo ↔ Matéria` com pré-requisitos e anti-duplicação:**
-  - Propôs o modelo de afinidade cumulativa entre termos compartilhados e matérias vizinhas (resolvendo ambiguidades como *"vetor"* + *"determinante"* sem poda precipitada), estabelecendo baseline de 20+ termos + nome + código + arestas de **pré-requisitos**;
-  - Exigiu **deduplicação semântica entre termos locais e do catálogo padrão** para impedir super-influência por contagem dupla, visualização global editável/exportável do grafo sem separação de semestre, **coloração automática por semelhança entre matérias irmãs** e modo de inspeção isolada apenas de disciplinas.
-
-### O que foi Assistência da IA (Implementação e Formalização)
-
-- **Escrita de código, plumbing e testes:** implementação das estruturas em Rust (`crates/webfacul-core`), comandos IPC no Tauri 2, renderização interativa em Canvas 2D + `d3-force`, editor CodeMirror 6 e suíte de testes automatizados.
-- **Formalização matemática e proteção contra armadilhas numéricas:** escolha da fórmula híbrida assimétrica (`0.45 * cosseno + 0.55 * cobertura`), adaptação da proposta multiplicativa/dropout do autor para **ranking em 2 passos com sinergia saturada (`ln(1 + k)`) + desempate por termos exclusivos** (evitando explosão exponencial de pesos e eliminação prematura), e ordenação cromática via seriação **Sørensen-Dice**.
-- **Compilação em lote do dataset inicial:** pesquisa e estruturação das 20+ palavras-chave técnicas e 147 relações de pré-requisitos para as 146 disciplinas a partir da grade curricular da UFC fornecida pelo autor.
-
-> *Registro vivo:* novas decisões relevantes de algoritmos, estruturas de dados e sistemas propostas pelo autor passam a ser incorporadas continuamente nesta seção (conforme a regra `PORTFOLIO_LOG` em `AGENTS.md`).

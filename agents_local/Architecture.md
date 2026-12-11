@@ -16,7 +16,8 @@
 ## MAP [CURRENT]
 | Path | Exports / Responsibility |
 |---|---|
-| `README.md` | Portfolio README: system architecture, local-first disk truth, 2-stage hybrid classification algorithm & catalog JSON |
+| `README.md` | Technical README: app overview, step-by-step standalone vs. batch parser pipeline, weights & problems solved, graph application, failsafes, editor productivity + visuals |
+| `docs/images/*` | Clean README screenshots (`home.jpg`, `batch-queue.jpg`, `catalog-fallback-dropdown.png`, `graph-{overview,jacobi,prereqs,editor}.*`, `editor-code-katex.jpg`, `youtube-notes.jpg`) + animated `editor-surround.gif` |
 | `index.html` | Shell: `#sidebar` (sidebar/drawer), `.topbar`, `main#view`, `#drop-overlay`, `#toast` |
 | `package.json` | Scripts `dev|build|preview`; deps `pdfjs-dist`, `fflate`, `@fontsource-variable/*`, `vite-plugin-pwa` |
 | `vite.config.ts` | `base: './'`, PWA manifest + Workbox (6 MB max precache) |
