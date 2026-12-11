@@ -12,6 +12,13 @@
 
 ## LOG
 
+### 2026-12-10 | Sprint 4a — Unificação tipográfica do Grimório + Toggle de gradiente no Floresta | `sprint/4-mudancas-iteracoes`
+- commits: `8c627a5` `Fix: unificar fonte e tamanho do Grimorio aos demais temas e adicionar toggle de gradiente no Floresta em theme.ts, settings.ts e styles.css`
+- delta:
+  - `src/styles.css`, `src/main.ts`, `agents_local/Design.md`: removidas fontes customizadas do Grimório (`Cinzel`/`Cormorant`/`Plus Jakarta Sans`) para manter exatamente a mesma família e tamanho (`Fraunces Variable` + `Nunito Sans Variable`) dos outros dois temas.
+  - `src/ui/theme.ts`, `src/views/settings.ts`, `index.html`, `src/styles.css`: adicionado toggle `florestaGradient` (ON/OFF) nas Configurações aplicando gradiente atmosférico radial (padrão Lazuli adaptado ao Floresta) quando ligado e fundo sólido limpo quando desligado.
+- tests: `npx.cmd tsc --noEmit` (PASS), `npm run build` (PASS)
+
 ### 2026-12-10 | Sprint 4a — 3 Iterações de UI/UX, Temas (Floresta/Lazuli/Grimório), Editor Pro & Polimento | `sprint/4-mudancas-iteracoes`
 - commits:
   - `edac19b` `Feature: sistema multi-tema Floresta, Lazuli com ornamentos/fantasminhas, Grimorio com fundos CC0 e tela #/configuracoes em src/ui/theme.ts, ornaments.ts, settings.ts e styles.css`
