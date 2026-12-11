@@ -150,17 +150,16 @@ body {
   margin: 0;
   min-height: 100svh;
   background-color: var(--c-bg);
+  background-attachment: fixed;
+}
+
+:root[data-theme='floresta'][data-floresta-gradient='1'] body {
   /* Textura sutil de papel + gradiente atmosférico (padrão do Lazuli adaptado ao Floresta) */
   background-image:
     radial-gradient(ellipse 58% 46% at 88% 8%, rgba(84, 105, 62, 0.2), transparent 62%),
     radial-gradient(ellipse 62% 50% at 12% 95%, rgba(194, 112, 61, 0.16), transparent 65%),
     radial-gradient(ellipse 42% 36% at 50% 45%, rgba(143, 163, 130, 0.12), transparent 70%),
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
-  background-attachment: fixed;
-}
-
-:root[data-theme='floresta'][data-floresta-gradient='0'] body {
-  background-image: none;
 }
 
 :root[data-theme='lazuli'] body {

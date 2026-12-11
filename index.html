@@ -11,7 +11,7 @@
         var t = (p.theme === 'lazuli' || p.theme === 'grimorio') ? p.theme : 'floresta';
         document.documentElement.dataset.theme = t;
         document.documentElement.dataset.grimoireBg = (p.grimoireBg === 'full' || p.grimoireBg === 'solid') ? p.grimoireBg : 'blend';
-        document.documentElement.dataset.florestaGradient = p.florestaGradient === false ? '0' : '1';
+        document.documentElement.dataset.florestaGradient = p.florestaGradient === true ? '1' : '0';
         document.documentElement.dataset.ornaments = p.ornaments === false ? '0' : '1';
         document.documentElement.dataset.codeLines = p.codeLineNumbers === false ? '0' : '1';
         if (typeof p.editorFontSize === 'number') document.documentElement.style.setProperty('--editor-font-size', p.editorFontSize + 'px');

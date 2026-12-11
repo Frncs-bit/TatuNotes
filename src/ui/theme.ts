@@ -16,7 +16,7 @@ const STORAGE_KEY = 'tatunotes-prefs';
 export const DEFAULT_PREFS: AppPreferences = {
   theme: 'floresta',
   grimoireBg: 'blend',
-  florestaGradient: true,
+  florestaGradient: false,
   ornaments: true,
   editorFontSize: 16,
   codeLineNumbers: true,
@@ -76,7 +76,7 @@ export function loadPreferences(): AppPreferences {
     return {
       theme,
       grimoireBg,
-      florestaGradient: parsed.florestaGradient !== false,
+      florestaGradient: parsed.florestaGradient === true,
       ornaments: parsed.ornaments !== false,
       editorFontSize,
       codeLineNumbers: parsed.codeLineNumbers !== false,
