@@ -1,14 +1,13 @@
-// Animação de entrada estilo Manim (NumberPlane + Create() paramétrico + convergência no ícone do tatu).
+// Animação de entrada minimalista estilo Manim (eixos suaves + 1 anel Create() + emblema oficial do tatu).
 // Roda em Canvas 2D HiDPI a 60 FPS, adapta-se ao tema ativo (Floresta / Lazuli / Grimório),
-// possui failsafes rígidos contra throttling/rAF pausado no WebView2 e respeita prefers-reduced-motion.
+// centraliza exatamente no emblema via getBoundingClientRect() e possui failsafes rígidos para WebView2.
 import { getThemeCanvasPalette } from './theme';
 
-const TOTAL_MS = 2050;
-const LEAVE_AT_MS = 1620;
-const REDUCED_TOTAL_MS = 520;
-const REDUCED_LEAVE_AT_MS = 260;
+const TOTAL_MS = 1750;
+const LEAVE_AT_MS = 1340;
+const REDUCED_TOTAL_MS = 480;
+const REDUCED_LEAVE_AT_MS = 240;
 
-// Rate functions clássicas do Manim
 const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
 const smooth = (t: number) => {
   const x = clamp01(t);
@@ -41,9 +40,7 @@ export function playEntranceSplash(): void {
           <img src="./tatu-mark.png" alt="TatuNotes" decoding="async" />
         </div>
         <div class="tatu-splash-title">TatuNotes</div>
-        <div class="tatu-splash-sub">grafo · notas · local-first</div>
       </div>
-      <span class="tatu-splash-hint">Clique ou Esc para pular</span>
     `;
     document.body.appendChild(overlay);
 
@@ -51,7 +48,6 @@ export function playEntranceSplash(): void {
     const ctx = canvas.getContext('2d');
     const emblem = overlay.querySelector<HTMLElement>('.tatu-splash-emblem')!;
     const title = overlay.querySelector<HTMLElement>('.tatu-splash-title')!;
-    const sub = overlay.querySelector<HTMLElement>('.tatu-splash-sub')!;
 
     let width = 0;
     let height = 0;
@@ -98,7 +94,7 @@ export function playEntranceSplash(): void {
       if (leaving || finished) return;
       leaving = true;
       overlay.classList.add('is-leaving');
-      removeTimer = window.setTimeout(cleanup, immediate ? 220 : 440);
+      removeTimer = window.setTimeout(cleanup, immediate ? 200 : 400);
     };
 
     const skipNow = () => startLeaving(true);
@@ -117,16 +113,13 @@ export function playEntranceSplash(): void {
       emblem.style.transform = 'scale(1)';
       title.style.opacity = '1';
       title.style.transform = 'translateY(0)';
-      sub.style.opacity = '1';
-      sub.style.transform = 'translateY(0)';
       leaveFailsafe = window.setTimeout(() => startLeaving(false), REDUCED_LEAVE_AT_MS);
-      hardFailsafe = window.setTimeout(cleanup, REDUCED_TOTAL_MS + 250);
+      hardFailsafe = window.setTimeout(cleanup, REDUCED_TOTAL_MS + 220);
       return;
     }
 
-    // Failsafes rígidos independentes do rAF: garantem que a vinheta nunca trave a tela no WebView2
-    leaveFailsafe = window.setTimeout(() => startLeaving(false), LEAVE_AT_MS + 450);
-    hardFailsafe = window.setTimeout(cleanup, TOTAL_MS + 1100);
+    leaveFailsafe = window.setTimeout(() => startLeaving(false), LEAVE_AT_MS + 420);
+    hardFailsafe = window.setTimeout(cleanup, TOTAL_MS + 1000);
 
     let start: number | null = null;
 
@@ -136,7 +129,6 @@ export function playEntranceSplash(): void {
       const elapsed = Math.max(0, now - start);
       const tNorm = clamp01(elapsed / TOTAL_MS);
 
-      // Re-sincroniza se o WebView2 mudou o tamanho inicial do HWND após o 1º frame
       const vp = getViewportSize();
       if (vp.w !== width || vp.h !== height) resize();
 
@@ -151,160 +143,53 @@ export function playEntranceSplash(): void {
           ctx.fillStyle = pal.bg;
           ctx.fillRect(0, 0, width, height);
 
-          const cx = width / 2;
-          const cy = height / 2 - 22;
-          const unit = Math.max(46, Math.min(72, Math.min(width, height) / 10));
+          // Centro exato do emblema na tela (alinhamento pixel-perfect)
+          const rect = emblem.getBoundingClientRect();
+          const cx = rect.width > 0 ? rect.left + rect.width / 2 : width / 2;
+          const cy = rect.height > 0 ? rect.top + rect.height / 2 : height / 2 - 24;
+          const ringR = (rect.width > 0 ? rect.width * 0.5 : 54) + 22;
 
-          // 1) Manim NumberPlane (grade cartesiana + eixos com pontas de seta)
-          const gridAlpha = smooth(elapsed / 380) * (1 - smooth((elapsed - 1350) / 550) * 0.45);
-          if (gridAlpha > 0.005) {
-            const cols = Math.ceil(width / unit / 2) + 1;
-            const rows = Math.ceil(height / unit / 2) + 1;
-
+          // 1) Apenas 2 eixos minimalistas sutis cruzando o centro (estilo Manim Axes)
+          const axisP = rushFrom(elapsed / 420);
+          const axisFade = 1 - smooth((elapsed - 1080) / 420) * 0.7;
+          if (axisP > 0.01) {
+            const halfX = Math.min(width * 0.24, 210) * axisP;
+            const halfY = Math.min(height * 0.22, 165) * axisP;
             ctx.save();
-            ctx.strokeStyle = pal.edgeDefault;
-            ctx.globalAlpha = gridAlpha * 0.28;
-            ctx.lineWidth = 0.75;
-            ctx.beginPath();
-            for (let i = -cols * 2; i <= cols * 2; i++) {
-              const x = cx + (i * unit) / 2;
-              ctx.moveTo(x, 0);
-              ctx.lineTo(x, height);
-            }
-            for (let j = -rows * 2; j <= rows * 2; j++) {
-              const y = cy + (j * unit) / 2;
-              ctx.moveTo(0, y);
-              ctx.lineTo(width, y);
-            }
-            ctx.stroke();
-
-            ctx.globalAlpha = gridAlpha * 0.58;
+            ctx.strokeStyle = pal.inkMuted;
+            ctx.globalAlpha = 0.22 * axisFade;
             ctx.lineWidth = 1;
             ctx.beginPath();
-            for (let i = -cols; i <= cols; i++) {
-              const x = cx + i * unit;
-              ctx.moveTo(x, 0);
-              ctx.lineTo(x, height);
-            }
-            for (let j = -rows; j <= rows; j++) {
-              const y = cy + j * unit;
-              ctx.moveTo(0, y);
-              ctx.lineTo(width, y);
-            }
+            ctx.moveTo(cx - halfX, cy);
+            ctx.lineTo(cx + halfX, cy);
+            ctx.moveTo(cx, cy - halfY);
+            ctx.lineTo(cx, cy + halfY);
             ctx.stroke();
-
-            const axisGrow = rushFrom((elapsed - 50) / 480);
-            const halfW = width * 0.44 * axisGrow;
-            const halfH = height * 0.42 * axisGrow;
-            ctx.strokeStyle = pal.inkMuted;
-            ctx.globalAlpha = gridAlpha * 0.62;
-            ctx.lineWidth = 1.35;
-            ctx.beginPath();
-            ctx.moveTo(cx - halfW, cy);
-            ctx.lineTo(cx + halfW, cy);
-            ctx.moveTo(cx, cy - halfH);
-            ctx.lineTo(cx, cy + halfH);
-            ctx.stroke();
-
-            if (axisGrow > 0.35) {
-              ctx.fillStyle = pal.inkMuted;
-              ctx.beginPath();
-              ctx.moveTo(cx + halfW + 5, cy);
-              ctx.lineTo(cx + halfW - 4, cy - 3.5);
-              ctx.lineTo(cx + halfW - 4, cy + 3.5);
-              ctx.closePath();
-              ctx.fill();
-              ctx.beginPath();
-              ctx.moveTo(cx, cy - halfH - 5);
-              ctx.lineTo(cx - 3.5, cy - halfH + 4);
-              ctx.lineTo(cx + 3.5, cy - halfH + 4);
-              ctx.closePath();
-              ctx.fill();
-            }
             ctx.restore();
           }
 
-          // 2) Curvas paramétricas estilo Create() — anéis + espiral áurea + hexágono de grafo
-          const ringProgress = rushFrom((elapsed - 120) / 640);
-          const outerR = Math.max(48, Math.min(138, Math.min(width, height) * 0.21));
-          const innerR = outerR * 0.64;
-
-          if (ringProgress > 0.005) {
+          // 2) Único anel circular limpo desenhado progressivamente (Create(Circle))
+          const ringP = rushFrom((elapsed - 90) / 560);
+          if (ringP > 0.005) {
             ctx.save();
-
             ctx.strokeStyle = pal.localAccent;
-            ctx.lineWidth = 2.2;
-            ctx.globalAlpha = 0.85 * (1 - smooth((elapsed - 1400) / 480) * 0.5);
+            ctx.lineWidth = 2;
+            ctx.lineCap = 'round';
+            ctx.globalAlpha = 0.78 * (1 - smooth((elapsed - 1150) / 400) * 0.5);
             ctx.beginPath();
-            ctx.arc(cx, cy, outerR, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * ringProgress);
+            ctx.arc(cx, cy, ringR, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * ringP);
             ctx.stroke();
-
-            ctx.save();
-            ctx.setLineDash([6, 5]);
-            ctx.strokeStyle = pal.prereqArrow;
-            ctx.lineWidth = 1.6;
-            ctx.beginPath();
-            ctx.arc(cx, cy, innerR, Math.PI / 2, Math.PI / 2 - Math.PI * 2 * ringProgress, true);
-            ctx.stroke();
-            ctx.restore();
-
-            const spiralT = rushFrom((elapsed - 180) / 720);
-            const steps = Math.max(2, Math.floor(140 * spiralT));
-            ctx.strokeStyle = pal.prereqStroke;
-            ctx.lineWidth = 1.8;
-            ctx.globalAlpha = 0.78 * (1 - smooth((elapsed - 1250) / 420) * 0.7);
-            ctx.beginPath();
-            for (let i = 0; i <= steps; i++) {
-              const u = i / 140;
-              const theta = u * Math.PI * 3.5 - Math.PI * 0.75;
-              const r = outerR * 1.18 * (1 - u * 0.72);
-              const px = cx + Math.cos(theta) * r;
-              const py = cy + Math.sin(theta) * r;
-              if (i === 0) ctx.moveTo(px, py);
-              else ctx.lineTo(px, py);
-            }
-            ctx.stroke();
-
-            const hexP = smooth((elapsed - 260) / 620);
-            const hexSpin = (elapsed / 1000) * 0.35;
-            const pts: Array<{ x: number; y: number }> = [];
-            for (let k = 0; k < 6; k++) {
-              const ang = (k / 6) * Math.PI * 2 + hexSpin - Math.PI / 6;
-              const rad = outerR * (1.28 - 0.28 * hexP);
-              pts.push({ x: cx + Math.cos(ang) * rad, y: cy + Math.sin(ang) * rad });
-            }
-
-            ctx.strokeStyle = pal.edgeLocal;
-            ctx.lineWidth = 1.1;
-            ctx.globalAlpha = hexP * 0.45 * (1 - smooth((elapsed - 1350) / 450) * 0.6);
-            ctx.beginPath();
-            for (let k = 0; k < 6; k++) {
-              const a = pts[k];
-              const b = pts[(k + 1) % 6];
-              ctx.moveTo(a.x, a.y);
-              ctx.lineTo(b.x, b.y);
-            }
-            ctx.stroke();
-
-            ctx.fillStyle = pal.localAccent;
-            ctx.globalAlpha = hexP * 0.9 * (1 - smooth((elapsed - 1350) / 450) * 0.5);
-            for (const p of pts) {
-              ctx.beginPath();
-              ctx.arc(p.x, p.y, 3.6, 0, Math.PI * 2);
-              ctx.fill();
-            }
-
             ctx.restore();
           }
 
-          // 3) Flash radial sincronizado com a revelação do tatu
-          const pulseT = (elapsed - 580) / 620;
+          // 3) Pulso suave único ao revelar o emblema
+          const pulseT = (elapsed - 480) / 560;
           if (pulseT > 0 && pulseT < 1) {
-            const pulseR = innerR * 0.8 + outerR * 0.85 * rushFrom(pulseT);
+            const pulseR = ringR + 28 * rushFrom(pulseT);
             ctx.save();
             ctx.strokeStyle = pal.localAccent;
-            ctx.lineWidth = 2.6 * (1 - pulseT);
-            ctx.globalAlpha = thereAndBack(pulseT) * 0.72;
+            ctx.lineWidth = 1.6 * (1 - pulseT);
+            ctx.globalAlpha = thereAndBack(pulseT) * 0.45;
             ctx.beginPath();
             ctx.arc(cx, cy, pulseR, 0, Math.PI * 2);
             ctx.stroke();
@@ -313,22 +198,18 @@ export function playEntranceSplash(): void {
 
           ctx.restore();
         } catch {
-          /* nunca bloqueia a saída da splash em caso de falha de contexto 2D */
+          /* nunca trava a splash em caso de erro de canvas */
         }
       }
 
-      // 4) Revelação do emblema do tatu e tipografia
-      const emblemP = rushFrom((elapsed - 460) / 440);
+      // 4) Revelação suave do emblema do tatu e título
+      const emblemP = rushFrom((elapsed - 280) / 420);
       emblem.style.opacity = String(emblemP);
-      emblem.style.transform = `scale(${(0.74 + 0.26 * emblemP).toFixed(4)})`;
+      emblem.style.transform = `scale(${(0.84 + 0.16 * emblemP).toFixed(4)})`;
 
-      const titleP = rushFrom((elapsed - 700) / 400);
+      const titleP = rushFrom((elapsed - 540) / 380);
       title.style.opacity = String(titleP);
-      title.style.transform = `translateY(${((1 - titleP) * 10).toFixed(2)}px)`;
-
-      const subP = rushFrom((elapsed - 880) / 360);
-      sub.style.opacity = String(subP);
-      sub.style.transform = `translateY(${((1 - subP) * 6).toFixed(2)}px)`;
+      title.style.transform = `translateY(${((1 - titleP) * 8).toFixed(2)}px)`;
 
       if (tNorm < 1) {
         rafId = requestAnimationFrame(drawFrame);
