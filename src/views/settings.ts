@@ -66,6 +66,16 @@ export async function settingsView(root: HTMLElement): Promise<void> {
           ${themeCardsHTML}
         </div>
 
+        <div class="settings-subrow" id="floresta-grad-row" ${prefs.theme === 'floresta' ? '' : 'hidden'}>
+          <label class="switch-row" style="margin-top:0">
+            <input type="checkbox" id="set-floresta-gradient" ${prefs.florestaGradient ? 'checked' : ''}>
+            <span>
+              <strong>Gradiente de fundo (estilo atmosférico)</strong>
+              <small>Aplica iluminação radial suave no fundo do tema Floresta (no mesmo padrão atmosférico do Lazuli). Desative para fundo sólido limpo.</small>
+            </span>
+          </label>
+        </div>
+
         <div class="settings-subrow" id="grimoire-bg-row" ${prefs.theme === 'grimorio' ? '' : 'hidden'}>
           <span class="field-label">Fundo do Grimório</span>
           <div class="chips" role="group" aria-label="Modo de fundo do Grimório">
@@ -125,6 +135,7 @@ export async function settingsView(root: HTMLElement): Promise<void> {
       </section>` : ''}
     </div>`;
 
+  const florestaGradRow = root.querySelector<HTMLElement>('#floresta-grad-row')!;
   const grimoireRow = root.querySelector<HTMLElement>('#grimoire-bg-row')!;
 
   root.querySelectorAll<HTMLButtonElement>('[data-theme-pick]').forEach((btn) =>
@@ -134,10 +145,15 @@ export async function settingsView(root: HTMLElement): Promise<void> {
       root.querySelectorAll<HTMLButtonElement>('[data-theme-pick]').forEach((b) =>
         b.setAttribute('aria-pressed', String(b.dataset.themePick === theme)),
       );
+      florestaGradRow.hidden = theme !== 'floresta';
       grimoireRow.hidden = theme !== 'grimorio';
       toast(`Tema “${THEMES.find((t) => t.id === theme)?.name ?? theme}” ativado`);
     }),
   );
+
+  root.querySelector<HTMLInputElement>('#set-floresta-gradient')?.addEventListener('change', (e) => {
+    updatePreferences({ florestaGradient: (e.currentTarget as HTMLInputElement).checked });
+  });
 
   root.querySelectorAll<HTMLButtonElement>('[data-gbg]').forEach((btn) =>
     btn.addEventListener('click', () => {

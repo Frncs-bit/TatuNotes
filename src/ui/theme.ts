@@ -5,6 +5,7 @@ export type GrimoireBgMode = 'full' | 'blend' | 'solid';
 export interface AppPreferences {
   theme: ThemeId;
   grimoireBg: GrimoireBgMode;
+  florestaGradient: boolean;
   ornaments: boolean;
   editorFontSize: number;
   codeLineNumbers: boolean;
@@ -15,6 +16,7 @@ const STORAGE_KEY = 'tatunotes-prefs';
 export const DEFAULT_PREFS: AppPreferences = {
   theme: 'floresta',
   grimoireBg: 'blend',
+  florestaGradient: true,
   ornaments: true,
   editorFontSize: 16,
   codeLineNumbers: true,
@@ -74,6 +76,7 @@ export function loadPreferences(): AppPreferences {
     return {
       theme,
       grimoireBg,
+      florestaGradient: parsed.florestaGradient !== false,
       ornaments: parsed.ornaments !== false,
       editorFontSize,
       codeLineNumbers: parsed.codeLineNumbers !== false,
@@ -92,6 +95,7 @@ export function applyPreferences(prefs: AppPreferences): void {
   const meta = THEMES.find((t) => t.id === prefs.theme) ?? THEMES[0];
   root.dataset.theme = prefs.theme;
   root.dataset.grimoireBg = prefs.grimoireBg;
+  root.dataset.florestaGradient = prefs.florestaGradient ? '1' : '0';
   root.dataset.ornaments = prefs.ornaments ? '1' : '0';
   root.dataset.codeLines = prefs.codeLineNumbers ? '1' : '0';
   root.style.setProperty('--editor-font-size', `${prefs.editorFontSize}px`);

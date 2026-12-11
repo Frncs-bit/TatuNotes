@@ -6,7 +6,7 @@
 - **Floresta (default):** `--c-bg: #f5f0e6`, `--c-surface: #fcf9f3`, `--c-surface-2: #efe8da`, `--c-border: #e2d8c5`, `--c-ink: #332820`, `--c-moss: #54693e`, `--c-terracotta: #c2703d`.
 - **Lazuli (`[data-theme="lazuli"]`):** Canvas `#181e1b`, Sidebar `#121715`, Card `#1f2623`, Glass `rgba(25, 32, 29, 0.85)`, Border `rgba(130, 174, 190, 0.36)`, Glow `rgba(130, 174, 190, 0.22)`, Btn `#547183`, Teal `#2d7b84`, Sage `#648f7e`, Danger `#c24a42`, Ink `#d2e7ea`/`#c0dde1`/`#7e9ca1`.
 - **Grimório (`[data-theme="grimorio"]`):** Canvas `#1a1410`, Sidebar `#140f0c`, Card `#251d17`, Glass `rgba(34, 26, 20, 0.84)`, Border `rgba(201, 164, 92, 0.34)`, Glow `rgba(201, 164, 92, 0.18)`, Btn `#7c5836`, Gold `#c9a45c`, Danger `#b53b34`, Ink `#f3e8d2`/`#d8c19b`/`#a79173`.
-- Fonts (all self-hosted offline): `Fraunces Variable`, `Nunito Sans Variable`, `Cinzel`, `Cormorant Garamond`, `Plus Jakarta Sans`, `JetBrains Mono` (`--font-mono`, `tabular-nums`).
+- Fonts (all self-hosted offline, unified across all 3 themes): `Fraunces Variable` (`--font-display`), `Nunito Sans Variable` (`--font-body`), `JetBrains Mono` (`--font-mono`, `tabular-nums`).
 - Radii: `--r-sm: 6px`, `--r-md: 10px`, `--r-lg: 14px`, `--r-pill: 999px`. Shadows: `--shadow-{sm,md,lg}`.
 
 ## REUSE [NEED -> SYMBOL @ FILE]
