@@ -25,7 +25,7 @@ Embora ambos compartilhem o mesmo motor de pontuação, o tratamento de fila, le
 |---|---|---|---|
 | **Leitura de PDFs** | Até **5 páginas** | Apenas as **2 primeiras páginas** | Em lote (ex.: 100+ PDFs em `Downloads`), cabeçalho, ementa e primeiros exercícios concentram o vocabulário da disciplina; limitar a 2 páginas corta drasticamente latência e memória. |
 | **Ordenação da fila** | Ordem selecionada pelo usuário | **Pré-análise de títulos em blocos de 50** (maior → menor familiaridade) | Documentos óbvios entram primeiro e alimentam o índice local, melhorando a precisão nos arquivos ambíguos que vêm no final. |
-| **Imagens e PDFs sem texto** | Classificados apenas pelo título | Empurrados para o **fim da fila** e classificados apenas pelo título | Evita desperdiçar tempo de extração e mantém os arquivos com menos sinal textual por último. |
+| **Imagens e PDFs sem texto** | Classificados apenas pelo título | Empurrados para o **fim da fila** e classificados apenas pelo título | Evita desperdiçar tempo de extração e mantém os arquivos com menos sinal textual por último, em batchs longos pode ajudar a gerar mais contexto antes de classificar o item. |
 | **Controle de concorrência** | Processamento direto dos arquivos escolhidos | **Fila deslizante limitada a 8 documentos** | Evita travamento/crash de memória e UI em pastas muito grandes. |
 | **Reversão** | Exclusão/movimentação normal do item | Botão **Desfazer por 10 segundos** ao concluir o lote | Garante segurança ao organizar dezenas de arquivos de uma só vez. |
 
@@ -174,8 +174,11 @@ O editor foi desenhado para escrita técnica rápida (resumos, algoritmos, prova
   - Clicar com o **botão direito** sobre um trecho selecionado abre o menu rápido e envolve (*surround*) a seleção no formato escolhido — código, negrito, itálico, citação, etc. (`Shift + Clique direito` preserva o menu nativo do sistema).
   - Acionar pela **tecla de menu de contexto do teclado** (ou `Shift+F10`) sem precisar selecionar manualmente **seleciona automaticamente o bloco de texto inteiro** ao redor do cursor e abre o menu rápido, permitindo transformar um pseudocódigo ou parágrafo em bloco de código ou negrito sem tirar as mãos do teclado.
 
-![Demonstração em GIF do surround pelo teclado transformando um bloco de texto em card de código](docs/images/editor-surround.gif)
-*Fluxo 100% pelo teclado: cursor no meio do bloco → `ContextMenu` / `Shift+F10` seleciona o parágrafo inteiro e abre o menu → `Enter` envolve em bloco `Código` renderizado.*
+| 1. Cursor no bloco de texto | 2. `ContextMenu` / `Shift+F10` seleciona o bloco e abre o menu | 3. `Enter` envolve em card `Código` renderizado |
+| :---: | :---: | :---: |
+| ![Passo 1: cursor dentro do bloco de texto sem seleção manual](docs/images/editor-surround-1.png) | ![Passo 2: tecla ContextMenu seleciona automaticamente o bloco inteiro e abre o menu rápido](docs/images/editor-surround-2.png) | ![Passo 3: bloco envolvido em card de Código com numeração de linhas, Copiar e Editar](docs/images/editor-surround-3.png) |
+
+*Fluxo 100% pelo teclado: cursor no meio do bloco → `ContextMenu` / `Shift+F10` seleciona o parágrafo inteiro e abre o menu → `Enter` envolve em bloco `Código` renderizado (o mesmo vale para **Negrito**, *Itálico*, citação e demais formatos).*
 
 ![Nota Markdown com card de código interativo e fórmulas KaTeX](docs/images/editor-code-katex.jpg)
 *Nota acadêmica combinando bloco de código interativo (com numeração de linhas, Copiar e Editar) e expressões matemáticas renderizadas via KaTeX.*
