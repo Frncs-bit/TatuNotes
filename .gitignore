@@ -5,3 +5,5 @@ target
 src-tauri/target
 src-tauri/gen
 *.local
+agents_local/
+AGENTS.md

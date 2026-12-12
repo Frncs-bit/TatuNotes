@@ -88,12 +88,7 @@ Antes de sugerir qualquer nova disciplina, o motor aplica duas proteções impor
 Se a pontuação local atingir **convergência garantida** (`score >= 0.18` **e** margem sobre o 2º colocado `margin >= 0.06`), o documento vai direto para a matéria existente e o catálogo padrão é ignorado.
 
 #### Estágio 2 — Catálogo Padrão + Local (Fallback e Criação Sob Demanda)
-Quando a convergência local é moderada, fraca ou o semestre ainda está vazio, o motor consulta o **Catálogo Ativo** (sempre mesclando o catálogo local do usuário com prioridade sobre o catálogo padrão embutido — o padrão nunca é descartado).
-
-**Por que não usar similaridade de cosseno pura aqui?**
-Em PDFs universitários reais (10 a 40 páginas, 500 a 1.500 termos únicos) comparados contra perfis enxutos de catálogo (~20–30 palavras-chave por disciplina), a norma L2 do documento longo penaliza severamente o cosseno simétrico. Para resolver isso, o ranking usa um **score híbrido assimétrico**:
-
-$$\text{score} = \min\left(1.0,\; 0.45 \cdot \text{cosseno} + 0.55 \cdot \text{cobertura}_{\text{IDF}} + \text{bônus\_exato}\right)$$
+Quando a convergência local é moderada, fraca ou o semestre ainda está vazio, o motor consulta o **Catálogo Ativo** (sempre mesclando o catálogo local do usuário com prioridade sobre o catálogo padrão embutido — o padrão nunca é descartado):
 
 - **Cobertura ponderada por IDF:** mede qual fração do vocabulário característico da disciplina apareceu no documento — tornando a pontuação imune ao tamanho do PDF.
 - **Bônus exato com limite de palavra:** prioriza código oficial ou nome específico nas 10 primeiras linhas (`+0.75` / `+0.72`) e no título (`+0.60` / `+0.45`), evitando falsos positivos por substring.
